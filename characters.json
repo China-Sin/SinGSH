@@ -1,0 +1,2694 @@
+{
+  "version": 2,
+  "//": "team 只填 4 个名字，换队伍改这里；数值在同文件的 characters 段里（由 tools/fetch-chars.mjs + build-characters.mjs 从 BWIKI 生成）。手改数值请走托盘「修改角色技能时间…」，改队伍走「修改队伍角色…」——两个窗保存后都会自己重载。谁跟 E、谁跟 Q 写在同文件的 trackSkill 段（没写的人＝E），也是那个窗里改的。",
+  "team": [
+    "沃雅妮莎",
+    "迪希雅",
+    "琳妮特",
+    "水主"
+  ],
+  "settings": {
+    "skillKey": 69,
+    "burstKey": 81,
+    "switchKeys": [
+      49,
+      50,
+      51,
+      52
+    ],
+    "initialSlot": 1,
+    "holdThresholdMs": 250,
+    "rearmGuardMs": 350,
+    "requireGameForeground": true,
+    "holdStartsOnRelease": true,
+    "gameProcesses": [
+      "YuanShen",
+      "GenshinImpact"
+    ],
+    "iconCalibration": false,
+    "iconSampleIntervalMs": 30,
+    "iconConfirmWindowMs": 2000,
+    "iconSwitchHoldMs": 450,
+    "iconSettleSamples": 2,
+    "iconNumWhiteRatio": 0.02,
+    "iconCdTolerance": 0.4,
+    "iconAutoTune": true,
+    "chargeDetect": true,
+    "iconChargeConfirmMs": 900,
+    "teamScanAttempts": 3,
+    "teamScanRetryMs": 400,
+    "travelerName": "",
+    "travelerElement": "",
+    "autoUpdateData": true,
+    "hotkeys": {
+      "openHub": 0,
+      "teamScan": 0,
+      "skillTime": 0,
+      "display": 0,
+      "resetBars": 0,
+      "autoPick": 0,
+      "fastPick": 0,
+      "fClick": 0,
+      "exit": 0
+    }
+  },
+  "overlay": {
+    "//": "anchor=party：贴右侧队伍栏每个头像左边；style=numbers 表示上红=冷却、下蓝=持续，只有描边数字不画条。改完比例要重启一次才看到效果。",
+    "anchor": "party",
+    "style": "numbers",
+    "numberSize": 26,
+    "hideWhenGameUnfocused": true,
+    "barHeight": 14,
+    "gap": 4,
+    "scale": 1,
+    "firstRowRatio": 0.253,
+    "rowStepRatio": 0.0844,
+    "rightEdgeRatio": 0.8163,
+    "widthRatio": 0.09,
+    "barWidth": 220,
+    "labelHeight": 18,
+    "offsetX": 36,
+    "offsetY": 220,
+    "colors": {
+      "eCd": "#FF4D4D",
+      "eDur": "#5CB5FF",
+      "qCd": "#FAB387",
+      "qDur": "#5CB5FF",
+      "alpha": 255
+    }
+  },
+  "characters": {
+    "迪奥娜": {
+      "E": {
+        "tap": {
+          "cd": 6,
+          "dur": 4.8,
+          "source": "BWIKI 迪奥娜 猫爪冻冻：属性4=点按冷却时间 6.0秒；属性5=长按冷却时间 15.0秒；属性3=持续时间 每个猫爪2.4秒；BWIKI 迪奥娜 猫爪冻冻：属性3=持续时间「每个猫爪2.4秒」是**单价**，描述正文写「点按：快速发射二枚冻冻猫猫爪」⇒ 2 × 2.4 = 4.8 秒",
+          "note": "按满级 LV10 单价算；天赋低一档要重算（LV1 是每个 1.8 秒 ⇒ 点按 3.6 秒）。描述还写明护盾持续时间基于**命中**的猫爪数目，全命中才吃满"
+        },
+        "hold": {
+          "cd": 15,
+          "dur": 12,
+          "note": "同上：满级 LV10 单价、五枚全命中才吃满 12 秒",
+          "source": "BWIKI 迪奥娜 猫爪冻冻：属性4=点按冷却时间 6.0秒；属性5=长按冷却时间 15.0秒；属性3=持续时间 每个猫爪2.4秒；BWIKI 迪奥娜 猫爪冻冻：属性3=持续时间「每个猫爪2.4秒」是单价，描述正文写「长按：迅速后撤，并发射五枚冻冻猫猫爪」⇒ 5 × 2.4 = 12 秒"
+        }
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 12,
+          "source": "BWIKI 迪奥娜 最烈特调：属性5=冷却时间 20.0秒；属性4=持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "菲谢尔": {
+      "E": {
+        "tap": {
+          "cd": 25,
+          "dur": 10,
+          "source": "BWIKI 菲谢尔 夜巡影翼：属性4=冷却时间 25.0秒；属性3=奥兹存在时间 10.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 菲谢尔 至夜幻现：属性2=冷却时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "久岐忍": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": 12,
+          "source": "BWIKI 久岐忍 越祓雷草之轮：属性6=冷却时间 15.0秒；属性5=持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 2,
+          "source": "BWIKI 久岐忍 御咏鸣神刈山祭：属性4=冷却时间 15.0秒；属性3=持续时间 2.0秒/3.5秒"
+        },
+        "hold": {
+          "cd": 15,
+          "dur": 3.5
+        }
+      }
+    },
+    "温迪": {
+      "E": {
+        "tap": {
+          "cd": 6,
+          "dur": null,
+          "source": "BWIKI 温迪 高天之歌：属性2=点按冷却时间 6.0秒；属性4=长按冷却时间 15.0秒"
+        },
+        "hold": {
+          "cd": 15,
+          "dur": null
+        }
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 8,
+          "source": "BWIKI 温迪 风神之诗：属性4=冷却时间 15.0秒；属性3=持续时间/染色持续时间 8.0/6.0秒"
+        },
+        "hold": {
+          "cd": 15,
+          "dur": 6
+        }
+      }
+    },
+    "绮良良": {
+      "E": {
+        "tap": {
+          "cd": 8,
+          "dur": 12,
+          "source": "BWIKI 绮良良 呜喵町飞足：属性8=冷却时间 8.0秒到12.0秒；属性4=护盾持续时间 12.0秒"
+        },
+        "hold": {
+          "cd": 12,
+          "dur": 12
+        }
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 12,
+          "source": "BWIKI 绮良良 秘法·惊喜特派：属性4=冷却时间 15.0秒；属性3=猫草豆蔻存在时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "千织": {
+      "E": {
+        "tap": {
+          "cd": 16,
+          "dur": 17,
+          "source": "BWIKI 千织 羽袖一触：属性5=冷却时间 16.0秒；属性2=袖存在时间 17.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 13.5,
+          "dur": null,
+          "source": "BWIKI 千织 二刀之形·比翼：属性2=冷却时间 13.5秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "珊瑚宫心海": {
+      "E": {
+        "tap": {
+          "cd": 20,
+          "dur": 12,
+          "source": "BWIKI 珊瑚宫心海 海月之誓：属性4=冷却时间 20.0秒；属性3=存在时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": 10,
+          "source": "BWIKI 珊瑚宫心海 海人化羽：属性7=冷却时间 18.0秒；属性6=持续时间 10.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "申鹤": {
+      "E": {
+        "tap": {
+          "cd": 10,
+          "dur": 10,
+          "source": "BWIKI 申鹤 仰灵威召将役咒：属性6=点按冷却时间 10.0秒；属性7=长按冷却时间 15.0秒；属性4=点按/长按持续时间 10.0秒/15.0秒；属性4=点按/长按持续时间 10.0秒/15.0秒"
+        },
+        "hold": {
+          "cd": 15,
+          "dur": 15
+        }
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 12,
+          "source": "BWIKI 申鹤 神女遣灵真诀：属性5=冷却时间 20.0秒；属性4=持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "阿贝多": {
+      "E": {
+        "tap": {
+          "cd": 4,
+          "dur": 30,
+          "source": "BWIKI 阿贝多 创生法·拟造阳华：属性4=技能冷却 4.0秒；属性3=持续时间 30.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 12,
+          "dur": null,
+          "source": "BWIKI 阿贝多 诞生式·大地之潮：属性3=冷却时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "阿蕾奇诺": {
+      "E": {
+        "tap": {
+          "cd": 30,
+          "dur": null,
+          "source": "BWIKI 阿蕾奇诺 万相化灰：属性4=冷却时间 30.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 阿蕾奇诺 厄月将升：属性3=冷却时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "阿罗夏": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": 15,
+          "source": "BWIKI 阿罗夏 伏袭霆击：属性3=冷却时间 15秒；属性4=弋猎印记持续时间 15秒"
+        },
+        "hold": null
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": 14,
+          "source": "BWIKI 阿罗夏 守猎进踞：属性4=冷却时间 18秒；属性3=持续时间 14秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "艾尔海森": {
+      "E": {
+        "tap": {
+          "cd": 18,
+          "dur": null,
+          "source": "BWIKI 艾尔海森 共相·理式摹写：属性7=冷却时间 18.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": null,
+          "source": "BWIKI 艾尔海森 殊境·显象缚结：属性6=冷却时间 18.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "爱可菲": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": 20,
+          "source": "BWIKI 爱可菲 低温烹饪：属性6=点按冷却时间 15.0秒；属性7=长按冷却时间 6.0秒；属性3=低温冷藏模式持续时间 20.0秒"
+        },
+        "hold": {
+          "cd": 6,
+          "dur": 20
+        }
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 爱可菲 花刀技法：属性3=冷却时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "埃洛伊": {
+      "E": {
+        "tap": {
+          "cd": 20,
+          "dur": 6,
+          "source": "BWIKI 埃洛伊 冰尘雪野：属性8=冷却时间 20秒；属性4=攻击力降低持续时间 6秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 12,
+          "dur": null,
+          "source": "BWIKI 埃洛伊 曙光预言：属性2=冷却时间 12秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "艾梅莉埃": {
+      "E": {
+        "tap": {
+          "cd": 10,
+          "dur": 22,
+          "source": "BWIKI 艾梅莉埃 撷萃调香：属性6=灵息之刺冷却间隔 10秒；属性4=柔灯之匣持续时间 22秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 13.5,
+          "dur": 2.8,
+          "source": "BWIKI 艾梅莉埃 香氛演绎：属性3=冷却时间 13.5秒；属性2=柔灯之匣·三阶持续时间 2.8秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "爱诺": {
+      "E": {
+        "tap": {
+          "cd": 10,
+          "dur": null,
+          "source": "BWIKI 爱诺 妙思捕手：属性3=冷却时间 10.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 13.5,
+          "dur": 14,
+          "source": "BWIKI 爱诺 精密水冷仪：属性3=冷却时间 13.5秒；属性2=持续时间 14秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "安柏": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 安柏 爆弹玩偶：属性3=冷却时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 12,
+          "dur": 2,
+          "source": "BWIKI 安柏 箭雨：属性4=冷却时间 12.0秒；属性3=持续时间 2.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "奥黛塔": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": 20,
+          "source": "BWIKI 奥黛塔 柔板·幻灵夜舞：属性8=破晓终奏冷却时间 15秒；属性9=独舞倒影持续时间 20秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 20,
+          "source": "BWIKI 奥黛塔 疾板·苍羽一梦：属性6=冷却时间 15秒；属性4=雪鹄之梦持续时间 20秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "芭芭拉": {
+      "E": {
+        "tap": {
+          "cd": 32,
+          "dur": 15,
+          "source": "BWIKI 芭芭拉 演唱，开始♪：属性5=冷却时间 32.0秒；属性4=持续时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": null,
+          "source": "BWIKI 芭芭拉 闪耀奇迹♪：属性2=冷却时间 20.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "八重神子": {
+      "E": {
+        "tap": {
+          "cd": 4,
+          "dur": 24,
+          "source": "BWIKI 八重神子 野干役咒·杀生樱：属性6=冷却时间 4.0秒；属性5=持续时间 14.0秒；固有天赋「祓所之讬宣」：杀生樱的持续时间延长10秒（属性表基础值 14.0秒 → 24秒）",
+          "note": "需已解锁该天赋；没解锁时是 14 秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 22,
+          "dur": null,
+          "source": "BWIKI 八重神子 大密法·天狐显真：属性3=冷却时间 22.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "白术": {
+      "E": {
+        "tap": {
+          "cd": 10,
+          "dur": null,
+          "source": "BWIKI 白术 太素诊要：属性3=冷却时间 10.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 2.5,
+          "source": "BWIKI 白术 愈气全形论：属性6=冷却时间 20.0秒；属性2=无郤气护盾持续时间 2.5秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "班尼特": {
+      "E": {
+        "tap": {
+          "cd": 5,
+          "dur": null,
+          "source": "BWIKI 班尼特 热情过载：属性5=冷却时间 5.0/7.5/10.0秒"
+        },
+        "hold": {
+          "cd": 10,
+          "dur": null
+        }
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 12,
+          "source": "BWIKI 班尼特 美妙旅程：属性5=冷却时间 15.0秒；属性4=持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "北斗": {
+      "E": {
+        "tap": {
+          "cd": 7.5,
+          "dur": null,
+          "source": "BWIKI 北斗 捉浪：属性4=冷却时间 7.5秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 15,
+          "source": "BWIKI 北斗 斫雷：属性5=冷却时间 20秒；属性4=持续时间 15秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "布伦妮": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 布伦妮 叮铃铃·猎魔之音：属性3=冷却时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": 12,
+          "source": "BWIKI 布伦妮 铃鸣·狩魔之刻：属性4=冷却时间 18.0秒；属性3=寻猎模式持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "达达利亚": {
+      "E": {
+        "tap": {
+          "cd": 45,
+          "dur": 30,
+          "source": "BWIKI 达达利亚 魔王武装·狂澜：属性13=持续时间耗尽冷却时间 45.0秒；属性11=最大持续时间 30.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 达达利亚 极恶技·尽灭闪：属性5=冷却时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "迪卢克": {
+      "E": {
+        "tap": {
+          "cd": 10,
+          "dur": null,
+          "source": "BWIKI 迪卢克 逆焰之刃：属性4=冷却时间 10.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 12,
+          "dur": 8,
+          "source": "BWIKI 迪卢克 黎明：属性4=冷却时间 12.0秒；属性5=附魔持续时间 8.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "迪希雅": {
+      "E": {
+        "tap": {
+          "cd": 20,
+          "dur": 12,
+          "source": "BWIKI 迪希雅 熔铁流狱：属性7=冷却时间 20.0秒；属性6=领域持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": 4,
+          "source": "BWIKI 迪希雅 炎啸狮子咬：属性4=冷却时间 18.0秒；属性3=持续时间 4.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "杜林": {
+      "E": {
+        "tap": {
+          "cd": 12,
+          "dur": null,
+          "source": "BWIKI 杜林 二元式·聚分熔炼：属性4=冷却时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 12,
+          "dur": null,
+          "source": "BWIKI 杜林 二元式·聚分熔炼：属性4=冷却时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "多莉": {
+      "E": {
+        "tap": {
+          "cd": 9,
+          "dur": null,
+          "source": "BWIKI 多莉 镇灵之灯·烦恼解决炮：属性3=冷却时间 9秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 12,
+          "source": "BWIKI 多莉 卡萨扎莱宫的无微不至：属性5=冷却时间 20秒；属性4=持续时间 12秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "法尔伽": {
+      "E": {
+        "tap": {
+          "cd": 16,
+          "dur": 12,
+          "source": "BWIKI 法尔伽 烈风终坠：属性2=点按冷却时间 16秒；属性3=长按冷却时间 8秒；属性4=狂飙突进·持续时间 12秒"
+        },
+        "hold": {
+          "cd": 8,
+          "dur": 12
+        }
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 法尔伽 我即朔风：属性3=冷却时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "珐露珊": {
+      "E": {
+        "tap": {
+          "cd": 6,
+          "dur": 18,
+          "source": "BWIKI 珐露珊 非想风天：属性4=冷却时间 6.0秒；属性3=疾风示现持续时间 18.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 4,
+          "source": "BWIKI 珐露珊 抟风秘道：属性7=冷却时间 20.0秒；属性3=祈风之赐持续时间 4.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "菲林斯": {
+      "E": {
+        "tap": {
+          "cd": 6,
+          "dur": 10,
+          "source": "BWIKI 菲林斯 古律·孤灯遗秘：属性8=北国枪阵冷却时间 6.0秒；属性9=幽焰显迹持续时间 10.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": null,
+          "source": "BWIKI 菲林斯 旧仪·夜客致访：属性5=冷却时间 20.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "菲米尼": {
+      "E": {
+        "tap": {
+          "cd": 10,
+          "dur": null,
+          "source": "BWIKI 菲米尼 浮冰增压：属性10=冷却时间 10秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 10,
+          "source": "BWIKI 菲米尼 猎影潜袭：属性3=冷却时间 15秒；属性2=持续时间 10秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "枫原万叶": {
+      "E": {
+        "tap": {
+          "cd": 6,
+          "dur": null,
+          "source": "BWIKI 枫原万叶 千早振：属性2=点按冷却时间 6.0秒；属性4=长按冷却时间 9.0秒"
+        },
+        "hold": {
+          "cd": 9,
+          "dur": null
+        }
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 8,
+          "source": "BWIKI 枫原万叶 万叶之一刀：属性5=冷却时间 15.0秒；属性4=持续时间 8.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "芙宁娜": {
+      "E": {
+        "tap": {
+          "cd": 20,
+          "dur": 30,
+          "source": "BWIKI 芙宁娜 孤心沙龙：属性10=冷却时间 20.0秒；属性2=持续时间 30.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 18,
+          "source": "BWIKI 芙宁娜 万众狂欢：属性6=冷却时间 15.0秒；属性2=持续时间 18.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "甘雨": {
+      "E": {
+        "tap": {
+          "cd": 10,
+          "dur": 6,
+          "source": "BWIKI 甘雨 山泽麟迹：属性4=冷却时间 10.0秒；属性3=持续时间 6.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 15,
+          "source": "BWIKI 甘雨 降众天华：属性3=冷却时间 15.0秒；属性2=持续时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "哥伦比娅": {
+      "E": {
+        "tap": {
+          "cd": 17,
+          "dur": 25,
+          "source": "BWIKI 哥伦比娅 万古潮汐：属性8=冷却时间 17.0秒；属性7=引力涟漪持续时间 25.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 20,
+          "source": "BWIKI 哥伦比娅 她的乡愁：属性4=冷却时间 15.0秒；属性3=月之领域持续时间 20.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "胡桃": {
+      "E": {
+        "tap": {
+          "cd": 16,
+          "dur": 8,
+          "source": "BWIKI 胡桃 蝶引来生：属性6=冷却时间 16秒；属性4=血梅香持续时间 8秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 胡桃 安神秘法：属性5=冷却时间 15秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "荒泷一斗": {
+      "E": {
+        "tap": {
+          "cd": 10,
+          "dur": 6,
+          "source": "BWIKI 荒泷一斗 魔杀绝技•赤牛发破！：属性4=冷却时间 10.0秒；属性3=持续时间 6.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": 11,
+          "source": "BWIKI 荒泷一斗 最恶鬼王•一斗轰临！！：属性4=冷却时间 18.0秒；属性3=持续时间 11.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "基尼奇": {
+      "E": {
+        "tap": {
+          "cd": 18,
+          "dur": null,
+          "source": "BWIKI 基尼奇 悬猎·游骋高狩：属性4=冷却时间 18秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": 15,
+          "source": "BWIKI 基尼奇 向伟大圣龙致意：属性4=冷却时间 18秒；属性3=持续时间 15秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "嘉明": {
+      "E": {
+        "tap": {
+          "cd": 6,
+          "dur": null,
+          "source": "BWIKI 嘉明 瑞兽登高楼：属性3=冷却时间 6.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 12,
+          "source": "BWIKI 嘉明 璨焰金猊舞：属性4=冷却时间 15.0秒；属性3=舞兽态势持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "九条裟罗": {
+      "E": {
+        "tap": {
+          "cd": 10,
+          "dur": 6,
+          "source": "BWIKI 九条裟罗 鸦羽天狗霆雷召咒：属性4=冷却时间 10.0秒；属性3=攻击力加成持续时间 6.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": null,
+          "source": "BWIKI 九条裟罗 煌煌千道镇式：属性3=冷却时间 20.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "卡齐娜": {
+      "E": {
+        "tap": {
+          "cd": 20,
+          "dur": null,
+          "source": "BWIKI 卡齐娜 出击，冲天转转！：属性4=冷却时间 20秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": 12,
+          "source": "BWIKI 卡齐娜 现在，认真时间！：属性3=冷却时间 18秒；属性2=领域持续时间 12秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "卡维": {
+      "E": {
+        "tap": {
+          "cd": 6,
+          "dur": null,
+          "source": "BWIKI 卡维 画则巧施：属性2=冷却时间 6.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 12,
+          "source": "BWIKI 卡维 繁绘隅穹：属性4=冷却时间 20.0秒；属性2=持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "凯亚": {
+      "E": {
+        "tap": {
+          "cd": 6,
+          "dur": null,
+          "source": "BWIKI 凯亚 霜袭：属性2=冷却时间 6.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 8,
+          "source": "BWIKI 凯亚 凛冽轮舞：属性2=冷却时间 15.0秒；属性3=持续时间 8.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "坎蒂丝": {
+      "E": {
+        "tap": {
+          "cd": 6,
+          "dur": null,
+          "source": "BWIKI 坎蒂丝 圣仪·苍鹭庇卫：属性4=点按冷却时间 6.0秒；属性5=长按冷却时间 9.0秒"
+        },
+        "hold": {
+          "cd": 9,
+          "dur": null
+        }
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 9,
+          "source": "BWIKI 坎蒂丝 圣仪·灰鸰衒潮：属性6=冷却时间 15.0秒；属性2=持续时间 9.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "柯莱": {
+      "E": {
+        "tap": {
+          "cd": 12,
+          "dur": null,
+          "source": "BWIKI 柯莱 拂花偈叶：属性2=冷却时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 6,
+          "source": "BWIKI 柯莱 猫猫秘宝：属性4=冷却时间 15.0秒；属性3=持续时间 6.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "可莉": {
+      "E": {
+        "tap": {
+          "cd": 20,
+          "dur": 15,
+          "source": "BWIKI 可莉 蹦蹦炸弹：属性4=冷却时间 20.0秒；属性3=诡雷持续时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 10,
+          "source": "BWIKI 可莉 轰轰火花：属性3=冷却时间 15.0秒；属性2=持续时间 10.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "克洛琳德": {
+      "E": {
+        "tap": {
+          "cd": 16,
+          "dur": 7.5,
+          "source": "BWIKI 克洛琳德 狩夜之巡：属性9=冷却时间 16.0秒；属性8=夜巡状态持续时间 7.5秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 克洛琳德 残光将终：属性3=冷却时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "刻晴": {
+      "E": {
+        "tap": {
+          "cd": 7.5,
+          "dur": null,
+          "source": "BWIKI 刻晴 星斗归位：属性4=冷却时间 7.5秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 12,
+          "dur": null,
+          "source": "BWIKI 刻晴 天街巡游：属性4=冷却时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "菈乌玛": {
+      "E": {
+        "tap": {
+          "cd": 4,
+          "dur": 10,
+          "source": "BWIKI 菈乌玛 林麓旅踏：属性7=灵使化形冷却时间 4.0秒；属性6=灵使形态最大持续时间 10.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 15,
+          "source": "BWIKI 菈乌玛 圣言述咏·众心为月：属性6=冷却时间 15.0秒；属性5=苍色祷歌持续时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "莱欧斯利": {
+      "E": {
+        "tap": {
+          "cd": 16,
+          "dur": 10,
+          "source": "BWIKI 莱欧斯利 冰牙突驰：属性4=冷却时间 16.0秒；属性3=持续时间 10.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 莱欧斯利 黑金狼噬：属性3=冷却时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "莱依拉": {
+      "E": {
+        "tap": {
+          "cd": 12,
+          "dur": 12,
+          "source": "BWIKI 莱依拉 垂裳端凝之夜：属性5=冷却时间 12.0秒；属性4=护盾持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 12,
+          "dur": 12,
+          "source": "BWIKI 莱依拉 星流摇床之梦：属性3=冷却时间 12.0秒；属性2=持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "蓝砚": {
+      "E": {
+        "tap": {
+          "cd": 16,
+          "dur": 12.5,
+          "source": "BWIKI 蓝砚 凤缕随翦舞：属性4=冷却时间 16.0秒；属性3=护盾持续时间 12.5秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 蓝砚 鹍弦踏月出：属性2=冷却时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "雷电将军": {
+      "E": {
+        "tap": {
+          "cd": 10,
+          "dur": 25,
+          "source": "BWIKI 雷电将军 神变·恶曜开眼：属性5=冷却时间 10.0秒；属性3=持续时间 25.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": 7,
+          "source": "BWIKI 雷电将军 奥义·梦想真说：属性15=冷却时间 18.0秒；属性14=梦想一心持续时间 7.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "雷泽": {
+      "E": {
+        "tap": {
+          "cd": 6,
+          "dur": 18,
+          "source": "BWIKI 雷泽 利爪与苍雷：属性6=点按冷却时间 6.0秒；属性7=长按冷却时间 10.0秒；属性5=雷之印持续时间 18.0秒"
+        },
+        "hold": {
+          "cd": 10,
+          "dur": 18
+        }
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 15,
+          "source": "BWIKI 雷泽 雷牙：属性6=冷却时间 20.0秒；属性5=持续时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "莉奈娅": {
+      "E": {
+        "tap": {
+          "cd": 18,
+          "dur": 25,
+          "source": "BWIKI 莉奈娅 对策·露米呀吼吼！：属性5=冷却时间 18秒；属性4=露米持续时间 25秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 12,
+          "source": "BWIKI 莉奈娅 备忘·绝境生存指南：属性4=冷却时间 15秒；属性3=治疗持续时间 12秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "丽莎": {
+      "E": {
+        "tap": {
+          "cd": 1,
+          "dur": null,
+          "source": "BWIKI 丽莎 苍雷：属性2=点按冷却时间 1.0秒；属性7=长按冷却时间 16.0秒"
+        },
+        "hold": {
+          "cd": 16,
+          "dur": null
+        }
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 15,
+          "source": "BWIKI 丽莎 蔷薇的雷光：属性3=冷却时间 20.0秒；属性2=持续时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "林尼": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 林尼 眩惑光戏法：属性4=冷却时间 15秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 3,
+          "source": "BWIKI 林尼 大魔术·灵迹巡游：属性4=冷却时间 15.0秒；属性3=持续时间 3.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "琳妮特": {
+      "E": {
+        "tap": {
+          "cd": 12,
+          "dur": null,
+          "source": "BWIKI 琳妮特 谜影障身法：属性7=冷却时间 12.0秒；属性6=长按最大持续时间 2.5秒"
+        },
+        "hold": {
+          "cd": 12,
+          "dur": 2.5,
+          "durFrom": "press"
+        }
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": 12,
+          "source": "BWIKI 琳妮特 魔术·运变惊奇：属性5=冷却时间 18.0秒；属性4=惊奇猫猫盒持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "流浪者": {
+      "E": {
+        "tap": {
+          "cd": 6,
+          "dur": null,
+          "source": "BWIKI 流浪者 羽画·风姿华歌：属性5=冷却时间 6.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 流浪者 狂言·式乐五番：属性2=冷却时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "鹿野院平藏": {
+      "E": {
+        "tap": {
+          "cd": 10,
+          "dur": 60,
+          "source": "BWIKI 鹿野院平藏 勠心拳：属性5=冷却时间 10.0秒；属性4=变格持续时间 60.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 12,
+          "dur": null,
+          "source": "BWIKI 鹿野院平藏 聚风蹴：属性3=冷却时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "洛恩": {
+      "E": {
+        "tap": {
+          "cd": 18,
+          "dur": 13,
+          "source": "BWIKI 洛恩 奇兵诡出：属性13=冷却时间 18.0秒；属性10=奇谋持续时间 13.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 洛恩 裁罚遂成：属性3=冷却时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "罗莎莉亚": {
+      "E": {
+        "tap": {
+          "cd": 6,
+          "dur": null,
+          "source": "BWIKI 罗莎莉亚 噬罪的告解：属性2=冷却时间 6.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 8,
+          "source": "BWIKI 罗莎莉亚 终命的圣礼：属性4=冷却时间 15.0秒；属性3=持续时间 8.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "旅行者/冰": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": 12,
+          "source": "BWIKI 旅行者/冰 冰雾剑：属性4=冷却时间 15秒；属性3=栗烈寒星持续时间 12秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 旅行者/冰 聚冰成锋：属性9=冷却时间 15秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "旅行者/草": {
+      "E": {
+        "tap": {
+          "cd": 8,
+          "dur": null,
+          "source": "BWIKI 旅行者/草 草缘剑：属性2=冷却时间 8.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 12,
+          "source": "BWIKI 旅行者/草 偃草若化：属性4=冷却时间 20.0秒；属性3=草灯莲存在时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "旅行者/风": {
+      "E": {
+        "tap": {
+          "cd": 5,
+          "dur": null,
+          "source": "BWIKI 旅行者/风 风涡剑：属性5=基础冷却时间 5.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 6,
+          "source": "BWIKI 旅行者/风 风息激荡：属性4=冷却时间 15.0秒；属性3=持续时间 6.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "旅行者/火": {
+      "E": {
+        "tap": {
+          "cd": 18,
+          "dur": null,
+          "source": "BWIKI 旅行者/火 流火剑：属性5=冷却时间 18.0秒"
+        },
+        "hold": null
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": null,
+          "source": "BWIKI 旅行者/火 灼火燎原：属性2=冷却时间 18.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "旅行者/雷": {
+      "E": {
+        "tap": {
+          "cd": 13.5,
+          "dur": 6,
+          "source": "BWIKI 旅行者/雷 雷影剑：属性6=冷却时间 13.5秒；属性4=持续时间 6.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 13.5,
+          "dur": 6,
+          "source": "BWIKI 旅行者/雷 雷影剑：属性6=冷却时间 13.5秒；属性4=持续时间 6.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "旅行者/水": {
+      "E": {
+        "tap": {
+          "cd": 10,
+          "dur": null,
+          "source": "BWIKI 旅行者/水 水纹剑：属性8=冷却时间 10秒；属性7=长按持续时间 至多6秒"
+        },
+        "hold": {
+          "cd": 10,
+          "dur": 6,
+          "durFrom": "press"
+        }
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 4,
+          "source": "BWIKI 旅行者/水 扬水制流：属性3=冷却时间 20秒；属性2=持续时间 4秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "旅行者/岩": {
+      "E": {
+        "tap": {
+          "cd": 8,
+          "dur": 30,
+          "source": "BWIKI 旅行者/岩 星陨剑：属性3=冷却时间 8.0秒；属性2=荒星存在时间 30.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 15,
+          "source": "BWIKI 旅行者/岩 岩潮叠嶂：属性3=冷却时间 15.0秒；属性2=岩嶂存在时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "玛拉妮": {
+      "E": {
+        "tap": {
+          "cd": 1.8,
+          "dur": null,
+          "source": "BWIKI 玛拉妮 踏鲨破浪：属性4=鲨鲨撕咬冷却时间 1.8秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 玛拉妮 爆瀑飞弹：属性2=冷却时间 15秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "玛薇卡": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 玛薇卡 称名之刻：属性14=冷却时间 15秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "梦见月瑞希": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": 5,
+          "source": "BWIKI 梦见月瑞希 秋沙歌枕巡礼：属性6=冷却时间 15.0秒；属性3=梦浮持续时间 5.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 12,
+          "source": "BWIKI 梦见月瑞希 安乐秘汤疗法：属性5=冷却时间 15.0秒；属性4=持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "米卡": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": 12,
+          "source": "BWIKI 米卡 星霜的流旋：属性6=冷却时间 15.0秒；属性5=灵风持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": 15,
+          "source": "BWIKI 米卡 苍翎的颂愿：属性5=冷却时间 18.0秒；属性4=鹰翎持续时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "莫娜": {
+      "E": {
+        "tap": {
+          "cd": 12,
+          "dur": null,
+          "source": "BWIKI 莫娜 水中幻愿：属性3=冷却时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 8,
+          "source": "BWIKI 莫娜 星命定轨：属性5=冷却时间 15.0秒；属性1=泡影持续时间 8.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "那维莱特": {
+      "E": {
+        "tap": {
+          "cd": 12,
+          "dur": 15,
+          "source": "BWIKI 那维莱特 泪水啊，我必偿还：属性5=冷却时间 12.0秒；属性4=源水之滴持续时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": null,
+          "source": "BWIKI 那维莱特 潮水啊，我已归来：属性3=冷却时间 18.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "娜维娅": {
+      "E": {
+        "tap": {
+          "cd": 9,
+          "dur": 300,
+          "source": "BWIKI 娜维娅 典仪式晶火：属性5=冷却时间 9.0秒；属性2=裂晶弹片持续时间 300秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 12,
+          "source": "BWIKI 娜维娅 如霰澄天的鸣礼：属性4=冷却时间 15.0秒；属性3=支援炮击持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "纳西妲": {
+      "E": {
+        "tap": {
+          "cd": 5,
+          "dur": 25,
+          "source": "BWIKI 纳西妲 所闻遍计：属性6=点按冷却时间 5.0秒；属性7=长按冷却时间 6.0秒；属性5=蕴种印持续时间 25.0秒"
+        },
+        "hold": {
+          "cd": 6,
+          "dur": 25
+        }
+      },
+      "Q": {
+        "tap": {
+          "cd": 13.5,
+          "dur": 15,
+          "source": "BWIKI 纳西妲 心景幻成：属性8=冷却时间 13.5秒；属性7=基础持续时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "奈芙尔": {
+      "E": {
+        "tap": {
+          "cd": 9,
+          "dur": 9,
+          "source": "BWIKI 奈芙尔 弈术·千夜一舞：属性9=冷却时间 9.0秒；属性8=影舞持续时间 9.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 奈芙尔 圣约·真眸幻戏：属性4=冷却时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "尼可": {
+      "E": {
+        "tap": {
+          "cd": 16,
+          "dur": 20,
+          "source": "BWIKI 尼可 圣言默示·未现之光：属性7=冷却时间 16.0秒；属性3=护盾持续时间 20.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 20,
+          "source": "BWIKI 尼可 圣言默示·天路历程：属性5=冷却时间 15.0秒；属性4=默观颂祷持续时间 20.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "妮露": {
+      "E": {
+        "tap": {
+          "cd": 18,
+          "dur": 10,
+          "source": "BWIKI 妮露 七域舞步：属性8=冷却时间 18.0秒；属性5=翩转持续时间 10.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": null,
+          "source": "BWIKI 妮露 浮莲舞步·远梦聆泉：属性3=冷却时间 18.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "凝光": {
+      "E": {
+        "tap": {
+          "cd": 12,
+          "dur": null,
+          "source": "BWIKI 凝光 璇玑屏：属性3=冷却时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 12,
+          "dur": null,
+          "source": "BWIKI 凝光 天权崩玉：属性2=冷却时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "诺艾尔": {
+      "E": {
+        "tap": {
+          "cd": 24,
+          "dur": 12,
+          "source": "BWIKI 诺艾尔 护心铠：属性6=冷却时间 24.0秒；属性5=持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 15,
+          "source": "BWIKI 诺艾尔 大扫除：属性5=冷却时间 15.0秒；属性4=持续时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "欧洛伦": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 欧洛伦 暝色缒索：属性2=冷却时间 15秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 9,
+          "source": "BWIKI 欧洛伦 黯声回响：属性4=冷却时间 15秒；属性3=持续时间 9秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "奇偶": {
+      "E": {
+        "tap": {
+          "cd": 10,
+          "dur": 4,
+          "source": "BWIKI 奇偶 戒惩轰击：属性3=冷却时间 10.0秒；属性2=元素属性转化持续时间 4.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 8,
+          "source": "BWIKI 奇偶 禁入限区：属性4=冷却时间 15.0秒；属性3=禁限区域持续时间 8.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "七七": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": 15,
+          "source": "BWIKI 七七 仙法·寒病鬼差：属性7=冷却时间（完成加强后） 15.0秒；属性5=持续时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 15,
+          "source": "BWIKI 七七 仙法·救苦度厄：属性4=冷却时间 20.0秒；属性3=持续时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "恰斯卡": {
+      "E": {
+        "tap": {
+          "cd": 6.5,
+          "dur": null,
+          "source": "BWIKI 恰斯卡 灵缰追影：属性6=冷却时间 6.5秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 恰斯卡 索魂命袭：属性4=冷却时间 15秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "茜特菈莉": {
+      "E": {
+        "tap": {
+          "cd": 16,
+          "dur": 20,
+          "source": "BWIKI 茜特菈莉 霜昼黑星：属性8=冷却时间 16秒；属性3=护盾持续时间 20秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 茜特菈莉 诸曜饬令：属性5=冷却时间 15秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "琴": {
+      "E": {
+        "tap": {
+          "cd": 6,
+          "dur": 5,
+          "source": "BWIKI 琴 风压剑：属性4=冷却时间 6.0秒；属性3=最大持续时间 5.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": null,
+          "source": "BWIKI 琴 蒲公英之风：属性5=冷却时间 20秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "赛诺": {
+      "E": {
+        "tap": {
+          "cd": 7.5,
+          "dur": null,
+          "source": "BWIKI 赛诺 秘仪·律渊渡魂：属性4=冷却时间 7.5秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 10,
+          "source": "BWIKI 赛诺 圣仪·煟煌随狼行：属性12=冷却时间 20.0秒；属性11=基础持续时间 10.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "赛索斯": {
+      "E": {
+        "tap": {
+          "cd": 8,
+          "dur": null,
+          "source": "BWIKI 赛索斯 古仪·鸣砂掣雷：属性3=冷却时间 8.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 8,
+          "dur": null,
+          "source": "BWIKI 赛索斯 古仪·鸣砂掣雷：属性3=冷却时间 8.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "桑多涅": {
+      "E": {
+        "tap": {
+          "cd": 4,
+          "dur": null,
+          "source": "BWIKI 桑多涅 事象数式·游衍解析：属性4=冷却时间 4.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 桑多涅 事象数式·万理证毕：属性5=冷却时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "砂糖": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 砂糖 风灵作成·陆叁零捌：属性2=冷却时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 6,
+          "source": "BWIKI 砂糖 禁·风灵作成·柒伍同构贰型：属性4=冷却时间 20.0秒；属性3=持续时间 6.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "神里绫华": {
+      "E": {
+        "tap": {
+          "cd": 10,
+          "dur": null,
+          "source": "BWIKI 神里绫华 神里流·冰华：属性2=冷却时间 10.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 5,
+          "source": "BWIKI 神里绫华 神里流·霜灭：属性4=冷却时间 20.0秒；属性3=持续时间 5.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "神里绫人": {
+      "E": {
+        "tap": {
+          "cd": 12,
+          "dur": 6,
+          "source": "BWIKI 神里绫人 神里流·镜花：属性8=冷却时间 12.0秒；属性4=泷廻鉴花持续时间 6.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 18,
+          "source": "BWIKI 神里绫人 神里流·水囿：属性4=冷却时间 20.0秒；属性3=持续时间 18.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "丝柯克": {
+      "E": {
+        "tap": {
+          "cd": 8,
+          "dur": 12.5,
+          "source": "BWIKI 丝柯克 极恶技·闪：属性12=冷却时间 8.0秒；属性10=七相一闪模式持续时间 12.5秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "塔利雅": {
+      "E": {
+        "tap": {
+          "cd": 9,
+          "dur": null,
+          "source": "BWIKI 塔利雅 圣浸的礼典：属性2=技能冷却时间 9.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 12,
+          "source": "BWIKI 塔利雅 纯耀的祷咏：属性5=冷却时间 15.0秒；属性3=西风之眷持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "提纳里": {
+      "E": {
+        "tap": {
+          "cd": 12,
+          "dur": 8,
+          "source": "BWIKI 提纳里 识果种雷：属性4=冷却时间 12.0秒；属性2=识蕴领域持续时间 8.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 12,
+          "dur": null,
+          "source": "BWIKI 提纳里 造生缠藤箭：属性3=冷却时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "托马": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": 8,
+          "source": "BWIKI 托马 烈烧佑命之侍护：属性5=冷却时间 15秒；属性3=护盾持续时间 8秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 8,
+          "source": "BWIKI 托马 真红炽火之大铠：属性6=冷却时间 20秒；属性4=护盾持续时间 8秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "瓦雷莎": {
+      "E": {
+        "tap": {
+          "cd": 9,
+          "dur": 5,
+          "source": "BWIKI 瓦雷莎 夜虹逐跃：属性5=冷却时间 9.0秒；属性3=逐击持续时间 5.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": null,
+          "source": "BWIKI 瓦雷莎 闪烈降临！：属性3=冷却时间 18.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "薇斯纳": {
+      "E": {
+        "tap": {
+          "cd": 18,
+          "dur": 15,
+          "source": "BWIKI 薇斯纳 操典·制胜有道：属性12=冷却时间 18秒；属性11=巡风列装持续时间 15秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 薇斯纳 致礼·献予女皇陛下：属性3=冷却时间 15秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "沃雅妮莎": {
+      "E": {
+        "tap": {
+          "cd": 16,
+          "dur": 16,
+          "source": "BWIKI 沃雅妮莎 宣叙·晨声纷流：属性9=技能冷却时间 16.0秒；属性2=持续时间 16秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 沃雅妮莎 终奏·伴尔沉沦：属性3=冷却时间 15秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "五郎": {
+      "E": {
+        "tap": {
+          "cd": 10,
+          "dur": 10,
+          "source": "BWIKI 五郎 犬坂吠吠方圆阵：属性5=冷却时间 10.0秒；属性4=持续时间 10.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 9,
+          "source": "BWIKI 五郎 兽牙逐突形胜战法：属性4=冷却时间 20.0秒；属性3=持续时间 9.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "希格雯": {
+      "E": {
+        "tap": {
+          "cd": 18,
+          "dur": null,
+          "source": "BWIKI 希格雯 弹跳水疗法：属性6=冷却时间 18.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": 2.5,
+          "source": "BWIKI 希格雯 过饱和心意注射：属性3=冷却时间 18.0秒；属性2=持续时间 2.5秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "希诺宁": {
+      "E": {
+        "tap": {
+          "cd": 7,
+          "dur": null,
+          "source": "BWIKI 希诺宁 音火锻淬：属性6=冷却时间 7秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 12,
+          "source": "BWIKI 希诺宁 豹烈律动！：属性5=冷却时间 15秒；属性3=欢兴律动持续时间 12秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "夏洛蒂": {
+      "E": {
+        "tap": {
+          "cd": 12,
+          "dur": 6,
+          "source": "BWIKI 夏洛蒂 取景·冰点构图法：属性9=冷却时间 12秒；属性5=「瞬时剪影」印记持续时间 6秒"
+        },
+        "hold": null
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 4,
+          "source": "BWIKI 夏洛蒂 定格·全方位确证：属性6=冷却时间 20秒；属性5=「临事场域」持续时间 4秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "夏沃蕾": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": 12,
+          "source": "BWIKI 夏沃蕾 近迫式急促拦射：属性8=冷却时间 15秒；属性5=治疗持续时间 12秒"
+        },
+        "hold": null
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 夏沃蕾 圆阵掷弹爆轰术：属性3=冷却时间 15秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "香菱": {
+      "E": {
+        "tap": {
+          "cd": 12,
+          "dur": 7.2,
+          "source": "BWIKI 香菱 锅巴出击：属性2=冷却时间 12.0秒；BWIKI 锅巴出击属性表**没有时长字段**（只有喷火伤害 200% + 冷却时间 12.0秒），数值取自用户提供的 TapTap 实测贴 moment/187968188246396742：「锅巴存在大约7秒，每1.5秒喷1次火，一共可喷4次」「在元素战技E冷却时间倒计时4.8秒时锅巴消失」⇒ 12.0 − 4.8 = 7.2 秒",
+          "note": "社区实测贴，不是官方/BWIKI 数值；7.2 是按「冷却还剩 4.8 秒」反推的，贴子正文写的是\"大约7秒\""
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 10,
+          "source": "BWIKI 香菱 旋火轮：属性6=冷却时间 20.0秒；属性5=持续时间 10.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "魈": {
+      "E": {
+        "tap": {
+          "cd": 10,
+          "dur": null,
+          "source": "BWIKI 魈 风轮两立：属性2=冷却时间 10.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": 15,
+          "source": "BWIKI 魈 靖妖傩舞：属性4=冷却时间 18.0秒；属性3=持续时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "宵宫": {
+      "E": {
+        "tap": {
+          "cd": 18,
+          "dur": 10,
+          "source": "BWIKI 宵宫 焰硝庭火舞：属性3=冷却时间 18.0秒；属性2=持续时间 10.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 10,
+          "source": "BWIKI 宵宫 琉金云间草：属性4=冷却时间 15.0秒；属性3=持续时间 10.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "辛焱": {
+      "E": {
+        "tap": {
+          "cd": 18,
+          "dur": 12,
+          "source": "BWIKI 辛焱 热情拂扫：属性7=冷却时间 18.0秒；属性6=护盾持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 2,
+          "source": "BWIKI 辛焱 叛逆刮弦：属性4=冷却时间 15.0秒；属性3=持续时间 2.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "行秋": {
+      "E": {
+        "tap": {
+          "cd": 21,
+          "dur": 15,
+          "source": "BWIKI 行秋 古华剑·画雨笼山：属性4=冷却时间 21.0秒；属性3=持续时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 15,
+          "source": "BWIKI 行秋 古华剑·裁雨留虹：属性3=冷却时间 20.0秒；属性2=持续时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "雅珂达": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": 20,
+          "source": "BWIKI 雅珂达 奇策·财富分配方案：属性6=冷却时间 15.0秒；属性4=秘藏瓶持续时间 20.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": 12,
+          "source": "BWIKI 雅珂达 秘器·猎人的七道具：属性6=冷却时间 18.0秒；属性3=猫型家用互助协调器持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "烟绯": {
+      "E": {
+        "tap": {
+          "cd": 9,
+          "dur": null,
+          "source": "BWIKI 烟绯 丹书立约：属性2=冷却时间 9秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 15,
+          "source": "BWIKI 烟绯 凭此结契：属性5=冷却时间 20秒；属性4=持续时间 15秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "瑶瑶": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": 10,
+          "source": "BWIKI 瑶瑶 云台团团降芦菔：属性5=冷却时间 15.0秒；属性3=月桂·抛掷型持续时间 10.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 5,
+          "source": "BWIKI 瑶瑶 玉颗珊珊月中落：属性6=冷却时间 20.0秒；属性5=桂子仙机持续时间 5.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "夜兰": {
+      "E": {
+        "tap": {
+          "cd": 10,
+          "dur": null,
+          "source": "BWIKI 夜兰 萦络纵命索：属性3=冷却时间 10.0秒；属性2=长按最大持续时间 3.0秒"
+        },
+        "hold": {
+          "cd": 10,
+          "dur": 3
+        }
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": 15,
+          "source": "BWIKI 夜兰 渊图玲珑骰：属性4=冷却时间 18.0秒；属性3=持续时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "叶洛亚": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 叶洛亚 衔莺破晓：属性3=冷却时间 15.0秒"
+        },
+        "hold": null
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 20,
+          "source": "BWIKI 叶洛亚 鉴照无影：属性7=冷却时间 15.0秒；属性6=持续时间 20.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "伊安珊": {
+      "E": {
+        "tap": {
+          "cd": 16,
+          "dur": null,
+          "source": "BWIKI 伊安珊 电掣雷驰：属性3=冷却时间 16.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 18,
+          "dur": 12,
+          "source": "BWIKI 伊安珊 力的三原理：属性7=冷却时间 18.0秒；属性5=持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "伊法": {
+      "E": {
+        "tap": {
+          "cd": 7.5,
+          "dur": null,
+          "source": "BWIKI 伊法 空天疾护：属性4=冷却时间 7.5秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 伊法 复合镇静域：属性3=冷却时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "伊涅芙": {
+      "E": {
+        "tap": {
+          "cd": 16,
+          "dur": 20,
+          "source": "BWIKI 伊涅芙 涤净模式·稳态载频：属性6=冷却时间 16.0秒；属性3=护盾持续时间 20.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 伊涅芙 至高律令·全域扫灭：属性2=冷却时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "优菈": {
+      "E": {
+        "tap": {
+          "cd": 4,
+          "dur": 18,
+          "source": "BWIKI 优菈 冰潮的涡旋：属性9=点按冷却时间 4.0秒；属性10=长按冷却时间 10.0秒；属性5=冷酷之心持续时间 18.0秒"
+        },
+        "hold": {
+          "cd": 10,
+          "dur": 18
+        }
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": null,
+          "source": "BWIKI 优菈 凝浪之光剑：属性5=冷却时间 20.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "云堇": {
+      "E": {
+        "tap": {
+          "cd": 9,
+          "dur": null,
+          "source": "BWIKI 云堇 旋云开相：属性5=冷却时间 9.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 12,
+          "source": "BWIKI 云堇 破嶂见旌仪：属性5=冷却时间 15.0秒；属性3=持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "早柚": {
+      "E": {
+        "tap": {
+          "cd": 6,
+          "dur": null,
+          "source": "BWIKI 早柚 呜呼流·风隐急进：属性7=冷却时间 6.0到11.0秒；属性6=长按最大持续时间 10.0秒"
+        },
+        "hold": {
+          "cd": 11,
+          "dur": 10
+        }
+      },
+      "Q": {
+        "tap": {
+          "cd": 20,
+          "dur": 12,
+          "source": "BWIKI 早柚 呜呼流·影貉缭乱：属性6=冷却时间 20.0秒；属性5=持续时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "钟离": {
+      "E": {
+        "tap": {
+          "cd": 4,
+          "dur": 20,
+          "source": "BWIKI 钟离 地心：属性2=点按冷却时间 4.0秒；属性7=长按冷却时间 12.0秒；属性6=护盾持续时间 20.0秒"
+        },
+        "hold": {
+          "cd": 12,
+          "dur": 20
+        }
+      },
+      "Q": {
+        "tap": {
+          "cd": 12,
+          "dur": null,
+          "source": "BWIKI 钟离 天星：属性3=冷却时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "重云": {
+      "E": {
+        "tap": {
+          "cd": 15,
+          "dur": 2.9,
+          "source": "BWIKI 重云 灵刃·重华叠霜：属性4=冷却时间 15.0秒；属性2=附魔持续时间 2.9秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 12,
+          "dur": null,
+          "source": "BWIKI 重云 灵刃·云开星落：属性2=冷却时间 12.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "兹白": {
+      "E": {
+        "tap": {
+          "cd": 18,
+          "dur": 15,
+          "source": "BWIKI 兹白 天地忽然身：属性10=冷却时间 18.0秒；属性9=月转时隙持续时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "source": "BWIKI 兹白 三垣威仪法：属性3=冷却时间 15.0秒"
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "瓦列里": {
+      "E": {
+        "tap": {
+          "cd": 10,
+          "dur": 18,
+          "durFrom": "release",
+          "source": "BWIKI 瓦列里 攻势防御·堡垒骤进",
+          "note": null
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": 12,
+          "durFrom": "release",
+          "source": "BWIKI 瓦列里 火力焦点·雷霰急袭",
+          "note": null
+        },
+        "hold": null,
+        "noHold": true
+      }
+    },
+    "米提亚": {
+      "E": {
+        "tap": {
+          "cd": 18,
+          "dur": 25,
+          "durFrom": "release",
+          "source": "BWIKI 米提亚 律定·变量侦测",
+          "note": null
+        },
+        "hold": null,
+        "noHold": true
+      },
+      "Q": {
+        "tap": {
+          "cd": 15,
+          "dur": null,
+          "durFrom": "release",
+          "source": "BWIKI 米提亚 解析·递变之理",
+          "note": null
+        },
+        "hold": null,
+        "noHold": true
+      }
+    }
+  }
+}
