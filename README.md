@@ -2,7 +2,7 @@
 
 > 原神轻量全能助手 · 技能 CD/持续时间浮窗 · 极速自动拾取 · F 键弹窗确认 · 米游社签到与实时便笺
 
-![Version](https://img.shields.io/badge/version-v0.7.302-5b8def)
+![Version](https://img.shields.io/badge/version-v0.7.303-5b8def)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-blue)
 ![Runtime](https://img.shields.io/badge/.NET-8.0%20Desktop-512bd4)
 
@@ -40,7 +40,7 @@
 
 1. 前往 [Releases](https://github.com/China-Sin/ChronoOrder/releases) 下载最新版本压缩包并解压（或直接克隆本仓库）。
 2. 双击运行 **`ChronoOrder.exe`**，右下角托盘出现星轨图标即启动成功。
-3. **双击托盘图标**（或右键选择「打开时序助手」）进入主界面，按需开启自动拾取、F 键确认、米游社签到或绑定快捷键。
+3. **双击托盘图标**（右键选择「打开时序助手」，或再次双击 **`ChronoOrder.exe`** 直接唤起）进入主界面，按需开启自动拾取、F 键确认、米游社签到或绑定快捷键。
 
 > **运行环境**：Windows 10 / 11（64 位），需已安装 [.NET 8.0 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0)。
 
