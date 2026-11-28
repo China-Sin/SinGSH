@@ -1,8 +1,8 @@
-# 时序 ChronoOrder
+﻿# 时序 ChronoOrder
 
 > 原神轻量全能助手 · 技能 CD/持续时间浮窗 · 极速自动拾取 · F 键弹窗确认 · 米游社签到与实时便笺
 
-![Version](https://img.shields.io/badge/version-v0.7.307-5b8def)
+![Version](https://img.shields.io/badge/version-v0.7.308-5b8def)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-blue)
 ![Runtime](https://img.shields.io/badge/.NET-8.0%20Desktop-512bd4)
 
