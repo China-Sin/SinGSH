@@ -7,7 +7,7 @@
   "targets": {
     ".NETCoreApp,Version=v8.0": {},
     ".NETCoreApp,Version=v8.0/win-x64": {
-      "ChronoOrder/0.7.309": {
+      "SinGSH/0.7.310": {
         "dependencies": {
           "Microsoft.ML.OnnxRuntime": "1.19.2",
           "Microsoft.Web.WebView2": "1.0.2903.40",
@@ -19,7 +19,7 @@
           "runtimepack.Microsoft.Windows.SDK.NET.Ref": "10.0.19041.56"
         },
         "runtime": {
-          "ChronoOrder.dll": {}
+          "SinGSH.dll": {}
         }
       },
       "runtimepack.Microsoft.Windows.SDK.NET.Ref/10.0.19041.56": {
@@ -124,7 +124,7 @@
     }
   },
   "libraries": {
-    "ChronoOrder/0.7.309": {
+    "SinGSH/0.7.310": {
       "type": "project",
       "serviceable": false,
       "sha512": ""

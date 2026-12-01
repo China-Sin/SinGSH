@@ -1,8 +1,8 @@
-﻿# 时序 ChronoOrder
+﻿# SinGSH · 时序原神助手
 
-> 原神轻量全能助手 · 技能 CD/持续时间浮窗 · 极速自动拾取 · F 键弹窗确认 · 米游社签到与实时便笺
+> SinGenshinHelper · 原神轻量全能助手：技能 CD/持续时间浮窗 · 极速自动拾取 · F 键弹窗确认 · 米游社扫码签到与实时便笺
 
-![Version](https://img.shields.io/badge/version-v0.7.309-5b8def)
+![Version](https://img.shields.io/badge/version-v0.7.310-5b8def)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-blue)
 ![Runtime](https://img.shields.io/badge/.NET-8.0%20Desktop-512bd4)
 
@@ -32,15 +32,15 @@
 - **米游社自动签到 & 实时便笺**：支持米游社 App 扫码登录（`SToken`）+ 小组件便笺接口，长期稳定不掉线，每日后台定时自动签到，并直接展示 **原粹树脂（实时本地推算回满时间）、每日委托/历练点、洞天宝钱、参量质变仪**，支持满树脂（≥180）提醒。
 - **BWIKI 数据自动增量更新**：支持手动检查与每 24 小时后台自动检查并默认导入新角色与新物品，附带完整更新日志。
 - **软件版本更新检测**：启动后台静默检查新版并在侧边栏「系统设置」提示红点，也可随时手动检查并直达 GitHub Releases。
-- **开机自启 & 底部提示**：轻量后台常驻，极简托盘菜单（双击托盘图标即可打开「时序助手」）。
+- **开机自启 & 底部提示**：轻量后台常驻，极简托盘菜单（双击托盘图标即可打开「时序原神助手」）。
 
 ---
 
 ## 快速开始
 
-1. 前往 [Releases](https://github.com/China-Sin/ChronoOrder/releases) 下载最新版本压缩包并解压（或直接克隆本仓库）。
-2. 双击运行 **`ChronoOrder.exe`**，右下角托盘出现星轨图标即启动成功。
-3. **双击托盘图标**（右键选择「打开时序助手」，或再次双击 **`ChronoOrder.exe`** 直接唤起）进入主界面，按需开启自动拾取、F 键确认、米游社签到或绑定快捷键。
+1. 前往 [Releases](https://github.com/China-Sin/SinGSH/releases) 下载最新版本压缩包并解压（或直接克隆本仓库）。
+2. 双击运行 **`SinGSH.exe`**，右下角托盘出现星轨图标即启动成功。
+3. **双击托盘图标**（右键选择「打开时序原神助手」，或再次双击 **`SinGSH.exe`** 直接唤起）进入主界面，按需开启自动拾取、F 键确认、米游社签到或绑定快捷键。
 
 > **运行环境**：Windows 10 / 11（64 位），需已安装 [.NET 8.0 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0)。
 
