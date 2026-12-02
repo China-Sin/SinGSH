@@ -12,7 +12,9 @@
     <AssemblyName>SinGSH</AssemblyName>
     <Product>SinGSH · 时序原神助手</Product>
     <AssemblyTitle>SinGSH (SinGenshinHelper) · 时序原神助手</AssemblyTitle>
-    <Version>0.7.310</Version>
+    <Version>0.7.311</Version>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <InvariantGlobalization>false</InvariantGlobalization>
     <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>

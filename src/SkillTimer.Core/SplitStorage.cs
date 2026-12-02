@@ -29,11 +29,57 @@ public static class SplitStorage
         AllowTrailingCommas = true,
     };
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> ResolvedDataDirs = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// 统一用户数据目录：优先 <paramref name="baseDir"/>\Data（绿色便携）；
+    /// 目录不可写时自动回退至 %APPDATA%\SinGSH\。
+    /// 首次切入 Data\ 时自动迁移根目录旧的 user-config.json / user-lists.json / miyoushe.json。
+    /// </summary>
+    public static string ResolveDataDirectory(string baseDir)
+    {
+        var fullBase = string.IsNullOrWhiteSpace(baseDir) ? "." : Path.GetFullPath(baseDir);
+        return ResolvedDataDirs.GetOrAdd(fullBase, static dir =>
+        {
+            var portable = Path.Combine(dir, "Data");
+            try
+            {
+                Directory.CreateDirectory(portable);
+                var probe = Path.Combine(portable, ".write-probe");
+                File.WriteAllText(probe, string.Empty);
+                File.Delete(probe);
+
+                foreach (var name in new[] { UserConfigFileName, UserListsFileName, "miyoushe.json" })
+                {
+                    try
+                    {
+                        var oldPath = Path.Combine(dir, name);
+                        var newPath = Path.Combine(portable, name);
+                        if (File.Exists(oldPath) && !File.Exists(newPath))
+                        {
+                            File.Copy(oldPath, newPath, overwrite: false);
+                        }
+                    }
+                    catch { }
+                }
+
+                return portable;
+            }
+            catch
+            {
+                var roaming = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SinGSH");
+                try { Directory.CreateDirectory(roaming); } catch { }
+                return roaming;
+            }
+        });
+    }
+
     public static string UserConfigPath(string baseConfigPath)
-        => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(baseConfigPath)) ?? ".", UserConfigFileName);
+        => Path.Combine(ResolveDataDirectory(Path.GetDirectoryName(Path.GetFullPath(baseConfigPath)) ?? "."), UserConfigFileName);
 
     public static string UserListsPath(string baseConfigPath)
-        => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(baseConfigPath)) ?? ".", UserListsFileName);
+        => Path.Combine(ResolveDataDirectory(Path.GetDirectoryName(Path.GetFullPath(baseConfigPath)) ?? "."), UserListsFileName);
 
     public static bool IsActive(string baseConfigPath)
         => File.Exists(UserConfigPath(baseConfigPath)) || File.Exists(UserListsPath(baseConfigPath));

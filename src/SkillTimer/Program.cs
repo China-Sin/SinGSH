@@ -94,8 +94,7 @@ internal static class Program
             }
 
             var (rx, ry, rw, rh) = rect.Value;
-            var cfg = ConfigLoader.Load(Path.Combine(
-                Path.GetDirectoryName(typeof(Program).Assembly.Location) ?? ".", "characters.json")).Config;
+            var cfg = ConfigLoader.Load(Path.Combine(AppContext.BaseDirectory, "characters.json")).Config;
 
             var result = PartyScanner.Scan(cfg, rx, ry, rw, rh).GetAwaiter().GetResult();
 
@@ -207,7 +206,8 @@ internal static class Program
         }
 
         var appDir = AppContext.BaseDirectory;
-        Log.Open(Path.Combine(appDir, "logs"));
+        var dataDir = SplitStorage.ResolveDataDirectory(appDir);
+        Log.Open(Path.Combine(dataDir, "logs"));
         // 每次开工先把版本打进日志：真机出问题第一件要确认的就是「这次跑的到底是哪一版」
         Log.Info($"构建 {AppVersion.Text}");
         Log.Info($"DPI 申请={dpiMode} 实际生效={DpiAwareness()} 系统DPI={Win32.GetDpiForSystem()} "
@@ -639,7 +639,7 @@ internal sealed class Host
         _tray.ControlCenterRequested += OpenControlCenter;
         RefreshAutoStart();
 
-        _miyoushe = new MiyousheService(Path.Combine(AppContext.BaseDirectory, "miyoushe.json"));
+        _miyoushe = new MiyousheService(Path.Combine(SplitStorage.ResolveDataDirectory(AppContext.BaseDirectory), "miyoushe.json"));
         _miyoushe.Load();
 
         if (_miyoushe.LoadWarning is { } miyousheWarning)
