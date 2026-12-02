@@ -1,0 +1,68 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>SkillTimer</RootNamespace>
+    <AssemblyName>SinGSH</AssemblyName>
+    <Product>SinGSH · 时序原神助手</Product>
+    <AssemblyTitle>SinGSH (SinGenshinHelper) · 时序原神助手</AssemblyTitle>
+    <Version>0.7.310</Version>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <!-- 鎵樼洏瑕佺敤 WinForms 鐨?NotifyIcon锛屼絾涓や釜闅愬紡 using 浼氳 Application/MessageBox 涔嬬被鎾炲悕锛岃繖閲屾憳鎺夛紝TrayIcon.cs 閲岀敤鍒悕 -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <!-- tools\MenuProbe锛氭墭鐩樿彍鍗曠殑绂荤嚎鎴浘鎺㈤拡锛岀敤鏉ユ牳瀵硅瀹?鐣欑櫧/缃插悕瑁佸垏锛屼笉闅忓寘鍙戝竷 -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="MenuProbe" />
+    <InternalsVisibleTo Include="WindowProbe" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SkillTimer.Core\SkillTimer.Core.csproj" />
+    <!-- PP-OCR 璇嗗埆寮曟搸銆侽nnxRuntime 鍙槸缂栬瘧鏈熶緷璧栵紝鍙戝竷鍚庡師鐢?DLL 鍜屾ā鍨嬮兘钀藉湪绋嬪簭鐩綍閲岋紝
+         涓嶈绯荤粺銆佷笉鍐欐敞鍐岃〃銆佷笉闇€瑕佽仈缃?鈥斺€?鐢ㄦ埛 2026-10-17 瑕佹眰"渚濊禆鍏ㄩ儴闅忓寘璧帮紝鎴戝彧瑕佸噯纭€? -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.19.2" />
+    <!-- 绫虫父绀剧櫥褰曪細鍐呭祵 Edge WebView2锛岀櫥褰曞悗鐩存帴璇?Cookie锛屼笉鐢ㄧ敤鎴锋墜鍔ㄥ鍒?-->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="characters.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="bwiki-checked.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <!-- F 閿ā鏉垮尮閰嶇敤鐨勯敭甯藉唴閮ㄥ皬鍥撅紱鎹㈠垎杈ㄧ巼/鎸夐敭鍚庡彲浠ョ敤 fkey-file 鑷鍛戒护楠岃瘉 -->
+    <None Update="assets\fkey.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <EmbeddedResource Include="assets\fkey.png" />
+    <!-- 鎵樼洏杩愯鏃跺姞杞界殑鍥炬爣 + WPF 绐楀彛鍐呭祵璧勬簮鍥炬爣锛沞xe 鏂囦欢鍥炬爣鐢?ApplicationIcon 鐩存帴缂栬瘧杩涗簩杩涘埗 -->
+    <None Update="app.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <Resource Include="app.ico" />
+    <!-- 妯″瀷缂轰簡灏辫嚜鍔ㄩ€€鍥?Windows OCR锛圥pOcr.Describe() 浼氬湪鏃ュ織閲屽搷浜鏄庯級锛屼笉浼氬穿 -->
+    <None Update="models\ppocrv4_rec.onnx">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="models\ppocr_keys_v1.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

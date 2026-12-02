@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>TeamScanReplay</AssemblyName>
+    <RootNamespace>TeamScanReplay</RootNamespace>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 复现器必须走被测组件：裁切、放大、三种画法、两个引擎、匹配判定全用 SkillTimer 里那一份。
+         探针自己抄一套近似实现，量出来的结论和上线行为没有必然关系（这条已经栽过一次）。 -->
+    <ProjectReference Include="..\..\src\SkillTimer\SkillTimer.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- PpOcr 按"程序目录\models"找模型，复现器的程序目录是它自己的 bin，所以把模型链过来 -->
+    <None Include="..\..\src\SkillTimer\models\ppocrv4_rec.onnx" Link="models\ppocrv4_rec.onnx">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="..\..\src\SkillTimer\models\ppocr_keys_v1.txt" Link="models\ppocr_keys_v1.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="..\..\src\SkillTimer\characters.json" Link="characters.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

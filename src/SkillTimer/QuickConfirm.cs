@@ -1,0 +1,163 @@
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
+using SkillTimer.Core;
+
+namespace SkillTimer;
+
+/// <summary>
+/// 「按 F 点击黄圈」：购买/合成/提示这类弹窗的确认键只能鼠标点。
+/// 在两个已知区域里找金环的实际中心（允许几十像素的布局偏移），各截 64×64 跑同一套门闸
+/// （金环/暗心/深色底），都过才点。开放世界捡材料连按 F 不会误触；不做全屏搜索，也不恢复鼠标位置。
+/// </summary>
+internal sealed class QuickConfirm
+{
+    // 内置锚点在 SkillTimer.Core.FClickAnchors.Defaults；开发者模式可以把整份列表写进配置。
+    public static IReadOnlyList<FClickAnchor> Anchors => FClickAnchors.Defaults;
+
+    private const int RingSize = 64;
+    private const int MaxSearch = 200;
+    private const int InitialWindow = RingSize + 2 * 44;
+    private const int MinGold = 200;
+
+    private Bitmap _window = new(InitialWindow, InitialWindow, PixelFormat.Format32bppArgb);
+    private byte[] _pixels = new byte[InitialWindow * InitialWindow * 4];
+
+    /// <summary>返回「点没点」和一行给日志的说明。找不到窗口/判据不过都返回 false。</summary>
+    public (bool Clicked, string Detail) TryClick(IReadOnlyList<string> processes,
+        IReadOnlyList<FClickAnchor>? anchors = null)
+    {
+        var hwnd = GameWindow.FindByProcess(processes);
+
+        if (hwnd == IntPtr.Zero)
+        {
+            return (false, "找不到游戏窗口");
+        }
+
+        var rect = GameWindow.RectOf(hwnd);
+
+        if (rect is not { } r || r.w <= 0 || r.h <= 0)
+        {
+            return (false, "游戏窗口矩形无效");
+        }
+
+        var misses = new List<string>();
+
+        foreach (var anchor in FClickAnchors.Effective(anchors))
+        {
+            var search = Math.Clamp(anchor.Search, 1, MaxSearch);
+            var side = RingSize + search * 2;
+            var cx = r.x + (int)Math.Round(r.w * anchor.X);
+            var cy = r.y + (int)Math.Round(r.h * anchor.Y);
+            var left = cx - side / 2;
+            var top = cy - side / 2;
+
+            if (_window.Width < side || _window.Height < side)
+            {
+                _window.Dispose();
+                _window = new Bitmap(side, side, PixelFormat.Format32bppArgb);
+            }
+
+            using (var g = Graphics.FromImage(_window))
+            {
+                g.CopyFromScreen(left, top, 0, 0, new Size(side, side), CopyPixelOperation.SourceCopy);
+            }
+
+            var data = _window.LockBits(new Rectangle(0, 0, side, side), ImageLockMode.ReadOnly,
+                PixelFormat.Format32bppArgb);
+
+            QuickConfirmGateResult gate;
+            var stride = Math.Abs(data.Stride);
+            var need = stride * side;
+
+            try
+            {
+                if (_pixels.Length < need)
+                {
+                    _pixels = new byte[need];
+                }
+
+                Marshal.Copy(data.Scan0, _pixels, 0, need);
+            }
+            finally
+            {
+                _window.UnlockBits(data);
+            }
+
+            // 先在锚点窗口里找金环的外接框，把 64×64 的判据框对准它的实际中心。
+            var gold = 0;
+            var minX = int.MaxValue;
+            var maxX = -1;
+            var minY = int.MaxValue;
+            var maxY = -1;
+
+            for (var y = 0; y < side; y++)
+            {
+                var row = y * stride;
+
+                for (var x = 0; x < side; x++)
+                {
+                    var p = row + x * 4;
+                    var b = _pixels[p];
+                    var g = _pixels[p + 1];
+                    var rr = _pixels[p + 2];
+
+                    if (rr < 150 || g < 110 || b > 110 || rr - b < 70 || g - b < 50)
+                    {
+                        continue;
+                    }
+
+                    gold++;
+
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+
+            if (gold < MinGold || maxX < 0)
+            {
+                misses.Add($"{anchor.Name}: 金环像素不足({gold}<{MinGold})");
+                continue;
+            }
+
+            var ringX = (minX + maxX) / 2;
+            var ringY = (minY + maxY) / 2;
+            var cropX = ringX - RingSize / 2;
+            var cropY = ringY - RingSize / 2;
+
+            if (cropX < 0 || cropY < 0 || cropX + RingSize > side || cropY + RingSize > side)
+            {
+                misses.Add($"{anchor.Name}: 金环贴着搜索窗边缘({ringX},{ringY})");
+                continue;
+            }
+
+            var start = cropY * stride + cropX * 4;
+            gate = QuickConfirmGate.Check(_pixels.AsSpan(start), stride, RingSize, RingSize);
+
+            if (!gate.Pass)
+            {
+                misses.Add($"{anchor.Name}: {gate.Reason} {gate.Detail}");
+                continue;
+            }
+
+            if (gate.GoldPixels < anchor.MinGold || gate.GoldPixels > anchor.MaxGold
+                || gate.BoxW > anchor.MaxBox || gate.BoxH > anchor.MaxBox)
+            {
+                misses.Add($"{anchor.Name}: 金环签名不符 gold={gate.GoldPixels}∈[{anchor.MinGold},{anchor.MaxGold}] box={gate.BoxW}x{gate.BoxH}≤{anchor.MaxBox}");
+                continue;
+            }
+
+            var clickX = left + ringX;
+            var clickY = top + ringY;
+            var clicked = Win32.ClickLeftAt(clickX, clickY);
+
+            return clicked
+                ? (true, $"{anchor.Name} 已点击 ({clickX},{clickY}) {gate.Detail}")
+                : (false, $"{anchor.Name} 识别到了但点击注入失败 ({clickX},{clickY}) {gate.Detail}");
+        }
+
+        return (false, string.Join("；", misses));
+    }
+}

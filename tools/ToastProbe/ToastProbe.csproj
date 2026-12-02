@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>ToastProbe</AssemblyName>
+  </PropertyGroup>
+
+  <!-- 量一下真窗口的内容高度：写死 Height 的毛病只有把控件树摆出来才看得见 -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SkillTimer\SkillTimer.csproj" />
+  </ItemGroup>
+
+</Project>

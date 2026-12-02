@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "//": "探针配置二：技能键仍是 F13（对任何程序都无害），但打开 requireGameForeground，用来验证「前台不是游戏就忽略按键」这条分支。",
+  "settings": {
+    "skillKey": 124,
+    "burstKey": 125,
+    "switchKeys": [ 126, 127, 128, 129 ],
+    "initialSlot": 1,
+    "holdThresholdMs": 250,
+    "rearmGuardMs": 350,
+    "pauseOnFocusLoss": false,
+    "requireGameForeground": true,
+    "holdStartsOnRelease": true,
+    "gameProcesses": [ "YuanShen", "GenshinImpact", "这个进程不存在" ],
+    "overlay": { "followGameWindow": false, "offsetX": 60, "offsetY": 260, "barWidth": 240, "scale": 1.0 }
+  },
+  "slots": [
+    {
+      "slot": 1,
+      "character": "沃雅妮莎",
+      "skills": { "E": { "tap": { "cd": 16, "dur": 16, "source": "BWIKI" } } }
+    }
+  ]
+}

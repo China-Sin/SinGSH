@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "//": "探针专用配置：技能键挪到 F13-F18（任何程序都不响应），关掉游戏前台判定与失焦暂停，用来验证钩子链路与队伍栏布局。",
+  "settings": {
+    "skillKey": 124,
+    "burstKey": 125,
+    "switchKeys": [ 126, 127, 128, 129 ],
+    "initialSlot": 1,
+    "holdThresholdMs": 250,
+    "rearmGuardMs": 350,
+    "pauseOnFocusLoss": false,
+    "requireGameForeground": false,
+    "holdStartsOnRelease": true,
+    "gameProcesses": [ "YuanShen", "GenshinImpact" ]
+  },
+  "overlay": {
+    "anchor": "party",
+    "barHeight": 14,
+    "gap": 4,
+    "scale": 1.0,
+    "firstRowRatio": 0.251,
+    "rowStepRatio": 0.0865,
+    "rightEdgeRatio": 0.8,
+    "widthRatio": 0.09,
+    "barWidth": 220,
+    "labelHeight": 18,
+    "offsetX": 36,
+    "offsetY": 220
+  },
+  "slots": [
+    {
+      "slot": 1,
+      "character": "沃雅妮莎",
+      "skills": {
+        "E": { "tap": { "cd": 16, "dur": 16, "source": "BWIKI 沃雅妮莎 属性9=16.0秒 / 属性2=16秒" } },
+        "Q": { "tap": { "cd": 15, "dur": null, "source": "BWIKI 沃雅妮莎 终奏·伴尔沉沦 属性3=15秒" } }
+      }
+    },
+    {
+      "slot": 2,
+      "character": "迪希雅",
+      "skills": {
+        "E": { "tap": { "cd": 20, "dur": 12, "source": "BWIKI 迪希雅 熔铁流狱 属性7=20.0秒 / 属性6=12.0秒" } },
+        "Q": { "tap": { "cd": 18, "dur": 4, "source": "BWIKI 迪希雅 炎啸狮子咬 属性4=18.0秒 / 属性3=4.0秒" } }
+      }
+    },
+    {
+      "slot": 3,
+      "character": "琳妮特",
+      "skills": {
+        "E": {
+          "tap": { "cd": 12, "dur": null, "source": "BWIKI 琳妮特 谜影障身法 属性7=12.0秒" },
+          "hold": { "cd": 12, "dur": 2.5, "source": "BWIKI 琳妮特 谜影障身法 属性7=12.0秒 / 属性6=长按最大持续时间 2.5秒" }
+        },
+        "Q": { "tap": { "cd": 18, "dur": 12, "source": "BWIKI 琳妮特 魔术·运变惊奇 属性5=18.0秒 / 属性4=12.0秒" } }
+      }
+    }
+  ]
+}

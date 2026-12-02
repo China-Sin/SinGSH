@@ -1,0 +1,176 @@
+namespace SkillTimer.Core;
+
+/// <summary>
+/// 弹窗黄色确认圈的小范围判据：只看固定点周围 64×64 的 BGRA 像素。
+/// 真机 4K 购买弹窗实测：金环外接框 41×41、金像素 615、圆心与按钮底 49、金环 RGB≈(255,203,50)。
+/// 三条同时成立才认：金环、暗色圆心、环外仍是深色按钮底（不是开放世界场景）。
+/// </summary>
+public readonly record struct QuickConfirmGateResult(
+    bool Pass, int GoldPixels, int RingHits, int HoleLuma, int RimLuma, int BoxW, int BoxH, string Reason)
+{
+    public string Detail => $"gold={GoldPixels} ring={RingHits}/16 hole={HoleLuma} rim={RimLuma} box={BoxW}x{BoxH}";
+}
+
+public static class QuickConfirmGate
+{
+    private const int Rays = 16;
+
+    public static QuickConfirmGateResult Check(ReadOnlySpan<byte> bgra, int stride, int width, int height)
+    {
+        if (width < 16 || height < 16 || stride < width * 4 || bgra.Length < stride * height)
+        {
+            return new QuickConfirmGateResult(false, 0, 0, 0, 0, 0, 0, "图像尺寸不足");
+        }
+
+        var cx = width / 2;
+        var cy = height / 2;
+        var minGold = Math.Max(40, width * height / 40);
+        var minSide = Math.Max(8, width / 4);
+        var maxSide = Math.Max(minSide, width - 4);
+        var gold = 0;
+        var minX = int.MaxValue;
+        var maxX = -1;
+        var minY = int.MaxValue;
+        var maxY = -1;
+        var hits = new bool[Rays];
+
+        for (var y = 0; y < height; y++)
+        {
+            var row = y * stride;
+            var dy = y - cy;
+
+            for (var x = 0; x < width; x++)
+            {
+                var p = row + x * 4;
+                var b = bgra[p];
+                var g = bgra[p + 1];
+                var r = bgra[p + 2];
+
+                if (r < 150 || g < 110 || b > 110 || r - b < 70 || g - b < 50)
+                {
+                    continue;
+                }
+
+                gold++;
+
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+
+                var dx = x - cx;
+                var dist = Math.Sqrt(dx * dx + dy * dy);
+
+                if (dist < width * 0.14 || dist > width * 0.40)
+                {
+                    continue;
+                }
+
+                var angle = Math.Atan2(dy, dx);
+                var idx = (int)((angle + Math.PI) / (2 * Math.PI) * Rays) % Rays;
+                hits[idx < 0 ? idx + Rays : idx] = true;
+            }
+        }
+
+        var ringHits = 0;
+        foreach (var hit in hits)
+        {
+            if (hit)
+            {
+                ringHits++;
+            }
+        }
+
+        var hole = HoleLuma(bgra, stride, cx, cy, Math.Max(2, width / 16));
+        var rim = RimLuma(bgra, stride, cx, cy, width / 2 - 2);
+
+        if (gold < minGold)
+        {
+            return new QuickConfirmGateResult(false, gold, ringHits, hole, rim, 0, 0, $"金环像素不足({gold}<{minGold})");
+        }
+
+        var boxW = maxX - minX + 1;
+        var boxH = maxY - minY + 1;
+
+        if (boxW < minSide || boxH < minSide || boxW > maxSide || boxH > maxSide)
+        {
+            return new QuickConfirmGateResult(false, gold, ringHits, hole, rim, boxW, boxH, $"金环尺寸不对({boxW}x{boxH})");
+        }
+
+        var boxCx = (minX + maxX) / 2;
+        var boxCy = (minY + maxY) / 2;
+
+        if (Math.Abs(boxCx - cx) > width / 8 || Math.Abs(boxCy - cy) > width / 8)
+        {
+            return new QuickConfirmGateResult(false, gold, ringHits, hole, rim, boxW, boxH, $"金环偏离中心({boxCx - cx},{boxCy - cy})");
+        }
+
+        if (ringHits < 9)
+        {
+            return new QuickConfirmGateResult(false, gold, ringHits, hole, rim, boxW, boxH, $"金环不完整({ringHits}/16)");
+        }
+
+        if (hole > 90)
+        {
+            return new QuickConfirmGateResult(false, gold, ringHits, hole, rim, boxW, boxH, $"圆心不够暗({hole})");
+        }
+
+        if (rim > 110)
+        {
+            return new QuickConfirmGateResult(false, gold, ringHits, hole, rim, boxW, boxH, $"环外不是深色按钮底({rim})");
+        }
+
+        return new QuickConfirmGateResult(true, gold, ringHits, hole, rim, boxW, boxH, "命中");
+    }
+
+    private static int HoleLuma(ReadOnlySpan<byte> bgra, int stride, int cx, int cy, int radius)
+    {
+        var sum = 0;
+        var n = 0;
+
+        for (var y = cy - radius; y <= cy + radius; y++)
+        {
+            var dy = y - cy;
+
+            for (var x = cx - radius; x <= cx + radius; x++)
+            {
+                var dx = x - cx;
+
+                if (dx * dx + dy * dy > radius * radius)
+                {
+                    continue;
+                }
+
+                var p = y * stride + x * 4;
+                sum += (bgra[p] * 29 + bgra[p + 1] * 150 + bgra[p + 2] * 77) >> 8;
+                n++;
+            }
+        }
+
+        return n == 0 ? 255 : sum / n;
+    }
+
+    private static int RimLuma(ReadOnlySpan<byte> bgra, int stride, int cx, int cy, int radius)
+    {
+        var sum = 0;
+        var n = 0;
+
+        for (var i = 0; i < Rays; i++)
+        {
+            var a = i * 2 * Math.PI / Rays;
+            var x = (int)Math.Round(cx + Math.Cos(a) * radius);
+            var y = (int)Math.Round(cy + Math.Sin(a) * radius);
+
+            if (x < 0 || y < 0 || y * stride + x * 4 + 2 >= bgra.Length)
+            {
+                continue;
+            }
+
+            var p = y * stride + x * 4;
+            sum += (bgra[p] * 29 + bgra[p + 1] * 150 + bgra[p + 2] * 77) >> 8;
+            n++;
+        }
+
+        return n == 0 ? 255 : sum / n;
+    }
+}

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>OcrProbe</AssemblyName>
+    <RootNamespace>OcrProbe</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 探针必须走被测组件：预处理和匹配判定都直接用 SkillTimer.Core 里那份，
+         以前这里自带一套近似实现，"light 能救回奥黛塔"那个结论量的不是上线代码。 -->
+    <ProjectReference Include="..\..\src\SkillTimer.Core\SkillTimer.Core.csproj" />
+  </ItemGroup>
+
+</Project>

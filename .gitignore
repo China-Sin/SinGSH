@@ -1,0 +1,31 @@
+# ── 编译产物（bin/obj 合计约 1.3GB）
+[Bb]in/
+[Oo]bj/
+
+# ── 发布目录：约 7.4GB，且含用户自己的队伍配置、数值覆盖、运行日志
+dist/
+
+# ── 日志
+logs/
+*.log
+
+# ── 配置备份（写盘时自动生成的 .bak / .bak-时间戳）
+*.bak
+*.bak-*
+
+# ── 调试用临时图（--dump-box / --team-box / 离线分析脚本的产物）
+tools/data/tmp/
+
+# ── 根目录 data/ 下的调试截图：OCR 校准素材、采样框校验图，约 56MB
+# （2026-10-18 首次上传时漏掉了这里，把 57 张调试图传上了 GitHub）
+data/**/*.png
+data/**/*.jpg
+data/**/*.jpeg
+data/**/*.bmp
+data/**/*.gif
+
+# ── 系统与编辑器
+.vs/
+.idea/
+Thumbs.db
+Desktop.ini
