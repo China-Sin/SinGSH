@@ -248,12 +248,17 @@ internal static class Win32
     [DllImport("user32.dll")]
     public static extern bool SetCursorPos(int x, int y);
 
-    /// <summary>把鼠标移到 (x,y) 并左键单击一次。调用方负责确认前台是游戏。</summary>
+    /// <summary>
+    /// 把鼠标移到 (x,y) 并左键单击一次。调用方负责确认前台是游戏（且应在后台线程调用）。
+    /// 移动后留 18ms、按下与抬起间隔 30ms，避免 Unity（原神）在单帧内吞掉 0ms 瞬发点击。
+    /// </summary>
     public static bool ClickLeftAt(int x, int y)
     {
-        if (Marshal.SizeOf<INPUT>() != 40)
+        var inputSize = Marshal.SizeOf<INPUT>();
+
+        if (inputSize != 40)
         {
-            Log.Warn($"鼠标注入自检失败：sizeof(INPUT)={Marshal.SizeOf<INPUT>()}，期望 40");
+            Log.Warn($"鼠标注入自检失败：sizeof(INPUT)={inputSize}，期望 40");
             return false;
         }
 
@@ -263,17 +268,28 @@ internal static class Win32
             return false;
         }
 
-        var inputs = new INPUT[2];
-        inputs[0].type = INPUT_MOUSE;
-        inputs[0].u.mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
-        inputs[1].type = INPUT_MOUSE;
-        inputs[1].u.mi.dwFlags = MOUSEEVENTF_LEFTUP;
+        // 让游戏至少有一帧（60fps ≈ 16.7ms）处理光标位置与按钮 Hover 状态
+        Thread.Sleep(18);
 
-        var sent = SendInput(2, inputs, Marshal.SizeOf<INPUT>());
+        var down = new INPUT[1];
+        down[0].type = INPUT_MOUSE;
+        down[0].u.mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
 
-        if (sent != 2)
+        if (SendInput(1, down, inputSize) != 1)
         {
-            Log.Warn($"鼠标点击注入失败：SendInput={sent}，GetLastWin32Error={Marshal.GetLastWin32Error()}");
+            Log.Warn($"鼠标按下注入失败：GetLastWin32Error={Marshal.GetLastWin32Error()}");
+            return false;
+        }
+
+        Thread.Sleep(30);
+
+        var up = new INPUT[1];
+        up[0].type = INPUT_MOUSE;
+        up[0].u.mi.dwFlags = MOUSEEVENTF_LEFTUP;
+
+        if (SendInput(1, up, inputSize) != 1)
+        {
+            Log.Warn($"鼠标抬起注入失败：GetLastWin32Error={Marshal.GetLastWin32Error()}");
             return false;
         }
 

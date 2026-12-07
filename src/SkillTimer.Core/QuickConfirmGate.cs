@@ -110,12 +110,12 @@ public static class QuickConfirmGate
             return new QuickConfirmGateResult(false, gold, ringHits, hole, rim, boxW, boxH, $"金环不完整({ringHits}/16)");
         }
 
-        if (hole > 90)
+        if (hole > 75)
         {
             return new QuickConfirmGateResult(false, gold, ringHits, hole, rim, boxW, boxH, $"圆心不够暗({hole})");
         }
 
-        if (rim > 110)
+        if (rim > 80)
         {
             return new QuickConfirmGateResult(false, gold, ringHits, hole, rim, boxW, boxH, $"环外不是深色按钮底({rim})");
         }

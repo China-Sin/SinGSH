@@ -23,18 +23,9 @@ internal sealed class TrayIcon : IDisposable
 
     public TrayIcon()
     {
-        // 优先用随包发布的 app.ico（32px 托盘帧）；缺文件时回退到内置 GDI 绘制，保证不崩
-        var icoPath = Path.Combine(AppContext.BaseDirectory, "app.ico");
-        if (File.Exists(icoPath))
-        {
-            using var tmp = new Drawing.Icon(icoPath, new Drawing.Size(32, 32));
-            _loadedIcon = new Drawing.Icon(tmp, new Drawing.Size(32, 32));
-            _hicon = IntPtr.Zero;
-        }
-        else
-        {
-            _hicon = BuildIconHandle();
-        }
+        // 优先从内嵌 WPF 资源读取 app.ico（32px 托盘帧），其次同目录 app.ico，最后回退到内置 GDI 绘制
+        _loadedIcon = TryLoadAppIcon();
+        _hicon = _loadedIcon is null ? BuildIconHandle() : IntPtr.Zero;
 
         _icon = new Forms.NotifyIcon
         {
@@ -292,7 +283,7 @@ internal sealed class TrayIcon : IDisposable
         UpdateTooltip();
     }
 
-    /// <summary>在托盘悬停文字附带简短实时状态（如树脂数），自动截断在 NotifyIcon 63 字符上限内。</summary>
+    /// <summary>在托盘悬停文字显示实时便笺内容（支持多行，自动截断在 NotifyIcon 127 字符上限内）。</summary>
     public void SetTooltipStatus(string? suffix)
     {
         _tooltipSuffix = string.IsNullOrWhiteSpace(suffix) ? null : suffix.Trim();
@@ -304,8 +295,17 @@ internal sealed class TrayIcon : IDisposable
         const string baseTitle = "SinGSH · 时序原神助手 - by 失序";
         var full = string.IsNullOrEmpty(_tooltipSuffix)
             ? baseTitle
-            : $"SinGSH · {_tooltipSuffix}";
-        _icon.Text = full.Length > 63 ? full[..63] : full;
+            : _tooltipSuffix.Contains('\n')
+                ? _tooltipSuffix
+                : $"SinGSH · {_tooltipSuffix}";
+        try
+        {
+            _icon.Text = full.Length > 127 ? full[..127] : full;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            _icon.Text = full.Length > 63 ? full[..63] : full;
+        }
     }
 
     /// <summary>识别结果要让用户当场看到 —— 静默改配置或静默失败都比不改更糟。</summary>
@@ -518,6 +518,41 @@ internal sealed class TrayIcon : IDisposable
             p.CloseFigure();
             return p;
         }
+    }
+
+    private static Drawing.Icon? TryLoadAppIcon()
+    {
+        try
+        {
+            var res = System.Windows.Application.GetResourceStream(
+                new Uri("pack://application:,,,/SinGSH;component/app.ico", UriKind.Absolute));
+            if (res?.Stream is not null)
+            {
+                using var stream = res.Stream;
+                using var tmp = new Drawing.Icon(stream, new Drawing.Size(32, 32));
+                return new Drawing.Icon(tmp, new Drawing.Size(32, 32));
+            }
+        }
+        catch
+        {
+            // 非 WPF 宿主（如 MenuProbe）或资源缺失时回退到同目录文件
+        }
+
+        try
+        {
+            var icoPath = Path.Combine(AppContext.BaseDirectory, "app.ico");
+            if (File.Exists(icoPath))
+            {
+                using var tmp = new Drawing.Icon(icoPath, new Drawing.Size(32, 32));
+                return new Drawing.Icon(tmp, new Drawing.Size(32, 32));
+            }
+        }
+        catch
+        {
+            // 磁盘图标损坏时回退到内置 GDI 绘制
+        }
+
+        return null;
     }
 
     private static IntPtr BuildIconHandle()

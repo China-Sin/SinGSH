@@ -58,7 +58,14 @@ internal static class PpOcr
                 return null;
             }
 
-            var session = new InferenceSession(model);
+            using var opts = new SessionOptions
+            {
+                IntraOpNumThreads = Math.Clamp(Environment.ProcessorCount / 4, 1, 2),
+                InterOpNumThreads = 1,
+                ExecutionMode = ExecutionMode.ORT_SEQUENTIAL,
+                GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL,
+            };
+            var session = new InferenceSession(model, opts);
             var input = session.InputMetadata.Keys.First();
             var dims = session.InputMetadata[input].Dimensions;
 
