@@ -308,7 +308,7 @@ public sealed partial class MiyousheService
     public const int ResinAlertThreshold = 150;
     public const int HomeCoinAlertThreshold = 1500;
     public static readonly TimeSpan DailyNoteAlertCooldown = TimeSpan.FromMinutes(30);
-    public const int DailyNoteAlertDisplayMs = 3000;
+    public const int DailyNoteAlertDisplayMs = 5000;
 
     /// <summary>
     /// 判定实时便笺提醒状态：
@@ -337,17 +337,22 @@ public sealed partial class MiyousheService
         var parts = new List<string>(2);
         if (resinHigh)
         {
-            var suffix = est.ResinRecoverySeconds <= 0
+            var suffix = est.CurrentResin >= est.MaxResin
                 ? "已满"
-                : $"{FormatDurationShort(est.ResinRecoverySeconds)}后满";
+                : est.ResinRecoverySeconds > 0
+                    ? $"{FormatDurationShort(est.ResinRecoverySeconds)}后满"
+                    : "请及时清理";
             parts.Add($"体力 {est.CurrentResin}/{est.MaxResin}（{suffix}）");
         }
 
         if (coinHigh)
         {
-            var suffix = est.HomeCoinRecoverySeconds <= 0
+            // widget/v2 小组件接口不返回 home_coin_recovery_time（解析为 0），必须按当前值 >= 上限判定已满
+            var suffix = est.CurrentHomeCoin >= est.MaxHomeCoin
                 ? "已满"
-                : $"{FormatDurationShort(est.HomeCoinRecoverySeconds)}后满";
+                : est.HomeCoinRecoverySeconds > 0
+                    ? $"{FormatDurationShort(est.HomeCoinRecoverySeconds)}后满"
+                    : "请及时收取";
             parts.Add($"宝钱 {est.CurrentHomeCoin}/{est.MaxHomeCoin}（{suffix}）");
         }
 

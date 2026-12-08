@@ -1064,7 +1064,17 @@ internal static partial class Program
         var noTeapot = MiyousheService.EvaluateDailyNoteAlert(Note(50, 2000, maxCoin: 0), enabled: true, stale: false, t0, DateTimeOffset.MinValue);
         True(!noTeapot.HasAlert, "未开启尘歌壶时不应误报宝钱");
 
-        Equal(3000, MiyousheService.DailyNoteAlertDisplayMs, "文字提示持续时间应为 3 秒");
+        // widget/v2 不返回 home_coin_recovery_time（为 0），未满时不能误显示“已满”
+        var widgetCoin = Note(39, 1980) with { HomeCoinRecoverySeconds = 0 };
+        var widgetAlert = MiyousheService.EvaluateDailyNoteAlert(widgetCoin, enabled: true, stale: false, t0, DateTimeOffset.MinValue);
+        True(widgetAlert.HomeCoinHigh && !widgetAlert.Message.Contains("已满") && widgetAlert.Message.Contains("请及时收取"),
+            "宝钱 1980/2200 且无恢复秒数时不应误显示已满：" + widgetAlert.Message);
+
+        var fullCoin = Note(39, 2200) with { HomeCoinRecoverySeconds = 0 };
+        var fullAlert = MiyousheService.EvaluateDailyNoteAlert(fullCoin, enabled: true, stale: false, t0, DateTimeOffset.MinValue);
+        True(fullAlert.Message.Contains("已满"), "宝钱达到上限 2200/2200 时应显示已满：" + fullAlert.Message);
+
+        Equal(5000, MiyousheService.DailyNoteAlertDisplayMs, "文字提示持续时间应为 5 秒");
     }
 
 }

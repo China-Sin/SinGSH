@@ -196,7 +196,7 @@ internal sealed partial class ControlCenterWindow : Window
         _resinNotifyBtn = MiniBtn("溢出提醒", () => ResinNotifyToggled?.Invoke());
         _resinNotifyBtn.Height = 30;
         _resinNotifyBtn.Margin = new Thickness(0);
-        _resinNotifyBtn.ToolTip = $"开启后体力 > {MiyousheService.ResinAlertThreshold} 或宝钱 > {MiyousheService.HomeCoinAlertThreshold} 时，托盘图标角标提示并弹出 3 秒文字提示（半小时最多一次）";
+        _resinNotifyBtn.ToolTip = $"开启后体力 > {MiyousheService.ResinAlertThreshold} 或宝钱 > {MiyousheService.HomeCoinAlertThreshold} 时，托盘图标角标提示并弹出 5 秒文字提示（半小时最多一次）";
         _autoUpdateDataBtn = ToggleBtn(() => AutoUpdateDataToggled?.Invoke());
         _showToastBtn = ToggleBtn(() => ShowToastToggled?.Invoke());
         _autoStartBtn = ToggleBtn(() => AutoStartToggled?.Invoke());
@@ -521,9 +521,11 @@ internal sealed partial class ControlCenterWindow : Window
                 _coinValue.Foreground = coinHigh ? Bad : Text;
                 _coinSub.Text = note.MaxHomeCoin <= 0
                     ? "未开启尘歌壶"
-                    : note.HomeCoinRecoverySeconds <= 0
+                    : note.CurrentHomeCoin >= note.MaxHomeCoin
                         ? "宝钱已满"
-                        : $"{MiyousheService.FormatDurationShort(note.HomeCoinRecoverySeconds)} 满";
+                        : note.HomeCoinRecoverySeconds > 0
+                            ? $"{MiyousheService.FormatDurationShort(note.HomeCoinRecoverySeconds)} 满"
+                            : $"距满还差 {note.MaxHomeCoin - note.CurrentHomeCoin}";
                 _coinSub.Foreground = coinHigh ? Bad : Hint;
 
                 if (!note.TransformerObtained)

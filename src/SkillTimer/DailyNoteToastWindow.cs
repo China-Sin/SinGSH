@@ -43,7 +43,7 @@ internal sealed class DailyNoteToastWindow : Window
         {
             Text = "!",
             FontFamily = UiFont,
-            FontSize = 16,
+            FontSize = 22,
             FontWeight = FontWeights.Bold,
             Foreground = BadgeStroke,
             HorizontalAlignment = HorizontalAlignment.Center,
@@ -52,31 +52,31 @@ internal sealed class DailyNoteToastWindow : Window
 
         var iconBadge = new Border
         {
-            Width = 30,
-            Height = 30,
-            CornerRadius = new CornerRadius(15),
+            Width = 42,
+            Height = 42,
+            CornerRadius = new CornerRadius(21),
             Background = BadgeBg,
             BorderBrush = BadgeStroke,
-            BorderThickness = new Thickness(1.5),
+            BorderThickness = new Thickness(2),
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 12, 0),
+            Margin = new Thickness(0, 0, 16, 0),
             Child = _iconText,
         };
 
         _titleText = new TextBlock
         {
             FontFamily = UiFont,
-            FontSize = 13.5,
-            FontWeight = FontWeights.SemiBold,
+            FontSize = 17,
+            FontWeight = FontWeights.Bold,
             Foreground = TitleInk,
         };
 
         _bodyText = new TextBlock
         {
             FontFamily = UiFont,
-            FontSize = 12.5,
+            FontSize = 14.5,
             Foreground = BodyInk,
-            Margin = new Thickness(0, 2, 0, 0),
+            Margin = new Thickness(0, 5, 0, 0),
             TextWrapping = TextWrapping.NoWrap,
         };
 
@@ -97,18 +97,19 @@ internal sealed class DailyNoteToastWindow : Window
 
         var card = new Border
         {
+            MinWidth = 340,
             Background = CardBg,
             BorderBrush = CardBorder,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(14, 11, 16, 11),
-            Margin = new Thickness(12),
+            BorderThickness = new Thickness(1.5),
+            CornerRadius = new CornerRadius(12),
+            Padding = new Thickness(20, 16, 24, 16),
+            Margin = new Thickness(14),
             Effect = new DropShadowEffect
             {
                 Color = Colors.Black,
-                BlurRadius = 14,
-                ShadowDepth = 3,
-                Opacity = 0.45,
+                BlurRadius = 18,
+                ShadowDepth = 4,
+                Opacity = 0.5,
             },
             Child = row,
         };
@@ -137,7 +138,7 @@ internal sealed class DailyNoteToastWindow : Window
     }
 
     /// <summary>弹出并在 <paramref name="durationMs"/> 毫秒后自动隐藏。</summary>
-    public void ShowAlert(string title, string message, int durationMs = 3000)
+    public void ShowAlert(string title, string message, int durationMs = 5000)
     {
         _titleText.Text = title;
         _bodyText.Text = message;
@@ -158,8 +159,8 @@ internal sealed class DailyNoteToastWindow : Window
     private void PositionBottomRight()
     {
         var area = SystemParameters.WorkArea;
-        Left = area.Right - ActualWidth - 4;
-        Top = area.Bottom - ActualHeight - 4;
+        Left = area.Right - ActualWidth - 8;
+        Top = area.Bottom - ActualHeight - 8;
     }
 
     private static Brush Frozen(SolidColorBrush b)
