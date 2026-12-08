@@ -90,7 +90,8 @@ internal sealed partial class Host
         _dailyNote = null;
         _dailyNoteStatus = null;
         _dailyNoteNeedVerify = false;
-        _resinNotifiedForHigh = false;
+        _lastDailyNoteAlertUtc = DateTimeOffset.MinValue;
+        _tray?.SetAlertBadge(false);
         UpdateMiyousheTray();
         ShowToast($"功能 自动签到：已登录 {_miyoushe.DisplayName}");
         Log.Info($"米游社登录成功：{_miyoushe.DisplayName} / UID {_miyoushe.State.Uid} / {_miyoushe.State.Region}");
@@ -104,8 +105,10 @@ internal sealed partial class Host
         _dailyNoteStatus = null;
         _dailyNoteLoading = false;
         _dailyNoteNeedVerify = false;
-        _resinNotifiedForHigh = false;
+        _lastDailyNoteAlertUtc = DateTimeOffset.MinValue;
         _tray?.SetTooltipStatus(null);
+        _tray?.SetAlertBadge(false);
+        _dailyNoteToastWin?.Hide();
         RefreshControlCenter();
         ShowToast("功能 自动签到：已退出登录");
         Log.Info("米游社登录已退出");

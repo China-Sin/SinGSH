@@ -305,6 +305,69 @@ public sealed partial class MiyousheService
         return $"SinGSH · 时序原神助手\n{resinLine}\n{taskLine}\n{coinLine}\n{transLine}";
     }
 
+    public const int ResinAlertThreshold = 150;
+    public const int HomeCoinAlertThreshold = 1500;
+    public static readonly TimeSpan DailyNoteAlertCooldown = TimeSpan.FromMinutes(30);
+    public const int DailyNoteAlertDisplayMs = 3000;
+
+    /// <summary>
+    /// 判定实时便笺提醒状态：
+    /// 体力（原粹树脂）超过 150 或洞天宝钱超过 1500 时需要图标角标提示；
+    /// 文字弹窗提示受 30 分钟冷却约束（半小时最多提示一次）。
+    /// </summary>
+    public static MiyousheDailyNoteAlert EvaluateDailyNoteAlert(
+        MiyousheDailyNote est,
+        bool enabled,
+        bool stale,
+        DateTimeOffset nowUtc,
+        DateTimeOffset lastPopupUtc)
+    {
+        if (!enabled || stale)
+        {
+            return new MiyousheDailyNoteAlert(false, false, false, "", "");
+        }
+
+        var resinHigh = est.CurrentResin > ResinAlertThreshold;
+        var coinHigh = est.MaxHomeCoin > 0 && est.CurrentHomeCoin > HomeCoinAlertThreshold;
+        if (!resinHigh && !coinHigh)
+        {
+            return new MiyousheDailyNoteAlert(false, false, false, "", "");
+        }
+
+        var parts = new List<string>(2);
+        if (resinHigh)
+        {
+            var suffix = est.ResinRecoverySeconds <= 0
+                ? "已满"
+                : $"{FormatDurationShort(est.ResinRecoverySeconds)}后满";
+            parts.Add($"体力 {est.CurrentResin}/{est.MaxResin}（{suffix}）");
+        }
+
+        if (coinHigh)
+        {
+            var suffix = est.HomeCoinRecoverySeconds <= 0
+                ? "已满"
+                : $"{FormatDurationShort(est.HomeCoinRecoverySeconds)}后满";
+            parts.Add($"宝钱 {est.CurrentHomeCoin}/{est.MaxHomeCoin}（{suffix}）");
+        }
+
+        var title = (resinHigh, coinHigh) switch
+        {
+            (true, true) => "体力与宝钱提醒",
+            (true, false) => "体力提醒",
+            _ => "宝钱提醒",
+        };
+
+        var cooldownOk = lastPopupUtc == DateTimeOffset.MinValue
+                         || (nowUtc - lastPopupUtc) >= DailyNoteAlertCooldown;
+        return new MiyousheDailyNoteAlert(
+            resinHigh,
+            coinHigh,
+            cooldownOk,
+            title,
+            string.Join("  ·  ", parts));
+    }
+
     private static int ReadIntFlexible(JsonElement body, string name)
     {
         if (!body.TryGetProperty(name, out var value))

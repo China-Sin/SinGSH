@@ -193,10 +193,10 @@ internal sealed partial class ControlCenterWindow : Window
         _dailyNoteRefreshBtn = MiniBtn("刷新便笺", () => DailyNoteRefreshRequested?.Invoke());
         _dailyNoteRefreshBtn.Height = 30;
         _dailyNoteRefreshBtn.Margin = new Thickness(0, 0, 6, 0);
-        _resinNotifyBtn = MiniBtn("满脂提醒", () => ResinNotifyToggled?.Invoke());
+        _resinNotifyBtn = MiniBtn("溢出提醒", () => ResinNotifyToggled?.Invoke());
         _resinNotifyBtn.Height = 30;
         _resinNotifyBtn.Margin = new Thickness(0);
-        _resinNotifyBtn.ToolTip = "开启后原粹树脂 ≥ 180 时发送一次提醒，避免溢出";
+        _resinNotifyBtn.ToolTip = $"开启后体力 > {MiyousheService.ResinAlertThreshold} 或宝钱 > {MiyousheService.HomeCoinAlertThreshold} 时，托盘图标角标提示并弹出 3 秒文字提示（半小时最多一次）";
         _autoUpdateDataBtn = ToggleBtn(() => AutoUpdateDataToggled?.Invoke());
         _showToastBtn = ToggleBtn(() => ShowToastToggled?.Invoke());
         _autoStartBtn = ToggleBtn(() => AutoStartToggled?.Invoke());
@@ -471,7 +471,7 @@ internal sealed partial class ControlCenterWindow : Window
             _dailyNoteRefreshBtn.Content = s.DailyNoteLoading ? "刷新中…" : "刷新便笺";
 
             _resinNotifyBtn.Visibility = Visibility.Visible;
-            _resinNotifyBtn.Content = s.ResinNotifyEnabled ? "满脂提醒：开" : "满脂提醒：关";
+            _resinNotifyBtn.Content = s.ResinNotifyEnabled ? "溢出提醒：开" : "溢出提醒：关";
             if (s.ResinNotifyEnabled && Theme.Primary is { } rp) _resinNotifyBtn.Style = rp;
             else if (!s.ResinNotifyEnabled && Theme.Ghost is { } rg) _resinNotifyBtn.Style = rg;
 
@@ -504,24 +504,27 @@ internal sealed partial class ControlCenterWindow : Window
                 }
 
                 _resinValue.Text = $"{note.CurrentResin} / {note.MaxResin}";
-                _resinValue.Foreground = note.CurrentResin >= 180 ? Bad : Text;
+                _resinValue.Foreground = note.CurrentResin > MiyousheService.ResinAlertThreshold ? Bad : Text;
                 _resinSub.Text = note.ResinRecoverySeconds <= 0
                     ? "树脂已满！"
                     : $"{MiyousheService.FormatDurationShort(note.ResinRecoverySeconds)} 回满";
-                _resinSub.Foreground = note.CurrentResin >= 180 ? Bad : Hint;
+                _resinSub.Foreground = note.CurrentResin > MiyousheService.ResinAlertThreshold ? Bad : Hint;
 
                 _taskValue.Text = $"{note.FinishedTasks} / {note.TotalTasks}";
                 _taskValue.Foreground = note.ExtraTaskRewardReceived ? Good : Text;
                 _taskSub.Text = note.ExtraTaskRewardReceived ? "额外奖励已领" : "额外奖励未领";
 
+                var coinHigh = note.MaxHomeCoin > 0 && note.CurrentHomeCoin > MiyousheService.HomeCoinAlertThreshold;
                 _coinValue.Text = note.MaxHomeCoin > 0
                     ? $"{note.CurrentHomeCoin} / {note.MaxHomeCoin}"
                     : "--";
+                _coinValue.Foreground = coinHigh ? Bad : Text;
                 _coinSub.Text = note.MaxHomeCoin <= 0
                     ? "未开启尘歌壶"
                     : note.HomeCoinRecoverySeconds <= 0
                         ? "宝钱已满"
                         : $"{MiyousheService.FormatDurationShort(note.HomeCoinRecoverySeconds)} 满";
+                _coinSub.Foreground = coinHigh ? Bad : Hint;
 
                 if (!note.TransformerObtained)
                 {

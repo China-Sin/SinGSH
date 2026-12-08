@@ -143,6 +143,7 @@ internal static partial class Program
         Case("DS1 签名 / Cookie 解析 / 返回码分类", Miyoushe_Ds_Cookie_Classify);
         Case("Cookie 加密落盘、状态重载与每日判定", Miyoushe_State_Roundtrip);
         Case("米游社实时便笺：DS2 签名、JSON 解析（含历练点）与树脂推算", Miyoushe_DailyNote_Ds2_Parse_Estimate);
+        Case("实时便笺提醒：体力>150 / 宝钱>1500 阈值与 30 分钟冷却", Miyoushe_DailyNote_Alert_Thresholds_And_Cooldown);
         Case("数据自动更新开关与 24h 周期/更新日志持久化", DataUpdateHistory_Due_Record_And_AutoUpdateSwitch);
         Case("快捷键仅前台开关、满树脂提醒开关与分离存储备份", NewSettings_Writers_And_SplitBackup);
         Case("软件版本更新检测：版本号归一化与新旧比对", AppUpdateChecker_Version_Comparison);

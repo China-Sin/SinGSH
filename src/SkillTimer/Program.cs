@@ -465,13 +465,11 @@ internal sealed partial class Host
     private bool _dailyNoteLoading;
     private bool _dailyNoteNeedVerify;
     private MiyousheVerifyWindow? _miyousheVerifyWin;
+    private DailyNoteToastWindow? _dailyNoteToastWin;
     private DateTimeOffset _lastDailyNotePollUtc = DateTimeOffset.MinValue;
     private DateTimeOffset _lastManualNoteRefreshUtc = DateTimeOffset.MinValue;
-    private bool _resinNotifiedForHigh;
-    private string _resinNotifiedDate = "";
+    private DateTimeOffset _lastDailyNoteAlertUtc = DateTimeOffset.MinValue;
     private string _miyousheExpiredNotifiedDate = "";
-    private const int ResinAlertThreshold = 180;
-    private const int ResinAlertResetBelow = 170;
 
     private bool _appUpdateChecking;
     private AppUpdateCheckResult? _appUpdateResult;

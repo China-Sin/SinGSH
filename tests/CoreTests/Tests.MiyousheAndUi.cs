@@ -1004,4 +1004,67 @@ internal static partial class Program
         }
     }
 
+    private static void Miyoushe_DailyNote_Alert_Thresholds_And_Cooldown()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 8, 7, 0, 0, TimeSpan.Zero);
+        MiyousheDailyNote Note(int resin, int coin, int maxCoin = 2200) => new(
+            CurrentResin: resin,
+            MaxResin: 200,
+            ResinRecoverySeconds: Math.Max(0, (200 - resin) * 480),
+            FinishedTasks: 0,
+            TotalTasks: 4,
+            ExtraTaskRewardReceived: false,
+            CurrentHomeCoin: coin,
+            MaxHomeCoin: maxCoin,
+            HomeCoinRecoverySeconds: coin >= maxCoin ? 0 : 7200,
+            TransformerObtained: false,
+            TransformerReady: false,
+            TransformerDays: 0,
+            TransformerHours: 0,
+            TransformerMinutes: 0,
+            FetchedAt: t0);
+
+        // 边界值 150 / 1500 不触发（要求"超过"）
+        var atBoundary = MiyousheService.EvaluateDailyNoteAlert(Note(150, 1500), enabled: true, stale: false, t0, DateTimeOffset.MinValue);
+        True(!atBoundary.HasAlert && !atBoundary.ShouldPopup, "体力 150、宝钱 1500 刚好等于阈值，不应触发");
+
+        // 仅体力 > 150
+        var resinOnly = MiyousheService.EvaluateDailyNoteAlert(Note(151, 1200), enabled: true, stale: false, t0, DateTimeOffset.MinValue);
+        True(resinOnly.ResinHigh && !resinOnly.HomeCoinHigh && resinOnly.HasAlert && resinOnly.ShouldPopup, "体力 151 应触发角标与首次弹窗");
+        Equal("体力提醒", resinOnly.Title, "仅体力超标标题应为体力提醒");
+        True(resinOnly.Message.Contains("体力 151/200"), "消息应包含当前体力：" + resinOnly.Message);
+
+        // 仅宝钱 > 1500
+        var coinOnly = MiyousheService.EvaluateDailyNoteAlert(Note(39, 1950), enabled: true, stale: false, t0, DateTimeOffset.MinValue);
+        True(!coinOnly.ResinHigh && coinOnly.HomeCoinHigh && coinOnly.HasAlert && coinOnly.ShouldPopup, "宝钱 1950 应触发角标与首次弹窗");
+        Equal("宝钱提醒", coinOnly.Title, "仅宝钱超标标题应为宝钱提醒");
+        True(coinOnly.Message.Contains("宝钱 1950/2200"), "消息应包含当前宝钱：" + coinOnly.Message);
+
+        // 同时超标
+        var both = MiyousheService.EvaluateDailyNoteAlert(Note(165, 1950), enabled: true, stale: false, t0, DateTimeOffset.MinValue);
+        True(both.ResinHigh && both.HomeCoinHigh && both.HasAlert && both.ShouldPopup, "体力与宝钱同时超标应合并提醒");
+        Equal("体力与宝钱提醒", both.Title, "双超标标题应为体力与宝钱提醒");
+        True(both.Message.Contains("体力 165/200") && both.Message.Contains("宝钱 1950/2200"), "消息应同时包含体力与宝钱：" + both.Message);
+
+        // 半小时冷却内：图标角标常亮，但不再弹文字提示
+        var withinCooldown = MiyousheService.EvaluateDailyNoteAlert(Note(165, 1950), enabled: true, stale: false, t0.AddMinutes(29), t0);
+        True(withinCooldown.HasAlert && !withinCooldown.ShouldPopup, "29 分钟内应保持图标提示但不重复弹窗");
+
+        // 满 30 分钟后允许再次弹窗
+        var afterCooldown = MiyousheService.EvaluateDailyNoteAlert(Note(165, 1950), enabled: true, stale: false, t0.AddMinutes(30), t0);
+        True(afterCooldown.HasAlert && afterCooldown.ShouldPopup, "满 30 分钟后应允许再次弹窗");
+
+        // 关闭开关或数据过期时清除角标且不弹窗
+        var disabled = MiyousheService.EvaluateDailyNoteAlert(Note(200, 2200), enabled: false, stale: false, t0, DateTimeOffset.MinValue);
+        True(!disabled.HasAlert && !disabled.ShouldPopup, "关闭提醒开关时不应提示");
+        var staleAlert = MiyousheService.EvaluateDailyNoteAlert(Note(200, 2200), enabled: true, stale: true, t0, DateTimeOffset.MinValue);
+        True(!staleAlert.HasAlert && !staleAlert.ShouldPopup, "同步失败旧数据不应误报");
+
+        // 未开启尘歌壶（MaxHomeCoin = 0）不误报宝钱
+        var noTeapot = MiyousheService.EvaluateDailyNoteAlert(Note(50, 2000, maxCoin: 0), enabled: true, stale: false, t0, DateTimeOffset.MinValue);
+        True(!noTeapot.HasAlert, "未开启尘歌壶时不应误报宝钱");
+
+        Equal(3000, MiyousheService.DailyNoteAlertDisplayMs, "文字提示持续时间应为 3 秒");
+    }
+
 }

@@ -98,9 +98,18 @@ internal sealed partial class Host
         }
 
         S.ResinNotifyEnabled = want;
+        if (_dailyNote is { } cached)
+        {
+            UpdateDailyNoteIndicators(cached);
+        }
+        else if (!want)
+        {
+            _tray?.SetAlertBadge(false);
+        }
+
         RefreshControlCenter();
-        ShowToast($"功能 满树脂提醒：{(want ? "开启" : "关闭")}");
-        Log.Info($"米游社实时便笺满树脂提醒：{(want ? $"已开启（≥{ResinAlertThreshold} 时提醒）" : "已关闭")}");
+        ShowToast($"功能 便笺提醒：{(want ? "开启" : "关闭")}");
+        Log.Info($"米游社实时便笺提醒：{(want ? $"已开启（体力 > {MiyousheService.ResinAlertThreshold} 或宝钱 > {MiyousheService.HomeCoinAlertThreshold} 时提示）" : "已关闭")}");
     }
 
     private void ApplyDailyNoteRefreshMinutes(int minutes)
@@ -315,6 +324,7 @@ internal sealed partial class Host
                         _dailyNote = null;
                         _dailyNoteNeedVerify = false;
                         _tray?.SetTooltipStatus(null);
+                        _tray?.SetAlertBadge(false);
                         NotifyMiyousheExpired();
                     }
                     else if (_dailyNote is { } prevNote)
@@ -346,38 +356,39 @@ internal sealed partial class Host
     private void UpdateDailyNoteIndicators(MiyousheDailyNote rawNote)
     {
         var now = DateTimeOffset.Now;
+        var nowUtc = now.ToUniversalTime();
         var est = MiyousheService.EstimateCurrentNote(rawNote, now);
         var stale = _dailyNoteNeedVerify || !string.IsNullOrWhiteSpace(_dailyNoteStatus);
         _tray?.SetTooltipStatus(MiyousheService.FormatTrayTooltip(rawNote, now, stale));
 
-        // 同步失败（如 1034 待验证）时数据只是旧值推算，不发满树脂提醒，避免误报
-        if (stale)
-        {
-            return;
-        }
+        // 同步失败（如 1034 待验证）或关闭提醒时清除角标且不弹窗，避免误报
+        var alert = MiyousheService.EvaluateDailyNoteAlert(
+            est,
+            S.ResinNotifyEnabled,
+            stale,
+            nowUtc,
+            _lastDailyNoteAlertUtc);
 
-        var today = DateTime.Now.ToString("yyyy-MM-dd");
-        if (_resinNotifiedDate != today)
-        {
-            _resinNotifiedDate = today;
-            _resinNotifiedForHigh = false;
-        }
+        _tray?.SetAlertBadge(alert.HasAlert);
 
-        if (est.CurrentResin < ResinAlertResetBelow)
+        if (alert.ShouldPopup)
         {
-            _resinNotifiedForHigh = false;
-            return;
+            _lastDailyNoteAlertUtc = nowUtc;
+            ShowDailyNoteAlertToast(alert.Title, alert.Message, MiyousheService.DailyNoteAlertDisplayMs);
+            Log.Info($"米游社实时便笺提醒已发送（{alert.Title}）：{alert.Message}");
         }
+    }
 
-        if (S.ResinNotifyEnabled && !_resinNotifiedForHigh && est.CurrentResin >= ResinAlertThreshold)
+    private void ShowDailyNoteAlertToast(string title, string message, int durationMs)
+    {
+        try
         {
-            _resinNotifiedForHigh = true;
-            var tip = est.ResinRecoverySeconds <= 0
-                ? $"原粹树脂已满（{est.CurrentResin}/{est.MaxResin}），记得及时清理"
-                : $"原粹树脂已达 {est.CurrentResin}/{est.MaxResin}（{MiyousheService.FormatDurationShort(est.ResinRecoverySeconds)} 后回满）";
-            _tray?.Notify("米游社实时便笺提醒", tip, warn: false);
-            ShowToast($"实时便笺：{tip}");
-            Log.Info($"米游社满树脂提醒已发送：{tip}");
+            _dailyNoteToastWin ??= new DailyNoteToastWindow();
+            _dailyNoteToastWin.ShowAlert(title, message, durationMs);
+        }
+        catch (Exception e)
+        {
+            Log.Warn($"实时便笺浮层提示显示失败：{e.Message}");
         }
     }
 

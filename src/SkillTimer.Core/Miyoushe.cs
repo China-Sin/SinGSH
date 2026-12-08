@@ -310,6 +310,16 @@ public sealed record MiyousheDailyNoteResult(
     string Message,
     MiyousheDailyNote? Note);
 
+public sealed record MiyousheDailyNoteAlert(
+    bool ResinHigh,
+    bool HomeCoinHigh,
+    bool ShouldPopup,
+    string Title,
+    string Message)
+{
+    public bool HasAlert => ResinHigh || HomeCoinHigh;
+}
+
 public enum MiyousheQrStatus
 {
     Waiting,

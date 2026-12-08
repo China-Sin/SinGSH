@@ -14,6 +14,10 @@ internal sealed class TrayIcon : IDisposable
     private readonly Forms.NotifyIcon _icon;
     private readonly IntPtr _hicon;
     private readonly Drawing.Icon? _loadedIcon;
+    private readonly Drawing.Icon _normalIcon;
+    private Drawing.Icon? _alertIcon;
+    private IntPtr _alertHicon;
+    private bool _alertBadgeActive;
 
     /// <summary>菜单项文字要跟着用户配的快捷键变（0.7.26 起热键可改可清空），所以留着「原文字 + 项」而不是拼完就丢。</summary>
     private readonly Dictionary<string, (Forms.ToolStripMenuItem Item, string Base)> _items = new();
@@ -26,10 +30,11 @@ internal sealed class TrayIcon : IDisposable
         // 优先从内嵌 WPF 资源读取 app.ico（32px 托盘帧），其次同目录 app.ico，最后回退到内置 GDI 绘制
         _loadedIcon = TryLoadAppIcon();
         _hicon = _loadedIcon is null ? BuildIconHandle() : IntPtr.Zero;
+        _normalIcon = _loadedIcon ?? Drawing.Icon.FromHandle(_hicon);
 
         _icon = new Forms.NotifyIcon
         {
-            Icon = _loadedIcon ?? Drawing.Icon.FromHandle(_hicon),
+            Icon = _normalIcon,
             Text = "SinGSH · 时序原神助手 - by 失序",
             Visible = true,
         };
@@ -288,6 +293,33 @@ internal sealed class TrayIcon : IDisposable
     {
         _tooltipSuffix = string.IsNullOrWhiteSpace(suffix) ? null : suffix.Trim();
         UpdateTooltip();
+    }
+
+    /// <summary>体力或宝钱超过阈值时在托盘图标右上角叠加醒目提示角标，恢复后切回原图标。</summary>
+    public void SetAlertBadge(bool active)
+    {
+        if (_alertBadgeActive == active)
+        {
+            return;
+        }
+
+        _alertBadgeActive = active;
+        try
+        {
+            if (active)
+            {
+                _alertIcon ??= BuildAlertIcon(_normalIcon, out _alertHicon);
+                _icon.Icon = _alertIcon;
+            }
+            else
+            {
+                _icon.Icon = _normalIcon;
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Warn($"切换托盘提醒图标失败：{e.Message}");
+        }
     }
 
     private void UpdateTooltip()
@@ -580,10 +612,42 @@ internal sealed class TrayIcon : IDisposable
         return hicon;
     }
 
+    private static Drawing.Icon BuildAlertIcon(Drawing.Icon baseIcon, out IntPtr hicon)
+    {
+        using var bmp = new Drawing.Bitmap(32, 32, Drawing.Imaging.PixelFormat.Format32bppArgb);
+        using var gfx = Drawing.Graphics.FromImage(bmp);
+
+        gfx.SmoothingMode = Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        gfx.InterpolationMode = Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+        gfx.Clear(Drawing.Color.Transparent);
+        gfx.DrawIcon(baseIcon, new Drawing.Rectangle(0, 0, 32, 32));
+
+        // 右上角高对比度提醒角标：深色外环 + 亮珊瑚红圆点，深浅任务栏都清晰可辨
+        using var ring = new Drawing.SolidBrush(Drawing.Color.FromArgb(0xFF, 0x14, 0x17, 0x22));
+        using var dot = new Drawing.SolidBrush(Drawing.Color.FromArgb(0xFF, 0xFF, 0x45, 0x3A));
+        gfx.FillEllipse(ring, 17, 0, 15, 15);
+        gfx.FillEllipse(dot, 19, 2, 11, 11);
+
+        hicon = bmp.GetHicon();
+        if (hicon == IntPtr.Zero)
+        {
+            throw new InvalidOperationException("GetHicon 返回 0，托盘提醒图标造不出来");
+        }
+
+        return Drawing.Icon.FromHandle(hicon);
+    }
+
     public void Dispose()
     {
         _icon.Visible = false;
         _icon.Dispose();
+
+        _alertIcon?.Dispose();
+        if (_alertHicon != IntPtr.Zero)
+        {
+            DestroyIcon(_alertHicon);
+            _alertHicon = IntPtr.Zero;
+        }
 
         _loadedIcon?.Dispose();
 
