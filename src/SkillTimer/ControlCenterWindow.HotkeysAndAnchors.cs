@@ -548,8 +548,7 @@ internal sealed partial class ControlCenterWindow
         menuBorder.AppendChild(new FrameworkElementFactory(typeof(ItemsPresenter)));
         menuTemplate.VisualTree = menuBorder;
 
-        var hoverBg = new SolidColorBrush(Color.FromRgb(0x31, 0x38, 0x4E));
-        hoverBg.Freeze();
+        var hoverBg = Theme.Surface0 ?? CardBorder;
 
         MenuItem MakeItem(string header, Brush fg, RoutedEventHandler onClick)
         {

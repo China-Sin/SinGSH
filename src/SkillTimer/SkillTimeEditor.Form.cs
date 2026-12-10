@@ -287,33 +287,58 @@ internal sealed partial class SkillTimeEditor
 
     private ContextMenu BuildManageMenu()
     {
-        var menu = new ContextMenu
-        {
-            Background = CardBg,
-            Foreground = Text,
-            BorderBrush = CardBorder,
-            BorderThickness = new Thickness(1),
-            Padding = new Thickness(4),
-        };
+        var menuTemplate = new ControlTemplate(typeof(ContextMenu));
+        var menuBorder = new FrameworkElementFactory(typeof(Border));
+        menuBorder.SetValue(Border.BackgroundProperty, CardBg);
+        menuBorder.SetValue(Border.BorderBrushProperty, CardBorder);
+        menuBorder.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+        menuBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(8));
+        menuBorder.SetValue(Border.PaddingProperty, new Thickness(4));
+        menuBorder.AppendChild(new FrameworkElementFactory(typeof(ItemsPresenter)));
+        menuTemplate.VisualTree = menuBorder;
+
+        var hoverBg = Theme.Surface0 ?? CardBorder;
 
         MenuItem Item(string header, Action click, Brush? fg = null)
         {
+            var tpl = new ControlTemplate(typeof(MenuItem));
+            var bd = new FrameworkElementFactory(typeof(Border)) { Name = "Bd" };
+            bd.SetValue(Border.BackgroundProperty, Brushes.Transparent);
+            bd.SetValue(Border.CornerRadiusProperty, new CornerRadius(5));
+            bd.SetValue(Border.PaddingProperty, new Thickness(14, 7, 20, 7));
+            var cp = new FrameworkElementFactory(typeof(ContentPresenter));
+            cp.SetValue(ContentPresenter.ContentSourceProperty, "Header");
+            cp.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+            bd.AppendChild(cp);
+            tpl.VisualTree = bd;
+
+            var trig = new Trigger { Property = MenuItem.IsHighlightedProperty, Value = true };
+            trig.Setters.Add(new Setter(Border.BackgroundProperty, hoverBg, "Bd"));
+            tpl.Triggers.Add(trig);
+
             var mi = new MenuItem
             {
                 Header = header,
                 Foreground = fg ?? Text,
                 FontSize = 13,
-                Padding = new Thickness(10, 6, 14, 6),
+                Template = tpl,
             };
             mi.Click += (_, _) => click();
             return mi;
         }
 
+        var menu = new ContextMenu { Template = menuTemplate, HasDropShadow = true };
         menu.Items.Add(Item("添加新角色…", AddNewCharacter));
         _deleteMenuItem = Item("删除当前自定义角色", DeleteNewCharacter, Bad);
         _deleteMenuItem.Visibility = Visibility.Collapsed;
         menu.Items.Add(_deleteMenuItem);
-        menu.Items.Add(new Separator());
+        menu.Items.Add(new Border
+        {
+            Height = 1,
+            Background = Line,
+            Margin = new Thickness(8, 4, 8, 4),
+            IsHitTestVisible = false,
+        });
         menu.Items.Add(Item("导出角色数据…", ExportRoleData));
         menu.Items.Add(Item("导入角色数据…", ImportRoleData));
         return menu;
