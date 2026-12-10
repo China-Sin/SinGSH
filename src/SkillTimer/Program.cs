@@ -612,13 +612,6 @@ internal sealed partial class Host
         // 刚装上的钩子不用立刻重装；从这一刻起 60 秒再开始自检。
         _lastHookCheckMs = _clock.NowMs;
 
-        _pump = BuildTimer(8, DrainKeys);
-        _render = BuildTimer(16, Render);
-        _place = BuildTimer(500, Reposition);
-        // 取证心跳：每 30 分钟一行。日志若在半路断掉而没有退出行/异常行/电源行，
-        // 能把消失时刻框进 30 分钟窗口，并证明不是程序自己停写日志。
-        _alive = BuildTimer(30 * 60 * 1000, () => Log.Info($"心跳：进程活着，内存 {Environment.WorkingSet / 1048576}MB"));
-
         if (ProbePath is not null)
         {
             _sampler.StartProbe(ProbePath);
@@ -628,9 +621,17 @@ internal sealed partial class Host
 
         // 遮罩是程序的主窗口：它被关掉（WM_CLOSE / Alt+F4 / 任务管理器）之后程序就没有东西可显示了，
         // 必须自己收摊 —— 否则渲染定时器会继续每 16ms 撞一次"关闭窗口后…"异常（日志里一次退出刷 73 条）。
+        // 先 Show 遮罩再启动渲染/定位定时器，避免高优先级 Render 定时回调抢在 Loaded 之前执行 Hide。
         _overlay.Closed += (_, _) => OnOverlayClosed();
         _overlay.Show();
         Reposition();
+
+        _pump = BuildTimer(8, DrainKeys);
+        _render = BuildTimer(16, Render);
+        _place = BuildTimer(500, Reposition);
+        // 取证心跳：每 30 分钟一行。日志若在半路断掉而没有退出行/异常行/电源行，
+        // 能把消失时刻框进 30 分钟窗口，并证明不是程序自己停写日志。
+        _alive = BuildTimer(30 * 60 * 1000, () => Log.Info($"心跳：进程活着，内存 {Environment.WorkingSet / 1048576}MB"));
 
         // 遮罩本身点击穿透且不进任务栏，托盘是唯一的可点击入口（尤其是退出）
         _tray = new TrayIcon();

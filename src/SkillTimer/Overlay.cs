@@ -40,6 +40,9 @@ internal sealed class Overlay : Window
     private Action<int, double, double, bool>? _devDragged;
     private int _devDragIndex = -1;
     private double _dpiScale = 1.0;
+    private bool _closed;
+
+    public bool IsClosed => _closed;
 
     public Overlay()
     {
@@ -109,6 +112,12 @@ internal sealed class Overlay : Window
         Content = _canvas;
     }
 
+    protected override void OnClosed(EventArgs e)
+    {
+        _closed = true;
+        base.OnClosed(e);
+    }
+
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
@@ -137,9 +146,9 @@ internal sealed class Overlay : Window
     /// </summary>
     public void RefreshDpi()
     {
-        // 窗口被关掉后 IsLoaded 变 false：这时再取 HWND 会抛
-        // 「关闭窗口后，无法设置可见性…」，收摊期间碰到就是每帧一条异常日志。
-        if (!IsLoaded)
+        // 窗口被关掉后再取 HWND 会抛「关闭窗口后，无法设置可见性…」，用 _closed 精确拦截；
+        // 不用 IsLoaded，避免首次 Loaded 前被提前跳过导致 DPI 与置顶失效。
+        if (_closed)
         {
             return;
         }
@@ -598,7 +607,7 @@ internal sealed class Overlay : Window
 
     public void ReassertTopmost()
     {
-        if (!IsLoaded)
+        if (_closed)
         {
             return;
         }

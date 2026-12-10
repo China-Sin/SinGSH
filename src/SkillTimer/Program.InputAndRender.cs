@@ -841,12 +841,12 @@ internal sealed partial class Host
         var isPinned = _pinOverlay || _controlCenterPinOverlay;
         var wantVisible = OverlayVisibility.ShouldShow(foreground, overlay.HideWhenGameUnfocused, isPinned);
 
-        if (wantVisible && !_overlay.IsVisible && _overlay.IsLoaded)
+        if (wantVisible && !_overlay.IsVisible && !_overlay.IsClosed)
         {
             _overlay.Show();
             Reposition();
         }
-        else if (!wantVisible && _overlay.IsVisible)
+        else if (!wantVisible && _overlay.IsVisible && _overlay.IsLoaded)
         {
             _overlay.Hide();
             _toastLastRenderMs = 0;   // 遮罩藏起来的这段不计入提示的可见时长，回来后再接着算
