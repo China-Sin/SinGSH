@@ -76,8 +76,8 @@ internal sealed class MiyousheVerifyWindow : Window
 
         var bottom = new Border
         {
-            Background = new SolidColorBrush(Color.FromRgb(0x16, 0x1B, 0x28)),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(0x2B, 0x35, 0x48)),
+            Background = Theme.Card ?? new SolidColorBrush(Color.FromRgb(0x16, 0x1B, 0x28)),
+            BorderBrush = Theme.CardBorder ?? new SolidColorBrush(Color.FromRgb(0x2B, 0x35, 0x48)),
             BorderThickness = new Thickness(0, 1, 0, 0),
             Padding = new Thickness(14, 10, 14, 12),
         };

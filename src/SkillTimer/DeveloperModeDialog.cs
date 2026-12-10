@@ -790,8 +790,7 @@ internal sealed class DeveloperModeDialog : Window
         menuBorder.AppendChild(presenter);
         menuTemplate.VisualTree = menuBorder;
 
-        var hoverBg = new SolidColorBrush(Color.FromRgb(0x31, 0x38, 0x4E));
-        hoverBg.Freeze();
+        var hoverBg = Theme.Surface0 ?? CardBorder;
 
         MenuItem MakeItem(string header, Brush foreground, RoutedEventHandler onClick)
         {

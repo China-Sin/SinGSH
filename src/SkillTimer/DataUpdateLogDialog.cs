@@ -18,8 +18,8 @@ internal sealed class DataUpdateLogDialog : Window
     private static Brush CardBg => Theme.Card ?? new SolidColorBrush(Color.FromRgb(0x23, 0x28, 0x38));
     private static Brush CardBorder => Theme.CardBorder ?? new SolidColorBrush(Color.FromRgb(0x33, 0x3C, 0x52));
     private static Brush MantleBg => Theme.Mantle ?? new SolidColorBrush(Color.FromRgb(0x17, 0x1A, 0x26));
-    private static readonly Brush BadgeAutoBg = new SolidColorBrush(Color.FromRgb(0x25, 0x37, 0x57));
-    private static readonly Brush BadgeManualBg = new SolidColorBrush(Color.FromRgb(0x2D, 0x33, 0x46));
+    private static Brush BadgeAutoBg => Theme.BadgeBg ?? new SolidColorBrush(Color.FromRgb(0x25, 0x37, 0x57));
+    private static Brush BadgeManualBg => Theme.Surface0 ?? new SolidColorBrush(Color.FromRgb(0x2D, 0x33, 0x46));
 
     private readonly string _configPath;
     private readonly Func<bool> _isAutoEnabled;

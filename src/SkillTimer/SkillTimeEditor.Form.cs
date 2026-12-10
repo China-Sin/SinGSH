@@ -36,8 +36,7 @@ internal sealed partial class SkillTimeEditor
     /// </summary>
     private static Border Boxed(Grid inner) => new()
     {
-        // A 稿：整张表是一张圆角卡片，格子线 #363D54 和卡片描边同色，看起来就是一张完整的网格
-        Background = new SolidColorBrush(Color.FromRgb(0x1E, 0x22, 0x30)),
+        Background = Theme.Card ?? CardBg,
         BorderBrush = Line,
         BorderThickness = new Thickness(1),
         CornerRadius = new CornerRadius(10),

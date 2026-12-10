@@ -62,7 +62,7 @@ internal sealed partial class ControlCenterWindow : Window
     private static Brush CardBg => Theme.Card ?? new SolidColorBrush(Color.FromRgb(0x23, 0x28, 0x38));
     private static Brush CardBorder => Theme.CardBorder ?? new SolidColorBrush(Color.FromRgb(0x33, 0x3C, 0x52));
     private static Brush SidebarBg => Theme.Mantle ?? new SolidColorBrush(Color.FromRgb(0x17, 0x1A, 0x26));
-    private static readonly Brush KeycapBg = new SolidColorBrush(Color.FromRgb(0x2B, 0x32, 0x48));
+    private static Brush KeycapBg => Theme.BadgeBg ?? new SolidColorBrush(Color.FromRgb(0x2B, 0x32, 0x48));
 
     private readonly string _configPath;
     private readonly Overlay _overlay;
