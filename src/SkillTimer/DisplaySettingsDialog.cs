@@ -17,8 +17,8 @@ namespace SkillTimer;
 internal sealed class DisplaySettingsDialog : Window
 {
     // 颜色来自 Theme（A 专业深色）；主题没装上时退回 A 稿手调值
-    private static readonly Brush Text = Theme.Text ?? new SolidColorBrush(Color.FromRgb(0xE8, 0xEB, 0xF4));
-    private static readonly Brush Warn = Theme.Yellow ?? new SolidColorBrush(Color.FromRgb(0xF0, 0xC8, 0x6A));
+    private static Brush Text => Theme.Text ?? new SolidColorBrush(Color.FromRgb(0xE8, 0xEB, 0xF4));
+    private static Brush Warn => Theme.Yellow ?? new SolidColorBrush(Color.FromRgb(0xF0, 0xC8, 0x6A));
 
     private readonly Dictionary<string, TextBox> _boxes = new();
     private readonly Dictionary<string, Slider> _sliders = new();

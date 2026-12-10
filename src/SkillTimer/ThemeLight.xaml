@@ -1,0 +1,638 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+      A 专业深色（Pro Dark）—— 色值逐条取自「技能时间覆盖对话框三套排版参考」方案 A。
+      只管**四个设置窗**，遮罩本体（红蓝描边数字）不读这份字典 —— 那套颜色是标定给游戏画面用的，不能跟着界面换。
+
+      三级明度分层（A 稿的灵魂）：
+        标题条/底栏  Crust   #191C27   比窗口底再暗一档，上下两条夹住内容
+        输入框底      Mantle  #171A26   比窗口底再暗一档，"能填"的洞
+        窗口底        Base    #1E2230   内容面
+        卡片/提示条   Surface0#262B3D   浮在内容面上的第一层
+        描边          Surface1#3A4159   输入框/次级按钮的边
+        表格线/卡描边 Line    #363D54   表格格子线、外框
+      强调色：Blue #5B8DEF（主按钮/选中），Soft #8FB4FF（信息卡标签、说明图标）。
+
+      三条硬规矩，都是踩过坑写的，改这份文件时别踩回去：
+      1. **按钮/输入框的字色一律显式给**，不靠系统模板。WPF 默认按钮模板把 Foreground 钉成黑色，
+         深色窗里设浅色字就完全看不见（0.7.23 用户截图实锤）。
+      2. **ComboBox 模板里必须留着 PART_EditableTextBox**：NameCombo 靠 Template.FindName 拿到那个输入框才能打字筛选，
+         重画模板时丢了它，"输入两个字筛角色"就静默失效（ToastProbe 情形 K 专门断言它在不在）。
+      3. **隐式 TextBlock/Label 样式里绝不设 Foreground**（0.7.30 事故）：一设就会顶掉按钮/容器自己算出来的墨色，
+         字色走继承：窗体给 Text，按钮给各自的墨色（Theme.TextOn 由底色算）。
+      4. **按钮字号不小于 14**（ToastProbe N2 像素级断言）。A 稿次级按钮写的是 13.5，本主题统一取 14 ——
+         肉眼差半个像素，探针那条线过不去。其余文字按 A 稿 12.5~13.5。
+    -->
+
+    <!-- ══ 色板 ══ -->
+    <Color x:Key="Mocha.Crust.Color">#FFEAF0F7</Color>      <!-- 标题条 / 底部状态条 -->
+    <Color x:Key="Mocha.Mantle.Color">#FFFFFFFF</Color>     <!-- 输入框底 -->
+    <Color x:Key="Mocha.Base.Color">#FFF4F6FA</Color>       <!-- 窗口底 -->
+    <Color x:Key="Mocha.Surface0.Color">#FFE9EEF6</Color>   <!-- 说明条 / 表格开关底 / 悬停 -->
+    <Color x:Key="Mocha.Surface1.Color">#FFC5CFE0</Color>   <!-- 输入框/次级按钮描边 -->
+    <Color x:Key="Mocha.Line.Color">#FFD8E0EE</Color>       <!-- 表格格子线 -->
+    <Color x:Key="Mocha.Border.Color">#FFCBD4E4</Color>     <!-- 窗口最外一圈 -->
+    <Color x:Key="Mocha.BarBottom.Color">#FFD6DFEC</Color>  <!-- 标题条/状态条与内容之间的分隔线 -->
+    <Color x:Key="Mocha.Text.Color">#FF1E2433</Color>       <!-- 标题 / 正文 / 点按行 -->
+    <Color x:Key="Mocha.Subtext0.Color">#FF4E5970</Color>   <!-- 弱字（A 稿多处标签色） -->
+    <Color x:Key="Mocha.Label.Color">#FF3B455B</Color>      <!-- 标签 / 表头（A 稿） -->
+    <Color x:Key="Mocha.Hint.Color">#FF66728C</Color>       <!-- 提示字（深底上，如状态条/✕） -->
+    <Color x:Key="Mocha.Muted.Color">#FF58647D</Color>      <!-- 提示字（Surface0 上，如说明条；#7d869c 压 #262b3d 只有 3.85:1，这个 4.6:1） -->
+    <Color x:Key="Mocha.Ink.Color">#FFFFFFFF</Color>        <!-- 亮底上的深墨字 -->
+    <Color x:Key="Mocha.Blue.Color">#FF3B71E8</Color>       <!-- 主按钮 -->
+    <Color x:Key="Mocha.Soft.Color">#FF2E63D6</Color>       <!-- 信息卡标签 / 说明条图标 -->
+    <Color x:Key="Mocha.Lavender.Color">#FF5B6BE6</Color>   <!-- 徽章圆点 -->
+    <Color x:Key="Mocha.Green.Color">#FF1F9D55</Color>
+    <Color x:Key="Mocha.Yellow.Color">#FFB7791F</Color>
+    <Color x:Key="Mocha.Red.Color">#FFD94848</Color>
+    <Color x:Key="Mocha.Peach.Color">#FFD97724</Color>
+    <Color x:Key="Mocha.Mauve.Color">#FF7C4DFF</Color>
+
+    <!-- A 稿控件级专用色 -->
+    <Color x:Key="Mocha.Panel.Color">#FFFFFFFF</Color>      <!-- 次级按钮底 -->
+    <Color x:Key="Mocha.PanelHover.Color">#FFEEF3FA</Color> <!-- 次级按钮悬停 -->
+    <Color x:Key="Mocha.PanelText.Color">#FF262E40</Color>  <!-- 次级按钮 / 表格开关字 -->
+    <Color x:Key="Mocha.GhostText.Color">#FF505B73</Color>  <!-- 幽灵按钮（关闭）字 -->
+    <Color x:Key="Mocha.Card.Color">#FFFFFFFF</Color>       <!-- 信息卡底 -->
+    <Color x:Key="Mocha.CardBorder.Color">#FFDCE3F0</Color> <!-- 信息卡 / 说明条 / 徽章描边 -->
+    <Color x:Key="Mocha.HeadBg.Color">#FFEEF2F8</Color>     <!-- 表头底 -->
+    <Color x:Key="Mocha.InfoBody.Color">#FF242B3D</Color>   <!-- 信息卡主值 -->
+    <Color x:Key="Mocha.InfoDim.Color">#FF58647D</Color>    <!-- 信息卡次值 / 长按行标签 -->
+    <Color x:Key="Mocha.BadgeBg.Color">#FFE8F0FE</Color>    <!-- 「正在编辑」徽章底 -->
+    <Color x:Key="Mocha.BadgeBorder.Color">#FFBFD4FA</Color><!-- 徽章描边 -->
+    <Color x:Key="Mocha.BadgeText.Color">#FF2554B8</Color>  <!-- 徽章字 -->
+
+    <SolidColorBrush x:Key="Mocha.Crust" Color="{StaticResource Mocha.Crust.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Mantle" Color="{StaticResource Mocha.Mantle.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Base" Color="{StaticResource Mocha.Base.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Surface0" Color="{StaticResource Mocha.Surface0.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Surface1" Color="{StaticResource Mocha.Surface1.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Line" Color="{StaticResource Mocha.Line.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Border" Color="{StaticResource Mocha.Border.Color}"/>
+    <SolidColorBrush x:Key="Mocha.BarBottom" Color="{StaticResource Mocha.BarBottom.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Text" Color="{StaticResource Mocha.Text.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Subtext0" Color="{StaticResource Mocha.Subtext0.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Label" Color="{StaticResource Mocha.Label.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Hint" Color="{StaticResource Mocha.Hint.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Muted" Color="{StaticResource Mocha.Muted.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Ink" Color="{StaticResource Mocha.Ink.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Blue" Color="{StaticResource Mocha.Blue.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Soft" Color="{StaticResource Mocha.Soft.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Lavender" Color="{StaticResource Mocha.Lavender.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Green" Color="{StaticResource Mocha.Green.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Yellow" Color="{StaticResource Mocha.Yellow.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Red" Color="{StaticResource Mocha.Red.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Peach" Color="{StaticResource Mocha.Peach.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Mauve" Color="{StaticResource Mocha.Mauve.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Panel" Color="{StaticResource Mocha.Panel.Color}"/>
+    <SolidColorBrush x:Key="Mocha.PanelHover" Color="{StaticResource Mocha.PanelHover.Color}"/>
+    <SolidColorBrush x:Key="Mocha.PanelText" Color="{StaticResource Mocha.PanelText.Color}"/>
+    <SolidColorBrush x:Key="Mocha.GhostText" Color="{StaticResource Mocha.GhostText.Color}"/>
+    <SolidColorBrush x:Key="Mocha.Card" Color="{StaticResource Mocha.Card.Color}"/>
+    <SolidColorBrush x:Key="Mocha.CardBorder" Color="{StaticResource Mocha.CardBorder.Color}"/>
+    <SolidColorBrush x:Key="Mocha.HeadBg" Color="{StaticResource Mocha.HeadBg.Color}"/>
+    <SolidColorBrush x:Key="Mocha.InfoBody" Color="{StaticResource Mocha.InfoBody.Color}"/>
+    <SolidColorBrush x:Key="Mocha.InfoDim" Color="{StaticResource Mocha.InfoDim.Color}"/>
+    <SolidColorBrush x:Key="Mocha.BadgeBg" Color="{StaticResource Mocha.BadgeBg.Color}"/>
+    <SolidColorBrush x:Key="Mocha.BadgeBorder" Color="{StaticResource Mocha.BadgeBorder.Color}"/>
+    <SolidColorBrush x:Key="Mocha.BadgeText" Color="{StaticResource Mocha.BadgeText.Color}"/>
+
+    <!--
+      窗体：底色 Base、正文 Text。基础字号 14 —— A 稿区间 12.5~14.5 的中值，
+      各处再按 A 稿细调（标签 13.5、表格 13、状态条 12.5）。
+    -->
+    <Style TargetType="{x:Type Window}">
+        <Setter Property="Background" Value="{StaticResource Mocha.Base}"/>
+        <Setter Property="Foreground" Value="{StaticResource Mocha.Text}"/>
+        <Setter Property="FontFamily" Value="Microsoft YaHei UI, Microsoft YaHei, Segoe UI"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
+    </Style>
+
+    <!--
+      **这里绝对不能再设 Foreground。** 0.7.30 及以前它有 `Foreground=Mocha.Text` 这一行，
+      于是按钮/标签里"由 ContentPresenter 为字符串自动生成的那个 TextBlock"全部命中这条隐式样式 ——
+      样式 setter 的优先级**高于**继承，按钮自己算出来的墨色根本传不进去，画出来永远是浅字压蓝底（用户截图实测约 1.6:1）。
+      去掉之后字色走继承：窗体给 Text，按钮给各自的墨色，两边都对。
+      （ToastProbe 情形 P 就是打这条链的，N1 再从像素上量一遍。）
+    -->
+    <Style TargetType="{x:Type TextBlock}">
+        <Setter Property="FontFamily" Value="Microsoft YaHei UI, Microsoft YaHei, Segoe UI"/>
+        <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
+    </Style>
+
+    <!-- Label 同理：它内部也是 ContentPresenter 生成 TextBlock，设了 Foreground 就会顶掉按钮/容器自己的墨色 -->
+    <Style TargetType="{x:Type Label}">
+        <Setter Property="FontFamily" Value="Microsoft YaHei UI, Microsoft YaHei, Segoe UI"/>
+    </Style>
+
+    <!--
+      次级按钮（A 稿）：Panel #2C3145 底 + #C7CDDF 字 + 9 圆角，四态都写死，不给系统模板留机会。
+      字号 14 是 ToastProbe N2 的硬下限（A 稿原文 13.5，见文件头第 4 条）。
+    -->
+    <Style TargetType="{x:Type Button}">
+        <Setter Property="Foreground" Value="{StaticResource Mocha.PanelText}"/>
+        <Setter Property="Background" Value="{StaticResource Mocha.Panel}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Mocha.Surface1}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Padding" Value="16,9,16,9"/>
+        <Setter Property="FontFamily" Value="Microsoft YaHei UI, Microsoft YaHei, Segoe UI"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border x:Name="bd" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="9" Padding="{TemplateBinding Padding}">
+                        <!-- 必须显式把按钮的 Foreground 递进内容里：隐式 TextBlock 样式已经不再设字色，
+                             这条绑定就是"按钮说什么色就什么色"的唯一保证 -->
+                        <ContentPresenter x:Name="cp" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Mocha.PanelHover}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Mocha.Blue}"/>
+                            <Setter Property="Foreground" Value="{StaticResource Mocha.Ink}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Mocha.Mantle}"/>
+                            <Setter Property="Foreground" Value="{StaticResource Mocha.Subtext0}"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Mocha.Surface0}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--
+      幽灵按钮（A 稿「关闭」）：透明底 + 灰字， hover 时浮出卡片底。靠右站的那颗，
+      视觉上不能和左边一排实心按钮抢。
+    -->
+    <Style x:Key="Btn.Ghost" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Foreground" Value="{StaticResource Mocha.GhostText}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Mocha.Surface1}"/>
+        <Setter Property="Padding" Value="18,9,18,9"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border x:Name="bd" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="9" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter x:Name="cp" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Mocha.Card}"/>
+                            <Setter Property="Foreground" Value="{StaticResource Mocha.PanelText}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Mocha.Mantle}"/>
+                            <Setter Property="Foreground" Value="{StaticResource Mocha.Text}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="bd" Property="Background" Value="Transparent"/>
+                            <Setter Property="Foreground" Value="{StaticResource Mocha.Subtext0}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 主按钮：亮蓝底 + 白字 + 蓝色光晕（A 稿）。14px 半粗，白字压 #5b8def 约 3.4:1（大字号判读达标）。 -->
+    <Style x:Key="Btn.Primary" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+        <Setter Property="Background" Value="{StaticResource Mocha.Blue}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Mocha.Blue}"/>
+        <Setter Property="Padding" Value="22,9,22,9"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border x:Name="bd" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="9" Padding="{TemplateBinding Padding}">
+                        <Border.Effect>
+                            <DropShadowEffect Color="#5B8DEF" BlurRadius="16" ShadowDepth="0" Opacity="0.35"/>
+                        </Border.Effect>
+                        <ContentPresenter x:Name="cp" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="#6F9BEF"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="#6F9BEF"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="#4A80E6"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Mocha.Surface0}"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Mocha.Surface1}"/>
+                            <Setter Property="Effect" Value="{x:Null}"/>
+                            <Setter Property="Foreground" Value="{StaticResource Mocha.Subtext0}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 危险/黑名单按钮：红底 + 深墨字（#F07A7A 压 #10131C 约 7:1）。和主钮蓝、幽灵灰拉开语义：加黑名单是"拦东西"，不能跟「关闭」一个脸色。 -->
+    <Style x:Key="Btn.Danger" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Foreground" Value="{StaticResource Mocha.Ink}"/>
+        <Setter Property="Background" Value="{StaticResource Mocha.Red}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Mocha.Red}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border x:Name="bd" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="9" Padding="{TemplateBinding Padding}">
+                        <Border.Effect>
+                            <DropShadowEffect Color="#F07A7A" BlurRadius="16" ShadowDepth="0" Opacity="0.30"/>
+                        </Border.Effect>
+                        <ContentPresenter x:Name="cp" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="#F59494"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="#F59494"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="#E06666"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="#E06666"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Mocha.Surface0}"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Mocha.Surface1}"/>
+                            <Setter Property="Effect" Value="{x:Null}"/>
+                            <Setter Property="Foreground" Value="{StaticResource Mocha.Subtext0}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 选中态按钮（"是主角"这类模式切换）：淡蓝底 + 深墨字 -->
+    <Style x:Key="Btn.Active" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Foreground" Value="{StaticResource Mocha.Ink}"/>
+        <Setter Property="Background" Value="{StaticResource Mocha.Lavender}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Mocha.Lavender}"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
+
+    <!-- 攻略按钮：Catppuccin Mauve 底 + 深墨字，和蓝色主钮、灰色次级拉开层次 -->
+    <Style x:Key="Btn.Strategy" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Foreground" Value="{StaticResource Mocha.Ink}"/>
+        <Setter Property="Background" Value="{StaticResource Mocha.Mauve}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Mocha.Mauve}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border x:Name="bd" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="9" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter x:Name="cp" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="#D4BCF7"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="#D4BCF7"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="#B18DE0"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Mocha.Surface0}"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Mocha.Surface1}"/>
+                            <Setter Property="Foreground" Value="{StaticResource Mocha.Subtext0}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--
+      彩色描边次级钮（一排工具钮统一走这套）：底色/灰阶和默认次级钮完全一致（Panel 深底），
+      只把字色和描边换成语义色 —— 整排按钮亮度、灰度齐平，色相各分，不再深灰/透明/实心混用。
+      TintBase 只定模板与中性悬停/按下/禁用态，色相由下面各 Tint* 子样式覆盖字色与描边。
+    -->
+    <Style x:Key="Btn.TintBase" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border x:Name="bd" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="9" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter x:Name="cp" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Mocha.PanelHover}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Mocha.Surface0}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Mocha.Mantle}"/>
+                            <Setter Property="Foreground" Value="{StaticResource Mocha.Subtext0}"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Mocha.Surface0}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="Btn.TintMauve" TargetType="{x:Type Button}" BasedOn="{StaticResource Btn.TintBase}">
+        <Setter Property="Foreground" Value="{StaticResource Mocha.Mauve}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Mocha.Mauve}"/>
+    </Style>
+
+    <Style x:Key="Btn.TintGreen" TargetType="{x:Type Button}" BasedOn="{StaticResource Btn.TintBase}">
+        <Setter Property="Foreground" Value="{StaticResource Mocha.Green}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Mocha.Green}"/>
+    </Style>
+
+    <Style x:Key="Btn.TintPeach" TargetType="{x:Type Button}" BasedOn="{StaticResource Btn.TintBase}">
+        <Setter Property="Foreground" Value="{StaticResource Mocha.Peach}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Mocha.Peach}"/>
+    </Style>
+
+    <Style x:Key="Btn.TintLavender" TargetType="{x:Type Button}" BasedOn="{StaticResource Btn.TintBase}">
+        <Setter Property="Foreground" Value="{StaticResource Mocha.Lavender}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Mocha.Lavender}"/>
+    </Style>
+
+    <Style x:Key="Btn.TintYellow" TargetType="{x:Type Button}" BasedOn="{StaticResource Btn.TintBase}">
+        <Setter Property="Foreground" Value="{StaticResource Mocha.Yellow}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Mocha.Yellow}"/>
+    </Style>
+
+    <Style x:Key="Btn.TintSoft" TargetType="{x:Type Button}" BasedOn="{StaticResource Btn.TintBase}">
+        <Setter Property="Foreground" Value="{StaticResource Mocha.Soft}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Mocha.Soft}"/>
+    </Style>
+
+    <!-- 输入框：mantle 底（比窗更暗一层），14px，光标跟着字色走，聚焦描边转蓝 -->
+    <Style TargetType="{x:Type TextBox}">
+        <Setter Property="Foreground" Value="{StaticResource Mocha.Text}"/>
+        <Setter Property="CaretBrush" Value="{StaticResource Mocha.Text}"/>
+        <Setter Property="Background" Value="{StaticResource Mocha.Mantle}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Mocha.Surface1}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="9,6,9,6"/>
+        <Setter Property="FontFamily" Value="Microsoft YaHei UI, Microsoft YaHei, Segoe UI"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type TextBox}">
+                    <Border x:Name="bd" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="8">
+                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Mocha.Blue}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Mocha.Base}"/>
+                            <Setter Property="Foreground" Value="{StaticResource Mocha.Subtext0}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--
+      数字框（CD/DUR 那两颗）：A 稿是 62x34 的深色小盒 + Consolas 14 居中。
+      等宽字体是必须的 —— "12"和"12.0"在比例字体下宽度会跳，两行的右边界就对不齐。
+    -->
+    <Style x:Key="Box.Number" TargetType="{x:Type TextBox}" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="FontFamily" Value="Consolas, Courier New"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Width" Value="62"/>
+        <Setter Property="MinHeight" Value="34"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="TextAlignment" Value="Center"/>
+    </Style>
+
+    <Style TargetType="{x:Type CheckBox}">
+        <Setter Property="Foreground" Value="{StaticResource Mocha.Text}"/>
+        <!-- 模板不画 Background，就把它显式设成 Transparent：
+             留着系统默认值（白）会让"属性上的底色"和"画面上实际的底色"不一致，离线审计据此误报过一次 -->
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FontFamily" Value="Microsoft YaHei UI, Microsoft YaHei, Segoe UI"/>
+        <Setter Property="FontSize" Value="13.5"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type CheckBox}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="box" Width="18" Height="18" CornerRadius="5" VerticalAlignment="Center"
+                                Background="{StaticResource Mocha.Mantle}" BorderBrush="{StaticResource Mocha.Surface1}" BorderThickness="1">
+                            <Path x:Name="tick" Data="M 2,6 L 6,10 L 13,2" Stroke="{StaticResource Mocha.Ink}"
+                                  StrokeThickness="2" Visibility="Collapsed" SnapsToDevicePixels="True"/>
+                        </Border>
+                        <ContentPresenter Grid.Column="1" Margin="7,0,0,0" VerticalAlignment="Center"
+                                          HorizontalAlignment="Stretch"
+                                          TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="box" Property="Background" Value="{StaticResource Mocha.Blue}"/>
+                            <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource Mocha.Blue}"/>
+                            <Setter TargetName="tick" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Foreground" Value="{StaticResource Mocha.Subtext0}"/>
+                            <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource Mocha.Surface0}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 滑块：一条细轨 + 圆钮，轨道左边一段用蓝色表示"当前值" -->
+    <Style TargetType="{x:Type Slider}">
+        <Setter Property="Foreground" Value="{StaticResource Mocha.Text}"/>
+        <Setter Property="IsMoveToPointEnabled" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Slider}">
+                    <Grid Height="20" VerticalAlignment="Center">
+                        <Border Height="5" CornerRadius="3" VerticalAlignment="Center" Background="{StaticResource Mocha.Surface0}"/>
+                        <Border x:Name="fill" Height="5" CornerRadius="3" VerticalAlignment="Center"
+                                HorizontalAlignment="Left" Background="{StaticResource Mocha.Blue}"/>
+                        <Track x:Name="PART_Track">
+                            <Track.Thumb>
+                                <Thumb>
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="{x:Type Thumb}">
+                                            <Ellipse Width="14" Height="14" Fill="{StaticResource Mocha.Text}"
+                                                     Stroke="{StaticResource Mocha.Mantle}" StrokeThickness="2"/>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="Slider.IncreaseLarge" Opacity="0" Focusable="False" IsTabStop="False"/>
+                            </Track.IncreaseRepeatButton>
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="Slider.DecreaseLarge" Opacity="0" Focusable="False" IsTabStop="False"/>
+                            </Track.DecreaseRepeatButton>
+                        </Track>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="fill" Property="Background" Value="{StaticResource Mocha.Surface1}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="{x:Type ComboBoxItem}">
+        <Setter Property="Foreground" Value="{StaticResource Mocha.Text}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Padding" Value="9,6,9,6"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ComboBoxItem}">
+                    <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Mocha.Surface0}"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Mocha.Blue}"/>
+                            <Setter Property="Foreground" Value="{StaticResource Mocha.Ink}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 下拉：可编辑模式必须有 PART_EditableTextBox，NameCombo 就靠它 -->
+    <Style TargetType="{x:Type ComboBox}">
+        <Setter Property="Foreground" Value="{StaticResource Mocha.Text}"/>
+        <Setter Property="Background" Value="{StaticResource Mocha.Mantle}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Mocha.Surface1}"/>
+        <Setter Property="FontFamily" Value="Microsoft YaHei UI, Microsoft YaHei, Segoe UI"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Height" Value="38"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ComboBox}">
+                    <Grid>
+                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="9"/>
+                        <ContentPresenter x:Name="box" Content="{TemplateBinding SelectionBoxItem}"
+                                          ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                          Margin="9,0,42,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                        <TextBox x:Name="PART_EditableTextBox" Margin="6,0,42,0" Padding="2,0,2,0" VerticalAlignment="Center"
+                                 Background="Transparent" BorderThickness="0" IsReadOnly="{TemplateBinding IsReadOnly}"
+                                 Foreground="{StaticResource Mocha.Text}" CaretBrush="{StaticResource Mocha.Text}"
+                                 Visibility="Hidden" Focusable="True"/>
+                        <!--
+                          下拉箭头独立画，不放在 ToggleButton 的模板里：
+                          WPF 可编辑下拉（NameCombo 那种）会把 PART_EditableTextBox 顶到最上层，
+                          藏在 ToggleButton 模板里的箭头会被一起吃下不渲染（0.7.43 用户截图实锤：
+                          「角色框右侧看不到了」—— 技能框（非编辑）正常、角色框（可编辑）右侧全空）。
+                          箭头放在 TextBox 之后声明 = 永远压在它上面；ToggleButton 退居成透明点击区，
+                          放在最后（最顶层）专收点击，不再兼任"画箭头"。
+                        -->
+                        <Path Data="M 0,0 L 4,5 L 8,0" Stroke="{StaticResource Mocha.Hint}" StrokeThickness="1.6"
+                              HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0"
+                              IsHitTestVisible="False" SnapsToDevicePixels="True"/>
+                        <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False"
+                               IsOpen="{TemplateBinding IsDropDownOpen}" PopupAnimation="None">
+                            <Border Background="{StaticResource Mocha.Mantle}" BorderBrush="{StaticResource Mocha.Surface1}"
+                                    BorderThickness="1" CornerRadius="9" MinWidth="{TemplateBinding ActualWidth}" MaxHeight="280">
+                                <ScrollViewer Margin="4">
+                                    <ItemsPresenter/>
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                        <!--
+                          点击区：默认铺满整颗下拉（不可编辑时"点哪儿都能打开"，和 0.7.42 手感一致）；
+                          可编辑时由下面的 IsEditable 触发器收成右侧 38 宽的一条，把左边让给 PART_EditableTextBox ——
+                          否则那一层透明点击区会把输入框整块吃掉，用户点不进去就只能干瞪眼。
+                        -->
+                        <ToggleButton x:Name="PART_DropDownToggle" Focusable="False" ClickMode="Press"
+                                      HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                      IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="{x:Type ToggleButton}">
+                                    <Border Background="Transparent"/>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEditable" Value="True">
+                            <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="box" Property="Visibility" Value="Hidden"/>
+                            <Setter TargetName="PART_DropDownToggle" Property="HorizontalAlignment" Value="Right"/>
+                            <Setter TargetName="PART_DropDownToggle" Property="Width" Value="38"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Mocha.Blue}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Foreground" Value="{StaticResource Mocha.Subtext0}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="{x:Type ToolTip}">
+        <Setter Property="Background" Value="{StaticResource Mocha.Crust}"/>
+        <Setter Property="Foreground" Value="{StaticResource Mocha.Text}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Mocha.Surface1}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="8,6,8,6"/>
+        <Setter Property="MaxWidth" Value="320"/>
+    </Style>
+
+</ResourceDictionary>

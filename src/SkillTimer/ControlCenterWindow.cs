@@ -40,6 +40,7 @@ internal sealed record ControlCenterSnapshot(
     bool ShowToast,
     bool AutoStartEnabled,
     string CaptureMode,
+    string UiTheme,
     bool HotkeysOnlyInGame,
     bool AppUpdateChecking,
     AppUpdateCheckResult? AppUpdateResult,
@@ -53,14 +54,14 @@ internal sealed record ControlCenterSnapshot(
 /// </summary>
 internal sealed partial class ControlCenterWindow : Window
 {
-    private static readonly Brush Text = Theme.Text ?? new SolidColorBrush(Color.FromRgb(0xE8, 0xEB, 0xF4));
-    private static readonly Brush Dim = Theme.Label ?? new SolidColorBrush(Color.FromRgb(0xAA, 0xB3, 0xC8));
-    private static readonly Brush Hint = Theme.Hint ?? new SolidColorBrush(Color.FromRgb(0x7D, 0x86, 0x9C));
-    private static readonly Brush Good = Theme.Yellow ?? new SolidColorBrush(Color.FromRgb(0xF0, 0xC8, 0x6A));
-    private static readonly Brush Bad = Theme.Red ?? new SolidColorBrush(Color.FromRgb(0xF0, 0x7A, 0x7A));
-    private static readonly Brush CardBg = Theme.Card ?? new SolidColorBrush(Color.FromRgb(0x23, 0x28, 0x38));
-    private static readonly Brush CardBorder = Theme.CardBorder ?? new SolidColorBrush(Color.FromRgb(0x33, 0x3C, 0x52));
-    private static readonly Brush SidebarBg = Theme.Mantle ?? new SolidColorBrush(Color.FromRgb(0x17, 0x1A, 0x26));
+    private static Brush Text => Theme.Text ?? new SolidColorBrush(Color.FromRgb(0xE8, 0xEB, 0xF4));
+    private static Brush Dim => Theme.Label ?? new SolidColorBrush(Color.FromRgb(0xAA, 0xB3, 0xC8));
+    private static Brush Hint => Theme.Hint ?? new SolidColorBrush(Color.FromRgb(0x7D, 0x86, 0x9C));
+    private static Brush Good => Theme.Yellow ?? new SolidColorBrush(Color.FromRgb(0xF0, 0xC8, 0x6A));
+    private static Brush Bad => Theme.Red ?? new SolidColorBrush(Color.FromRgb(0xF0, 0x7A, 0x7A));
+    private static Brush CardBg => Theme.Card ?? new SolidColorBrush(Color.FromRgb(0x23, 0x28, 0x38));
+    private static Brush CardBorder => Theme.CardBorder ?? new SolidColorBrush(Color.FromRgb(0x33, 0x3C, 0x52));
+    private static Brush SidebarBg => Theme.Mantle ?? new SolidColorBrush(Color.FromRgb(0x17, 0x1A, 0x26));
     private static readonly Brush KeycapBg = new SolidColorBrush(Color.FromRgb(0x2B, 0x32, 0x48));
 
     private readonly string _configPath;
@@ -122,6 +123,8 @@ internal sealed partial class ControlCenterWindow : Window
     private readonly Button _showToastBtn;
     private readonly Button _autoStartBtn;
     private readonly Button _captureModeBtn;
+    private readonly Button _uiThemeBtn;
+    private string _currentPageKey = "skill";
     private readonly TextBlock _appUpdateDesc = new();
     private readonly Button _appUpdateBtn;
     private readonly Button _appUpdateRecheckBtn;
@@ -162,7 +165,10 @@ internal sealed partial class ControlCenterWindow : Window
     public event Action? ShowToastToggled;
     public event Action? AutoStartToggled;
     public event Action? CaptureModeToggled;
+    public event Action? UiThemeToggled;
     public event Action? HotkeysOnlyInGameToggled;
+
+    public string CurrentPageKey => _currentPageKey;
     public event Action? CheckAppUpdateRequested;
     public event Action? OpenAppUpdateRequested;
     public event Action? ExitRequested;
@@ -206,6 +212,18 @@ internal sealed partial class ControlCenterWindow : Window
         _autoStartBtn = ToggleBtn(() => AutoStartToggled?.Invoke());
         _captureModeBtn = ToggleBtn(() => CaptureModeToggled?.Invoke());
         _captureModeBtn.ToolTip = "开启后使用 Windows.Graphics.Capture（WGC）GPU 硬件抓帧，适合 Win11 高刷 / HDR / 窗口化游戏优化；异常自动回退 BitBlt";
+        _uiThemeBtn = new Button
+        {
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Left,
+            Height = 34,
+            FontSize = 12.5,
+            Padding = new Thickness(12, 0, 12, 0),
+            Margin = new Thickness(0, 0, 0, 8),
+            ToolTip = "切换设置界面白色（浅色）/ 深色模式（游戏内 CD 浮窗不受影响）",
+        };
+        if (Theme.Ghost is { } tg) _uiThemeBtn.Style = tg;
+        _uiThemeBtn.Click += (_, _) => UiThemeToggled?.Invoke();
         _hotkeysOnlyInGameBtn = MiniBtn("仅游戏前台：已开", () => HotkeysOnlyInGameToggled?.Invoke());
         _hotkeysOnlyInGameBtn.ToolTip = "开启后除「打开时序原神助手」外，其余快捷键仅在原神处于前台时触发，避免聊天或办公误触";
         _appUpdateBtn = CompactBtn("检查新版", OnAppUpdateClicked, ghost: true);
@@ -328,15 +346,17 @@ internal sealed partial class ControlCenterWindow : Window
         Grid.SetRow(navPanel, 1);
         sideGrid.Children.Add(navPanel);
 
-        var foot = new TextBlock
+        var footStack = new StackPanel();
+        footStack.Children.Add(_uiThemeBtn);
+        footStack.Children.Add(new TextBlock
         {
             Text = $"v{initial.Version}  ·  by：失序",
             Foreground = Hint,
             FontSize = 11.5,
-            Margin = new Thickness(6, 8, 6, 0),
-        };
-        Grid.SetRow(foot, 2);
-        sideGrid.Children.Add(foot);
+            Margin = new Thickness(6, 2, 6, 0),
+        });
+        Grid.SetRow(footStack, 2);
+        sideGrid.Children.Add(footStack);
 
         sideBorder.Child = sideGrid;
         Grid.SetColumn(sideBorder, 0);
@@ -373,6 +393,7 @@ internal sealed partial class ControlCenterWindow : Window
 
     public void SelectPage(string key)
     {
+        _currentPageKey = key;
         CancelCapture();
 
         if (key != "fclick")
@@ -586,6 +607,8 @@ internal sealed partial class ControlCenterWindow : Window
         SetToggleVisual(_showToastBtn, s.ShowToast);
         SetToggleVisual(_autoStartBtn, s.AutoStartEnabled);
         SetToggleVisual(_captureModeBtn, string.Equals(s.CaptureMode, "wgc", StringComparison.OrdinalIgnoreCase));
+        var isLight = string.Equals(s.UiTheme, "light", StringComparison.OrdinalIgnoreCase);
+        _uiThemeBtn.Content = isLight ? "🌙 切换深色模式" : "☀ 切换白色模式";
 
         RefreshAppUpdateUi(s);
     }

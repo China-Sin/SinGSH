@@ -368,6 +368,12 @@ public sealed class Settings
     public static string NormalizeCaptureMode(string? raw)
         => string.Equals(raw?.Trim(), "wgc", StringComparison.OrdinalIgnoreCase) ? "wgc" : "bitblt";
 
+    /// <summary>设置界面主题模式：dark（默认深色）或 light（白色/浅色模式）；游戏内 CD 浮窗不受影响。</summary>
+    public string UiTheme { get; set; } = "dark";
+
+    public static string NormalizeUiTheme(string? raw)
+        => string.Equals(raw?.Trim(), "light", StringComparison.OrdinalIgnoreCase) ? "light" : "dark";
+
     /// <summary>长按是否在松手瞬间算施放（原神长按多为松手施放，需真机校准）。</summary>
     public bool HoldStartsOnRelease { get; set; } = true;
 

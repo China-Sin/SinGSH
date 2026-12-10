@@ -28,12 +28,12 @@ internal sealed class RowOwnerDialog : Window
     }
 
     // 颜色来自 Theme（A 专业深色）；主题没装上时退回 A 稿手调值
-    private static readonly Brush Text = Theme.Text ?? new SolidColorBrush(Color.FromRgb(0xE8, 0xEB, 0xF4));
-    private static readonly Brush Dim = Theme.Label ?? new SolidColorBrush(Color.FromRgb(0xAA, 0xB3, 0xC8));
-    private static readonly Brush Warn = Theme.Yellow ?? new SolidColorBrush(Color.FromRgb(0xF0, 0xC8, 0x6A));
+    private static Brush Text => Theme.Text ?? new SolidColorBrush(Color.FromRgb(0xE8, 0xEB, 0xF4));
+    private static Brush Dim => Theme.Label ?? new SolidColorBrush(Color.FromRgb(0xAA, 0xB3, 0xC8));
+    private static Brush Warn => Theme.Yellow ?? new SolidColorBrush(Color.FromRgb(0xF0, 0xC8, 0x6A));
 
     /// <summary>选中态底色。字色一律用 <see cref="Theme.TextOn"/> 由它算出来，不再手填。</summary>
-    private static readonly Brush Active = Theme.Lavender ?? new SolidColorBrush(Color.FromRgb(0xCF, 0xEF, 0xF3));
+    private static Brush Active => Theme.Lavender ?? new SolidColorBrush(Color.FromRgb(0xCF, 0xEF, 0xF3));
 
     private readonly TextBox _name = new();
     private readonly ComboBox _character = new();

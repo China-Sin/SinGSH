@@ -21,90 +21,124 @@ namespace SkillTimer;
 /// </summary>
 internal static class Theme
 {
-    private const string PackUri = "pack://application:,,,/SinGSH;component/Theme.xaml";
+    private const string DarkPackUri = "pack://application:,,,/SinGSH;component/Theme.xaml";
+    private const string LightPackUri = "pack://application:,,,/SinGSH;component/ThemeLight.xaml";
 
-    private static ResourceDictionary? _dict;
+    private static ResourceDictionary? _darkDict;
+    private static ResourceDictionary? _lightDict;
+    private static ResourceDictionary? _activeDict;
+    private static string _mode = "dark";
     private static string? _error;
     private static readonly Dictionary<string, Brush> _inkCache = new();
 
     /// <summary>主题到底有没有装上（没装上时窗体照常用系统样式，只是不好看）。</summary>
-    public static bool Loaded => _dict is not null;
+    public static bool Loaded => Dict is not null;
+
+    public static string CurrentMode => _mode;
+
+    public static bool IsLight => string.Equals(_mode, "light", StringComparison.OrdinalIgnoreCase);
 
     public static string? Error => _error;
 
     /// <summary>并进 Application 资源。Main 与离线探针都调它。</summary>
-    public static void Apply(Application app)
+    public static void Apply(Application app, string? mode = null)
     {
-        if (Dict is not { } dict)
+        if (mode is not null)
+        {
+            _mode = Settings.NormalizeUiTheme(mode);
+        }
+
+        var next = LoadForMode(_mode);
+        if (next is null)
         {
             return;
         }
 
-        if (!app.Resources.MergedDictionaries.Contains(dict))
+        if (_activeDict is not null && !ReferenceEquals(_activeDict, next))
         {
-            app.Resources.MergedDictionaries.Add(dict);
+            app.Resources.MergedDictionaries.Remove(_activeDict);
         }
+
+        if (!app.Resources.MergedDictionaries.Contains(next))
+        {
+            app.Resources.MergedDictionaries.Add(next);
+        }
+
+        _activeDict = next;
     }
 
-    private static ResourceDictionary? Dict
+    /// <summary>运行中动态切换深色/浅色主题。</summary>
+    public static void SetMode(Application app, string? mode)
     {
-        get
+        var normalized = Settings.NormalizeUiTheme(mode);
+        if (_mode == normalized && _activeDict is not null)
         {
-            if (_dict is not null)
-            {
-                return _dict;
-            }
+            return;
+        }
+
+        _mode = normalized;
+        _inkCache.Clear();
+        Apply(app, normalized);
+    }
+
+    private static ResourceDictionary? Dict => _activeDict ?? LoadForMode(_mode);
+
+    private static ResourceDictionary? LoadForMode(string mode)
+    {
+        var isLight = string.Equals(mode, "light", StringComparison.OrdinalIgnoreCase);
+        var cached = isLight ? _lightDict : _darkDict;
+        if (cached is not null)
+        {
+            return cached;
+        }
+
+        var packUri = isLight ? LightPackUri : DarkPackUri;
+        var relUri = isLight ? "/ThemeLight.xaml" : "/Theme.xaml";
+
+        try
+        {
+            ResourceDictionary? loaded = null;
 
             try
             {
-                // 先按标准写法走 ResourceDictionary.Source（pack 绝对 URI 是它的主场）；
-                // Application.LoadComponent 反而**不接受绝对 URI**（第一版就是这么写的，日志打出"无法使用绝对 URI"，
-                // 主题整个没装上）—— 两条路都试一遍，最后才认输退回系统样式。
-                ResourceDictionary? loaded = null;
+                loaded = new ResourceDictionary { Source = new Uri(packUri, UriKind.Absolute) };
+            }
+            catch (Exception first)
+            {
+                _error = first.Message;
 
                 try
                 {
-                    loaded = new ResourceDictionary { Source = new Uri(PackUri, UriKind.Absolute) };
+                    loaded = Application.LoadComponent(new Uri(relUri, UriKind.Relative)) as ResourceDictionary;
                 }
-                catch (Exception first)
+                catch (Exception second)
                 {
-                    _error = first.Message;
-
-                    try
-                    {
-                        loaded = Application.LoadComponent(new Uri("/Theme.xaml", UriKind.Relative)) as ResourceDictionary;
-                    }
-                    catch (Exception second)
-                    {
-                        _error = first.Message + " / " + second.Message;
-                    }
+                    _error = first.Message + " / " + second.Message;
                 }
-
-                if (loaded is null)
-                {
-                    _dict = null;
-                    return null;
-                }
-
-                // 冻结一遍：这些刷子全程只读，冻了既省内存也避免"某处顺手改了污染所有窗"
-                foreach (var key in loaded.Keys)
-                {
-                    if (key is string && loaded[key] is SolidColorBrush brush && !brush.IsFrozen)
-                    {
-                        brush.Freeze();
-                    }
-                }
-
-                _error = null;
-                _dict = loaded;
             }
-            catch (Exception e)
+
+            if (loaded is null)
             {
-                _error = e.Message;
-                _dict = null;
+                return null;
             }
 
-            return _dict;
+            foreach (var key in loaded.Keys)
+            {
+                if (key is string && loaded[key] is SolidColorBrush brush && !brush.IsFrozen)
+                {
+                    brush.Freeze();
+                }
+            }
+
+            _error = null;
+            if (isLight) _lightDict = loaded;
+            else _darkDict = loaded;
+            return loaded;
+        }
+        catch (Exception e)
+        {
+            _error = e.Message;
+            return null;
         }
     }
 
@@ -269,6 +303,14 @@ internal static class Theme
         Grid.SetColumn(title, 1);
         barGrid.Children.Add(title);
 
+        var closeText = new TextBlock
+        {
+            Text = "✕",
+            Foreground = Hint,
+            FontSize = 13,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
         var close = new Border
         {
             Width = 38,
@@ -276,20 +318,13 @@ internal static class Theme
             CornerRadius = new CornerRadius(8),
             Background = Brushes.Transparent,
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock
-            {
-                Text = "✕",
-                Foreground = Hint,
-                FontSize = 13,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            },
+            Child = closeText,
         };
         var closeHover = new SolidColorBrush(Color.FromRgb(0xE0, 0x55, 0x55));
         // 按下先拦截冒泡：否则事件会传到标题条的 DragMove()，进入拖动循环把这次关闭点击吞掉，表现为点 ✕ 关不掉
         close.PreviewMouseLeftButtonDown += (_, e) => e.Handled = true;
-        close.MouseEnter += (_, _) => close.Background = closeHover;
-        close.MouseLeave += (_, _) => close.Background = Brushes.Transparent;
+        close.MouseEnter += (_, _) => { close.Background = closeHover; closeText.Foreground = Brushes.White; };
+        close.MouseLeave += (_, _) => { close.Background = Brushes.Transparent; closeText.Foreground = Hint; };
         close.MouseLeftButtonUp += (_, _) => w.Close();
         Grid.SetColumn(close, 3);
         barGrid.Children.Add(close);
@@ -427,5 +462,7 @@ internal static class Theme
     }
 
     /// <summary>启动日志用的一行：装上没装上、没装上为什么。</summary>
-    public static string Describe() => Loaded ? "主题 Pro Dark（A 稿）已装载（只作用于设置窗，遮罩不变）" : "主题没装上，设置窗退回系统样式：" + _error;
+    public static string Describe() => Loaded
+        ? $"主题 {(IsLight ? "Pro Light（浅色）" : "Pro Dark（深色）")} 已装载（只作用于设置窗，遮罩不变）"
+        : "主题没装上，设置窗退回系统样式：" + _error;
 }

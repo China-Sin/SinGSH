@@ -14,19 +14,19 @@ namespace SkillTimer;
 /// </summary>
 internal sealed class AutoPickLists : Window
 {
-    private static readonly Brush Text = Theme.Text ?? new SolidColorBrush(Color.FromRgb(0xE8, 0xEB, 0xF4));
-    private static readonly Brush Dim = Theme.Label ?? new SolidColorBrush(Color.FromRgb(0xAA, 0xB3, 0xC8));
-    private static readonly Brush Hint = Theme.Hint ?? new SolidColorBrush(Color.FromRgb(0x7D, 0x86, 0x9C));
-    private static readonly Brush Bad = Theme.Red ?? new SolidColorBrush(Color.FromRgb(0xF0, 0x7A, 0x7A));
-    private static readonly Brush Good = Theme.Blue ?? new SolidColorBrush(Color.FromRgb(0x5B, 0x8D, 0xEF));
-    private static readonly Brush Line = Theme.Line ?? new SolidColorBrush(Color.FromRgb(0x36, 0x3D, 0x54));
-    private static readonly Brush Crust = Theme.Crust ?? new SolidColorBrush(Color.FromRgb(0x19, 0x1C, 0x27));
-    private static readonly Brush BarBottom = Theme.BarBottom ?? new SolidColorBrush(Color.FromRgb(0x30, 0x36, 0x49));
-    private static readonly Brush InfoDim = Theme.InfoDim ?? new SolidColorBrush(Color.FromRgb(0xB9, 0xC0, 0xD4));
-    private static readonly Brush Mantle = Theme.Mantle ?? new SolidColorBrush(Color.FromRgb(0x17, 0x1A, 0x26));
-    private static readonly Brush HeadBg = Theme.HeadBg ?? new SolidColorBrush(Color.FromRgb(0x2A, 0x2F, 0x44));
-    private static readonly Brush CardBorder = Theme.CardBorder ?? new SolidColorBrush(Color.FromRgb(0x33, 0x3C, 0x52));
-    private static readonly Brush SelectedBg = Theme.BadgeBg ?? new SolidColorBrush(Color.FromRgb(0x23, 0x30, 0x4A));
+    private static Brush Text => Theme.Text ?? new SolidColorBrush(Color.FromRgb(0xE8, 0xEB, 0xF4));
+    private static Brush Dim => Theme.Label ?? new SolidColorBrush(Color.FromRgb(0xAA, 0xB3, 0xC8));
+    private static Brush Hint => Theme.Hint ?? new SolidColorBrush(Color.FromRgb(0x7D, 0x86, 0x9C));
+    private static Brush Bad => Theme.Red ?? new SolidColorBrush(Color.FromRgb(0xF0, 0x7A, 0x7A));
+    private static Brush Good => Theme.Blue ?? new SolidColorBrush(Color.FromRgb(0x5B, 0x8D, 0xEF));
+    private static Brush Line => Theme.Line ?? new SolidColorBrush(Color.FromRgb(0x36, 0x3D, 0x54));
+    private static Brush Crust => Theme.Crust ?? new SolidColorBrush(Color.FromRgb(0x19, 0x1C, 0x27));
+    private static Brush BarBottom => Theme.BarBottom ?? new SolidColorBrush(Color.FromRgb(0x30, 0x36, 0x49));
+    private static Brush InfoDim => Theme.InfoDim ?? new SolidColorBrush(Color.FromRgb(0xB9, 0xC0, 0xD4));
+    private static Brush Mantle => Theme.Mantle ?? new SolidColorBrush(Color.FromRgb(0x17, 0x1A, 0x26));
+    private static Brush HeadBg => Theme.HeadBg ?? new SolidColorBrush(Color.FromRgb(0x2A, 0x2F, 0x44));
+    private static Brush CardBorder => Theme.CardBorder ?? new SolidColorBrush(Color.FromRgb(0x33, 0x3C, 0x52));
+    private static Brush SelectedBg => Theme.BadgeBg ?? new SolidColorBrush(Color.FromRgb(0x23, 0x30, 0x4A));
 
     private readonly string _configPath;
     private readonly Func<(bool Enabled, bool TestOnly, bool FastChain, int PressCooldownMs, int SameNameGuardMs)> _liveState;

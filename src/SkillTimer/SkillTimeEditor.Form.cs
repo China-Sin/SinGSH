@@ -269,14 +269,9 @@ internal sealed partial class SkillTimeEditor
         return hit;
     }
 
-    /// <summary>只有当前选中的是手动添加的角色时，才显示「删除当前新增角色」。</summary>
+    /// <summary>只有当前选中的是手动添加的角色时，才显示「删除当前自定义角色」。</summary>
     private void UpdateDeleteButton()
     {
-        if (_deleteCharacterButton is null)
-        {
-            return;
-        }
-
         var picked = _who.Selected;
         var key = picked is null ? "" : CharacterNames.Resolve(picked);
         var manual = key.Length > 0
@@ -284,7 +279,44 @@ internal sealed partial class SkillTimeEditor
                      && !key.StartsWith("旅行者/", StringComparison.Ordinal)
                      && !CharacterElements.Map.ContainsKey(key);
 
-        _deleteCharacterButton.Visibility = manual ? Visibility.Visible : Visibility.Collapsed;
+        if (_deleteMenuItem is not null)
+        {
+            _deleteMenuItem.Visibility = manual ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    private ContextMenu BuildManageMenu()
+    {
+        var menu = new ContextMenu
+        {
+            Background = CardBg,
+            Foreground = Text,
+            BorderBrush = CardBorder,
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(4),
+        };
+
+        MenuItem Item(string header, Action click, Brush? fg = null)
+        {
+            var mi = new MenuItem
+            {
+                Header = header,
+                Foreground = fg ?? Text,
+                FontSize = 13,
+                Padding = new Thickness(10, 6, 14, 6),
+            };
+            mi.Click += (_, _) => click();
+            return mi;
+        }
+
+        menu.Items.Add(Item("添加新角色…", AddNewCharacter));
+        _deleteMenuItem = Item("删除当前自定义角色", DeleteNewCharacter, Bad);
+        _deleteMenuItem.Visibility = Visibility.Collapsed;
+        menu.Items.Add(_deleteMenuItem);
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Item("导出角色数据…", ExportRoleData));
+        menu.Items.Add(Item("导入角色数据…", ImportRoleData));
+        return menu;
     }
 
     private void ClearForNoSelection(string why)
@@ -306,10 +338,6 @@ internal sealed partial class SkillTimeEditor
         SetHoldRow(false, false);
         _holdCaption.Text = "";
         _editing.Text = "";
-        if (_editingBadge is not null)
-        {
-            _editingBadge.Visibility = Visibility.Collapsed;
-        }
         _baseTap.Text = "";
         _baseSrc.Text = "";
         _baseOv.Text = "";
@@ -345,10 +373,6 @@ internal sealed partial class SkillTimeEditor
         var tracked = _table.SkillOf(key);
         _editing.Text = $"正在编辑：{name}　技能 {skill}"
                         + (tracked == skill ? $"（画面现在就记 {skill}）" : $"（现在画面记的是 {tracked}，点保存会改成只记 {skill}）");
-        if (_editingBadge is not null)
-        {
-            _editingBadge.Visibility = Visibility.Visible;
-        }
 
         var entry = skills.TryGetValue(skill, out var e) ? e : null;
         var tap = entry?.Tap;
@@ -482,7 +506,7 @@ internal sealed partial class SkillTimeEditor
     private int BurstCount() => _who.Names.Count(n => _table.SkillOf(n) == "Q");
 
     /// <summary>勾选框文案（人数不再挂在后面：用户 2026-10-19 指定固定说明）。</summary>
-    private void PaintScope() => _onlyBurst.Content = "仅展示当前监听 Q 技能的角色";
+    private void PaintScope() => _onlyBurst.Content = "仅看 Q";
 
     /// <summary>勾选框那一层范围筛：只留挑过「记 Q」的人。打字筛照旧叠在上面，两者是并且。</summary>
     private void OnScopeToggled()

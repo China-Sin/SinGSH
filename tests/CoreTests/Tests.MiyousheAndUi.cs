@@ -869,21 +869,27 @@ internal static partial class Program
         Equal(80 + 1440 * PartyScanRegion.DefaultFirstRowRatio - (1440 * PartyScanRegion.DefaultHeightRatio) / 2.0, p1610.Y,
             "16:10 队伍栏应按 RefH=1440 纵向居中");
 
-        // 抓屏模式归一化与配置写入
+        // 抓屏模式与界面主题归一化及配置写入
         Equal("bitblt", Settings.NormalizeCaptureMode(null), "默认抓屏模式应为 bitblt");
         Equal("wgc", Settings.NormalizeCaptureMode(" WGC "), "WGC 应忽略大小写与空白");
         Equal("bitblt", Settings.NormalizeCaptureMode("unknown"), "未知抓屏模式应回退 bitblt");
+        Equal("dark", Settings.NormalizeUiTheme(null), "默认界面主题应为 dark");
+        Equal("light", Settings.NormalizeUiTheme(" Light "), "Light 应忽略大小写与空白");
+        Equal("dark", Settings.NormalizeUiTheme("unknown"), "未知界面主题应回退 dark");
 
         var built = ConfigWriter.BuildCaptureModeJson(SampleJson, "wgc");
         True(built.Ok, "写入 captureMode 应成功：" + built.Error);
+        var builtTheme = ConfigWriter.BuildUiThemeJson(built.Json!, "light");
+        True(builtTheme.Ok, "写入 uiTheme 应成功：" + builtTheme.Error);
         var tmpDir = Path.Combine(Path.GetTempPath(), "singh-cap-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(tmpDir);
         try
         {
             var cfgPath = Path.Combine(tmpDir, "characters.json");
-            File.WriteAllText(cfgPath, built.Json!, new UTF8Encoding(false));
+            File.WriteAllText(cfgPath, builtTheme.Json!, new UTF8Encoding(false));
             var loaded = ConfigLoader.Load(cfgPath);
             Equal("wgc", loaded.Config.Settings.CaptureMode, "重载后 captureMode 应为 wgc");
+            Equal("light", loaded.Config.Settings.UiTheme, "重载后 uiTheme 应为 light");
         }
         finally
         {

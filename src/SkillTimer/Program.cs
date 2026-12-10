@@ -268,7 +268,7 @@ internal static class Program
         };
 
         // 主题只作用于设置窗；装不上就退回系统样式并打一条 warning，绝不因为"换皮失败"把程序弄崩
-        Theme.Apply(app);
+        Theme.Apply(app, loaded.Config.Settings.UiTheme);
         Log.Info(Theme.Describe());
         Log.Info(PpOcr.Describe());
         _ = Task.Run(PpOcr.WarmUp);
@@ -635,6 +635,7 @@ internal sealed partial class Host
 
         // 遮罩本身点击穿透且不进任务栏，托盘是唯一的可点击入口（尤其是退出）
         _tray = new TrayIcon();
+        _tray.SetLightTheme(Theme.IsLight);
         _tray.ControlCenterRequested += OpenControlCenter;
         RefreshAutoStart();
 

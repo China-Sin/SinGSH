@@ -39,10 +39,11 @@ internal sealed class TrayIcon : IDisposable
             Visible = true,
         };
 
-        // 专业深色菜单：背景 #1e2230、悬停 #2a2f44、浅字，对齐设置窗的 A 稿深色色板
+        // 专业深色/浅色自绘菜单
+        _renderer = new DeepMenuRenderer();
         var menu = new Forms.ContextMenuStrip
         {
-            Renderer = new DeepMenuRenderer(),
+            Renderer = _renderer,
             ShowImageMargin = false,
             ShowCheckMargin = false,
             BackColor = Drawing.Color.FromArgb(0x1E, 0x22, 0x30),
@@ -108,6 +109,19 @@ internal sealed class TrayIcon : IDisposable
     internal Forms.ContextMenuStrip? Menu => _menu;
 
     private Forms.ContextMenuStrip? _menu;
+    private readonly DeepMenuRenderer _renderer;
+
+    /// <summary>同步托盘右键菜单的深色/浅色主题。</summary>
+    public void SetLightTheme(bool isLight)
+    {
+        _renderer.SetLight(isLight);
+        if (_menu is not null)
+        {
+            _menu.BackColor = isLight ? Drawing.Color.FromArgb(0xFF, 0xFF, 0xFF) : Drawing.Color.FromArgb(0x1E, 0x22, 0x30);
+            _menu.ForeColor = isLight ? Drawing.Color.FromArgb(0x1E, 0x24, 0x33) : Drawing.Color.FromArgb(0xE8, 0xEA, 0xF2);
+            _menu.Invalidate();
+        }
+    }
 
     // 以下尺寸都是 **DIP**，布局时乘 DPI 缩放。原来直接写像素，150% 屏上左/右留白只剩 5px（用户截图）。
     private const float LeftPadDip = 15f;        // 文字（以及 ↘ 箭头）距行边的留白
@@ -353,19 +367,22 @@ internal sealed class TrayIcon : IDisposable
         }
     }
 
-    /// <summary>右键菜单的专业深色自绘：背景、悬停、文字、分隔线全部对齐设置窗的 A 稿深色色板。</summary>
+    /// <summary>右键菜单的专业深色/浅色自绘：背景、悬停、文字、分隔线全部对齐设置窗色板。</summary>
     private sealed class DeepMenuRenderer : Forms.ToolStripProfessionalRenderer
     {
-        private static readonly Drawing.Color Bg = Drawing.Color.FromArgb(0x1E, 0x22, 0x30);
-        private static readonly Drawing.Color Hover = Drawing.Color.FromArgb(0x2A, 0x2F, 0x44);
-        private static readonly Drawing.Color Text = Drawing.Color.FromArgb(0xE8, 0xEA, 0xF2);
-        private static readonly Drawing.Color TextBright = Drawing.Color.FromArgb(0xF2, 0xF4, 0xF9);
-        private static readonly Drawing.Color Hint = Drawing.Color.FromArgb(0x8B, 0x94, 0xAA);
-        private static readonly Drawing.Color HintBright = Drawing.Color.FromArgb(0xAA, 0xB3, 0xC8);
-        private static readonly Drawing.Color Sign = Drawing.Color.FromArgb(0x8B, 0x94, 0xAA);
-        private static readonly Drawing.Color Sep = Drawing.Color.FromArgb(0x30, 0x36, 0x49);
-        private static readonly Drawing.Color Border = Drawing.Color.FromArgb(0x36, 0x3D, 0x54);
-        private static readonly Drawing.Color Accent = Drawing.Color.FromArgb(0x5B, 0x8D, 0xEF);
+        private bool _light;
+        private Drawing.Color Bg => _light ? Drawing.Color.FromArgb(0xFF, 0xFF, 0xFF) : Drawing.Color.FromArgb(0x1E, 0x22, 0x30);
+        private Drawing.Color Hover => _light ? Drawing.Color.FromArgb(0xEE, 0xF3, 0xFA) : Drawing.Color.FromArgb(0x2A, 0x2F, 0x44);
+        private Drawing.Color Text => _light ? Drawing.Color.FromArgb(0x1E, 0x24, 0x33) : Drawing.Color.FromArgb(0xE8, 0xEA, 0xF2);
+        private Drawing.Color TextBright => _light ? Drawing.Color.FromArgb(0x10, 0x18, 0x28) : Drawing.Color.FromArgb(0xF2, 0xF4, 0xF9);
+        private Drawing.Color Hint => _light ? Drawing.Color.FromArgb(0x66, 0x72, 0x8C) : Drawing.Color.FromArgb(0x8B, 0x94, 0xAA);
+        private Drawing.Color HintBright => _light ? Drawing.Color.FromArgb(0x3B, 0x45, 0x5B) : Drawing.Color.FromArgb(0xAA, 0xB3, 0xC8);
+        private Drawing.Color Sign => _light ? Drawing.Color.FromArgb(0x66, 0x72, 0x8C) : Drawing.Color.FromArgb(0x8B, 0x94, 0xAA);
+        private Drawing.Color Sep => _light ? Drawing.Color.FromArgb(0xDC, 0xE3, 0xF0) : Drawing.Color.FromArgb(0x30, 0x36, 0x49);
+        private Drawing.Color Border => _light ? Drawing.Color.FromArgb(0xCB, 0xD4, 0xE4) : Drawing.Color.FromArgb(0x36, 0x3D, 0x54);
+        private Drawing.Color Accent => _light ? Drawing.Color.FromArgb(0x3B, 0x71, 0xE8) : Drawing.Color.FromArgb(0x5B, 0x8D, 0xEF);
+
+        public void SetLight(bool isLight) => _light = isLight;
 
         protected override void OnRenderToolStripBackground(Forms.ToolStripRenderEventArgs e)
         {

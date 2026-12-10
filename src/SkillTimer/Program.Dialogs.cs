@@ -53,6 +53,7 @@ internal sealed partial class Host
         win.ShowToastToggled += () => ApplyShowToast(!S.ShowToast);
         win.AutoStartToggled += () => ApplyAutoStart(!AutoStart.IsEnabled());
         win.CaptureModeToggled += () => ApplyCaptureMode(Settings.NormalizeCaptureMode(S.CaptureMode) == "wgc" ? "bitblt" : "wgc");
+        win.UiThemeToggled += () => ApplyUiTheme(Settings.NormalizeUiTheme(S.UiTheme) == "light" ? "dark" : "light");
         win.HotkeysOnlyInGameToggled += () => ApplyHotkeysOnlyInGame(!S.HotkeysOnlyInGame);
         win.CheckAppUpdateRequested += () => _ = CheckAppUpdateAsync(silent: false);
         win.OpenAppUpdateRequested += OpenAppUpdateDialog;
@@ -113,6 +114,40 @@ internal sealed partial class Host
         RefreshControlCenter();
         ShowToast(normalized == "wgc" ? "抓屏模式：WGC 硬件抓帧（异常自动回退）" : "抓屏模式：BitBlt 兼容模式");
         Log.Info($"抓屏模式已切换为：{normalized}");
+    }
+
+    private void ApplyUiTheme(string mode)
+    {
+        var normalized = Settings.NormalizeUiTheme(mode);
+        var r = ConfigWriter.WriteUiThemeFile(_configPath, normalized);
+        if (!r.Ok)
+        {
+            Log.Warn($"写「界面主题」失败：{r.Error}");
+            ShowToast("界面主题：保存失败");
+            return;
+        }
+
+        S.UiTheme = normalized;
+        Theme.SetMode(_app, normalized);
+        _tray?.SetLightTheme(Theme.IsLight);
+        Log.Info($"设置界面主题已切换为：{(Theme.IsLight ? "白色模式（Pro Light）" : "深色模式（Pro Dark）")}");
+
+        // 原地无缝重建控制中心并保留位置与当前页签，实现即时换肤
+        if (_controlCenter is { } oldWin)
+        {
+            var prevLeft = oldWin.Left;
+            var prevTop = oldWin.Top;
+            var prevPage = oldWin.CurrentPageKey;
+            oldWin.Close();
+            OpenControlCenter();
+            if (_controlCenter is { } newWin)
+            {
+                newWin.WindowStartupLocation = WindowStartupLocation.Manual;
+                newWin.Left = prevLeft;
+                newWin.Top = prevTop;
+                newWin.SelectPage(prevPage);
+            }
+        }
     }
 
     private void OpenAppUpdateDialog()
@@ -523,6 +558,7 @@ internal sealed partial class Host
             ShowToast: S.ShowToast,
             AutoStartEnabled: AutoStart.IsEnabled(),
             CaptureMode: Settings.NormalizeCaptureMode(S.CaptureMode),
+            UiTheme: Settings.NormalizeUiTheme(S.UiTheme),
             HotkeysOnlyInGame: S.HotkeysOnlyInGame,
             AppUpdateChecking: _appUpdateChecking,
             AppUpdateResult: _appUpdateResult,

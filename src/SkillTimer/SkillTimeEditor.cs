@@ -26,31 +26,31 @@ internal sealed partial class SkillTimeEditor : Window
     // 颜色全部来自 Theme（A 专业深色）。主题没装上时退回 A 稿手调值 —— 换皮失败不该让窗子不能用。
     // 原来这里的 FieldBack/FieldFore 是"深窗里塞一个浅输入框"，那是系统按钮模板把字色钉成黑色时逼出来的丑折中，
     // 现在按钮/输入框的模板由主题给，字色统一由底色算，不需要再折中。
-    private static readonly Brush Text = Theme.Text ?? new SolidColorBrush(Color.FromRgb(0xE8, 0xEB, 0xF4));
-    private static readonly Brush Dim = Theme.Label ?? new SolidColorBrush(Color.FromRgb(0xAA, 0xB3, 0xC8));
-    private static readonly Brush Bad = Theme.Red ?? new SolidColorBrush(Color.FromRgb(0xF0, 0x7A, 0x7A));
-    private static readonly Brush Good = Theme.Blue ?? new SolidColorBrush(Color.FromRgb(0x5B, 0x8D, 0xEF));
+    private static Brush Text => Theme.Text ?? new SolidColorBrush(Color.FromRgb(0xE8, 0xEB, 0xF4));
+    private static Brush Dim => Theme.Label ?? new SolidColorBrush(Color.FromRgb(0xAA, 0xB3, 0xC8));
+    private static Brush Bad => Theme.Red ?? new SolidColorBrush(Color.FromRgb(0xF0, 0x7A, 0x7A));
+    private static Brush Good => Theme.Blue ?? new SolidColorBrush(Color.FromRgb(0x5B, 0x8D, 0xEF));
 
     /// <summary>「这一条被你自己改过了」用的提醒色（黄），和"报错"的红、"正在编辑"的蓝分开。</summary>
-    private static readonly Brush Warn = Theme.Yellow ?? new SolidColorBrush(Color.FromRgb(0xF0, 0xC8, 0x6A));
-    private static readonly Brush Mantle = Theme.Mantle ?? new SolidColorBrush(Color.FromRgb(0x17, 0x1A, 0x26));
+    private static Brush Warn => Theme.Yellow ?? new SolidColorBrush(Color.FromRgb(0xF0, 0xC8, 0x6A));
+    private static Brush Mantle => Theme.Mantle ?? new SolidColorBrush(Color.FromRgb(0x17, 0x1A, 0x26));
 
     // ── A 稿控件级色（主题没装上时的回退值就是 A 稿原文，肉眼无差） ──
-    private static readonly Brush Hint = Theme.Hint ?? new SolidColorBrush(Color.FromRgb(0x7D, 0x86, 0x9C));
-    private static readonly Brush Soft = Theme.Soft ?? new SolidColorBrush(Color.FromRgb(0x8F, 0xB4, 0xFF));
-    private static readonly Brush CardBorder = Theme.CardBorder ?? new SolidColorBrush(Color.FromRgb(0x33, 0x3C, 0x52));
-    private static readonly Brush CardBg = Theme.Card ?? new SolidColorBrush(Color.FromRgb(0x23, 0x28, 0x38));
-    private static readonly Brush InfoBody = Theme.InfoBody ?? new SolidColorBrush(Color.FromRgb(0xCF, 0xD6, 0xE8));
-    private static readonly Brush InfoDim = Theme.InfoDim ?? new SolidColorBrush(Color.FromRgb(0xB9, 0xC0, 0xD4));
-    private static readonly Brush PanelText = Theme.PanelText ?? new SolidColorBrush(Color.FromRgb(0xC7, 0xCD, 0xDF));
-    private static readonly Brush BadgeBg = Theme.BadgeBg ?? new SolidColorBrush(Color.FromRgb(0x23, 0x30, 0x4A));
-    private static readonly Brush BadgeBorder = Theme.BadgeBorder ?? new SolidColorBrush(Color.FromRgb(0x33, 0x46, 0x6B));
-    private static readonly Brush BadgeText = Theme.BadgeText ?? new SolidColorBrush(Color.FromRgb(0xB9, 0xCD, 0xF0));
-    private static readonly Brush Dot = Theme.Lavender ?? new SolidColorBrush(Color.FromRgb(0x7A, 0xA7, 0xFF));
-    private static readonly Brush Line = Theme.Line ?? new SolidColorBrush(Color.FromRgb(0x36, 0x3D, 0x54));
-    private static readonly Brush HeadBg = Theme.HeadBg ?? new SolidColorBrush(Color.FromRgb(0x2A, 0x2F, 0x44));
-    private static readonly Brush Crust = Theme.Crust ?? new SolidColorBrush(Color.FromRgb(0x19, 0x1C, 0x27));
-    private static readonly Brush BarBottom = Theme.BarBottom ?? new SolidColorBrush(Color.FromRgb(0x30, 0x36, 0x49));
+    private static Brush Hint => Theme.Hint ?? new SolidColorBrush(Color.FromRgb(0x7D, 0x86, 0x9C));
+    private static Brush Soft => Theme.Soft ?? new SolidColorBrush(Color.FromRgb(0x8F, 0xB4, 0xFF));
+    private static Brush CardBorder => Theme.CardBorder ?? new SolidColorBrush(Color.FromRgb(0x33, 0x3C, 0x52));
+    private static Brush CardBg => Theme.Card ?? new SolidColorBrush(Color.FromRgb(0x23, 0x28, 0x38));
+    private static Brush InfoBody => Theme.InfoBody ?? new SolidColorBrush(Color.FromRgb(0xCF, 0xD6, 0xE8));
+    private static Brush InfoDim => Theme.InfoDim ?? new SolidColorBrush(Color.FromRgb(0xB9, 0xC0, 0xD4));
+    private static Brush PanelText => Theme.PanelText ?? new SolidColorBrush(Color.FromRgb(0xC7, 0xCD, 0xDF));
+    private static Brush BadgeBg => Theme.BadgeBg ?? new SolidColorBrush(Color.FromRgb(0x23, 0x30, 0x4A));
+    private static Brush BadgeBorder => Theme.BadgeBorder ?? new SolidColorBrush(Color.FromRgb(0x33, 0x46, 0x6B));
+    private static Brush BadgeText => Theme.BadgeText ?? new SolidColorBrush(Color.FromRgb(0xB9, 0xCD, 0xF0));
+    private static Brush Dot => Theme.Lavender ?? new SolidColorBrush(Color.FromRgb(0x7A, 0xA7, 0xFF));
+    private static Brush Line => Theme.Line ?? new SolidColorBrush(Color.FromRgb(0x36, 0x3D, 0x54));
+    private static Brush HeadBg => Theme.HeadBg ?? new SolidColorBrush(Color.FromRgb(0x2A, 0x2F, 0x44));
+    private static Brush Crust => Theme.Crust ?? new SolidColorBrush(Color.FromRgb(0x19, 0x1C, 0x27));
+    private static Brush BarBottom => Theme.BarBottom ?? new SolidColorBrush(Color.FromRgb(0x30, 0x36, 0x49));
 
     private readonly string _configPath;
     private RootConfig _table;
@@ -121,10 +121,6 @@ internal sealed partial class SkillTimeEditor : Window
     private Border[] _holdCells = [];
 
     private readonly TextBlock _editing = Note(Good);
-
-    /// <summary>「正在编辑」外面那层全圆蓝灰胶囊（A 稿），没选中角色时整个收起。</summary>
-    private Border? _editingBadge;
-
     private readonly TextBlock _baseTap = Note(Dim);
     private readonly TextBlock _baseSrc = Note(Dim);
     private readonly TextBlock _baseOv = Note(Dim);
@@ -132,11 +128,10 @@ internal sealed partial class SkillTimeEditor : Window
     private readonly TextBlock _status = Note(Text);
     private readonly TextBlock _error = Note(Bad);
 
-    /// <summary>「删除当前新增角色」只在选到手动添加的角色时显示。</summary>
-    private Button? _deleteCharacterButton;
-
     /// <summary>导入的数据只进内存、还没写盘；点「保存并生效」才整份落盘。落盘前恢复默认 / 回滚上次都不受影响。</summary>
     private bool _importPending;
+
+    private MenuItem? _deleteMenuItem;
 
     /// <summary>当前认下来的是哪个角色（显示名）。只由 SelectedItem 改，绝不从 Text 猜。</summary>
     private string? _picked;
@@ -166,25 +161,20 @@ internal sealed partial class SkillTimeEditor : Window
         Topmost = true;
         Theme.Paint(this);
 
-        // A 稿内容边距：18/16，底部状态条单独通栏（见文件尾）。
-        // 「使用说明」折叠条 2026-10-18 按用户要求删除 —— 规则都在《使用说明.md》里，窗内不放长文。
-        var panel = new StackPanel { Margin = new Thickness(20, 18, 20, 20) };
+        var panel = new StackPanel { Margin = new Thickness(20, 14, 20, 16) };
 
-        // ── 改谁：角色 / 技能 / 范围筛**平均三等分**（2026-10-18 用户指定："空隙不一致，改成平均三等分看看效果"）。
-        // 每列一份控件、列宽完全相同，列与列之间统一 12px 内缩 —— 间隙处处一致，
-        // 不再有"星型列把某个框拉成空长条"或"右边孤零零一个控件"的问题。
-        var pick = new Grid { Margin = new Thickness(0, 10, 0, 12) };
-
-        for (var i = 0; i < 3; i++)
-        {
-            pick.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        }
+        // ── 顶部单行工具条：左（角色 + 监听技能 + 仅看 Q），右（攻略 + 管理下拉菜单） ──
+        var pick = new Grid { Margin = new Thickness(0, 4, 0, 12) };
+        pick.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star) });
+        pick.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.85, GridUnitType.Star) });
+        pick.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        pick.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var charCell = new Grid();
         charCell.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         charCell.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        Place(charCell, Head("角色："), 0, 0);
-        _character.Width = double.NaN;   // 交给列宽拉伸，别再写死
+        Place(charCell, Head("角色"), 0, 0);
+        _character.Width = double.NaN;
         _character.Margin = new Thickness(8, 0, 0, 0);
         _character.HorizontalAlignment = HorizontalAlignment.Stretch;
         Place(charCell, _character, 1, 0);
@@ -193,7 +183,7 @@ internal sealed partial class SkillTimeEditor : Window
         var skillCell = new Grid { Margin = new Thickness(12, 0, 0, 0) };
         skillCell.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         skillCell.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        Place(skillCell, Head("监听技能："), 0, 0);
+        Place(skillCell, Head("技能"), 0, 0);
         _skill.Width = double.NaN;
         _skill.Margin = new Thickness(8, 0, 0, 0);
         _skill.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -201,43 +191,52 @@ internal sealed partial class SkillTimeEditor : Window
         Place(pick, skillCell, 1, 0);
 
         _onlyBurst.Margin = new Thickness(12, 0, 0, 0);
+        _onlyBurst.VerticalAlignment = VerticalAlignment.Center;
+        _onlyBurst.ToolTip = "仅展示当前监听 Q 技能的角色";
         _onlyBurst.Click += (_, _) => OnScopeToggled();
         Place(pick, _onlyBurst, 2, 0);
-        panel.Children.Add(pick);
 
-        // ── 正在编辑：A 稿全圆蓝灰胶囊（蓝点 + 文字），没选角色时整颗收起
-        var badgeRow = new StackPanel { Orientation = Orientation.Horizontal };
-        var dot = new Border
+        var topTools = new StackPanel
         {
-            Width = 7,
-            Height = 7,
-            // 圆点半径=半边长（3.5）才是正圆。写 999 时 WPF 不像 CSS 会自动夹到半高，
-            // 超大半径把圆收成橄榄尖 —— 徽章本体同理（见下）
-            CornerRadius = new CornerRadius(3.5),
-            Background = Dot,
+            Orientation = Orientation.Horizontal,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 8, 0),
+            Margin = new Thickness(12, 0, 0, 0),
         };
-        _editing.Foreground = BadgeText;
-        _editing.FontSize = 13;
-        _editing.Margin = new Thickness(0);
-        badgeRow.Children.Add(dot);
-        badgeRow.Children.Add(_editing);
-        _editingBadge = new Border
+        var guideBtn = new Button
         {
-            Background = BadgeBg,
-            BorderBrush = BadgeBorder,
-            BorderThickness = new Thickness(1),
-            // 胶囊半径 = 半高（≈17）。A 稿是 CSS border-radius:999，浏览器会自动夹到半高得到正椭圆；
-            // WPF 不夹，写 999 会把两端收成尖橄榄（用户 2026-10-18 截图点名"椭圆背景不一致"）
-            CornerRadius = new CornerRadius(16),
-            Padding = new Thickness(13, 7, 13, 7),
-            Margin = new Thickness(0, 0, 0, 14),
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Child = badgeRow,
-            Visibility = Visibility.Collapsed,
+            Content = "攻略 ↗",
+            Height = 34,
+            MinWidth = 68,
+            FontSize = 12.5,
+            Padding = new Thickness(10, 0, 10, 0),
+            Margin = new Thickness(0, 0, 6, 0),
+            ToolTip = "在浏览器打开当前角色的 BWIKI 攻略页",
         };
-        panel.Children.Add(_editingBadge);
+        if (Theme.Ghost is { } gGuide) guideBtn.Style = gGuide;
+        guideBtn.Click += (_, _) => OpenStrategyPage();
+
+        var manageMenu = BuildManageMenu();
+        var manageBtn = new Button
+        {
+            Content = "管理 ▾",
+            Height = 34,
+            MinWidth = 68,
+            FontSize = 12.5,
+            Padding = new Thickness(10, 0, 10, 0),
+            ToolTip = "添加/删除自定义角色、导入或导出角色数据备份",
+        };
+        if (Theme.Ghost is { } gManage) manageBtn.Style = gManage;
+        manageBtn.Click += (_, _) =>
+        {
+            manageMenu.PlacementTarget = manageBtn;
+            manageMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            manageMenu.IsOpen = true;
+        };
+
+        topTools.Children.Add(guideBtn);
+        topTools.Children.Add(manageBtn);
+        Place(pick, topTools, 3, 0);
+        panel.Children.Add(pick);
 
         // ── 主表：档位｜CD（秒）｜DUR（持续时间）｜蓝条从哪起算，横竖都画 1px 辅助线（A 稿）
         var table = new Grid();
@@ -296,7 +295,6 @@ internal sealed partial class SkillTimeEditor : Window
         _holdCaption.Margin = new Thickness(0, 9, 0, 0);
         panel.Children.Add(_holdCaption);
 
-        // 勾选框正文只留动作名，后面接一句灰色说明（用户要求：描述改成说明、换个字色）。
         var pressLabel = new TextBlock
         {
             FontSize = 13,
@@ -304,11 +302,7 @@ internal sealed partial class SkillTimeEditor : Window
             TextWrapping = TextWrapping.Wrap,
         };
         pressLabel.Inlines.Add(new Run("按下触发 CD") { Foreground = PanelText });
-        pressLabel.Inlines.Add(new Run(" （仅长按功能禁用的情况下可勾选）")
-        {
-            Foreground = Good,
-            FontWeight = FontWeights.Bold,
-        });
+        pressLabel.Inlines.Add(new Run("（仅无长按档时可选）") { Foreground = Hint });
         _pressCd.Content = pressLabel;
         _pressCd.IsEnabledChanged += (_, _) => pressLabel.Opacity = _pressCd.IsEnabled ? 1 : 0.55;
         panel.Children.Add(_pressCd);
@@ -338,7 +332,7 @@ internal sealed partial class SkillTimeEditor : Window
         var infoBodyBrush = InfoBody;
         var infoBodyDimBrush = InfoDim;
         var infoSepBrush = CardBorder;
-        const double InfoLabelWidth = 116;
+        const double InfoLabelWidth = 96;
 
         TextBlock InfoLabel(string t) => new()
         {
@@ -366,7 +360,7 @@ internal sealed partial class SkillTimeEditor : Window
             body.VerticalAlignment = VerticalAlignment.Center;
             body.Foreground = dim ? infoBodyDimBrush : infoBodyBrush;
 
-            var row = new Grid { Margin = new Thickness(0, 6, 0, 6) };
+            var row = new Grid { Margin = new Thickness(0, 4, 0, 4) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(InfoLabelWidth) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             var lb = InfoLabel(label);
@@ -401,11 +395,11 @@ internal sealed partial class SkillTimeEditor : Window
             Margin = new Thickness(0, 2, 0, 2),
         });
 
-        var modifiedRow = new Grid { Margin = new Thickness(0, 6, 0, 6) };
+        var modifiedRow = new Grid { Margin = new Thickness(0, 4, 0, 4) };
         modifiedRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(InfoLabelWidth) });
         modifiedRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var modifiedLabel = InfoLabel("当前已修改的角色");
+        var modifiedLabel = InfoLabel("已修改角色");
         _modifiedNames.FontSize = 13;
         _modifiedNames.Foreground = infoBodyBrush;
         _modifiedNames.VerticalAlignment = VerticalAlignment.Center;
@@ -431,42 +425,19 @@ internal sealed partial class SkillTimeEditor : Window
         };
         panel.Children.Add(infoCard);
 
-        // ── 工具行：攻略/新角色单独占一行，避免和主操作挤到 WrapPanel 第二行。
-        var toolRow = new WrapPanel
-        {
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(0, 14, 0, 0),
-        };
-        toolRow.Children.Add(Push("查看角色攻略", (_, _) => OpenStrategyPage(), tint: Theme.TintMauve));
-        toolRow.Children.Add(Push("添加新角色", (_, _) => AddNewCharacter(), tint: Theme.TintGreen));
-        toolRow.Children.Add(Push("导出角色数据", (_, _) => ExportRoleData(), tint: Theme.TintPeach));
-        toolRow.Children.Add(Push("导入角色数据", (_, _) => ImportRoleData(), tint: Theme.TintLavender));
-        _deleteCharacterButton = Push("删除角色", (_, _) => DeleteNewCharacter(), danger: true);
-        _deleteCharacterButton.Visibility = Visibility.Collapsed;
-        toolRow.Children.Add(_deleteCharacterButton);
-        panel.Children.Add(toolRow);
-
-        // ── 按钮行（A 稿）：主操作在左、退路跟着、关闭垫底。
-        // 「关闭」独占右边一列（幽灵按钮），和左边 WrapPanel 分开排 —— 并排放进 WrapPanel 时
-        // 它会跟着队伍挤在中间，A 稿的"关闭永远靠右"就没了；而 0.7.36 那种"左 Grid + 右按钮"的
-        // 两列写法一旦按钮总宽超窗宽，星型列被挤成 0，关闭会压在最后一颗上面。
-        // 现在左边是 WrapPanel（挤不下自己换行，永不作废），右边一列 Auto 宽，两边各自安好。
-        var actionRow = new Grid { Margin = new Thickness(0, 9, 0, 0) };
+        // ── 极简单行底栏：左（保存并生效 + 恢复默认 + 回滚上次），右（关闭） ──
+        var actionRow = new Grid { Margin = new Thickness(0, 14, 0, 0) };
         actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var actions = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
         actions.Children.Add(Push("保存并生效", (_, _) => Save(), primary: true));
-        actions.Children.Add(Push("恢复默认", (_, _) => RevertSlot(), tint: Theme.TintYellow));
-        actions.Children.Add(Push("回滚上次", (_, _) => UndoLast(), tint: Theme.TintSoft));
+        actions.Children.Add(Push("恢复默认", (_, _) => RevertSlot()));
+        actions.Children.Add(Push("回滚上次", (_, _) => UndoLast()));
 
-        // 「清空数值覆盖」已移除（用户 2026-10-18）：它一次抹掉**所有角色**的覆盖，
-        // 而旁边那颗「恢复默认」只作用于当前这一档 —— 两颗按钮挨着放，误点代价差太远。
-        // 引擎侧 ConfigWriter.WriteClearOverridesFile 保留（有测试覆盖），只是不再给 UI 入口。
         Grid.SetColumn(actions, 0);
         actionRow.Children.Add(actions);
 
-        // 「关闭」与左边那排按钮之间留 24px（9px 时两个按钮组糊在一起，用户截图红框点名）
         var closeBtn = Push("关闭", (_, _) => Close(), 88, ghost: true);
         closeBtn.Margin = new Thickness(24, 0, 0, 0);
         closeBtn.VerticalAlignment = VerticalAlignment.Center;

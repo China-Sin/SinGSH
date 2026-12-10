@@ -906,6 +906,23 @@ public static class ConfigWriter
         return new Result(true, root.ToJsonString(Pretty), [], null);
     }
 
+    public static Result WriteUiThemeFile(string path, string theme)
+        => WriteWithLock(path, json => BuildUiThemeJson(json, theme));
+
+    public static Result BuildUiThemeJson(string originalJson, string theme)
+    {
+        var (root, rootError) = ParseRoot(originalJson);
+        if (root is null)
+        {
+            return new Result(false, originalJson, [], rootError);
+        }
+
+        var settings = root["settings"] as JsonObject ?? new JsonObject();
+        settings["uiTheme"] = Settings.NormalizeUiTheme(theme);
+        root["settings"] = settings;
+        return new Result(true, root.ToJsonString(Pretty), [], null);
+    }
+
     public static Result BuildResinNotifyJson(string originalJson, bool enabled)
     {
         var (root, rootError) = ParseRoot(originalJson);
