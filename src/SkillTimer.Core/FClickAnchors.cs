@@ -56,6 +56,8 @@ public static class FClickAnchors
         new() { Name = "组队接受确认", X = 0.7980, Y = 0.6770, Search = 40, MinGold = UnifiedMinGold, MaxGold = UnifiedMaxGold, MaxBox = UnifiedMaxBox },
         new() { Name = "锻造放入确认", X = 0.5344, Y = 0.7574, Search = 36, MinGold = UnifiedMinGold, MaxGold = UnifiedMaxGold, MaxBox = UnifiedMaxBox },
         new() { Name = "锻造交付确认", X = 0.7760, Y = 0.9444, Search = 36, MinGold = UnifiedMinGold, MaxGold = UnifiedMaxGold, MaxBox = UnifiedMaxBox },
+        new() { Name = "每日委托确定", X = 0.5266, Y = 0.7009, Search = 40, MinGold = UnifiedMinGold, MaxGold = UnifiedMaxGold, MaxBox = UnifiedMaxBox },
+        new() { Name = "声望任务", X = 0.4096, Y = 0.7977, Search = 40, MinGold = UnifiedMinGold, MaxGold = UnifiedMaxGold, MaxBox = UnifiedMaxBox },
     };
 
     public static List<FClickAnchor> CloneDefaults() => Defaults.Select(a => a.Clone()).ToList();

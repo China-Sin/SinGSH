@@ -374,7 +374,7 @@ internal static partial class Program
         Equal(0, System.Text.Json.Nodes.JsonNode.Parse(cleared.Json)!["settings"]!["fClickAnchors"]!
             .AsArray().Count, "空列表要写成空数组，不能回退内置");
 
-        Equal(5, FClickAnchors.Effective(null).Count, "null 配置用内置 5 个");
+        Equal(7, FClickAnchors.Effective(null).Count, "null 配置用内置 7 个");
         Equal(0, FClickAnchors.Effective(Array.Empty<FClickAnchor>()).Count, "空配置表示全删");
 
         // 2026-11-08 用户要求「识别方式统一，位置不动」：五个锚点共用一套金环判据，X/Y 各自保留。
