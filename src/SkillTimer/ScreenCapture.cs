@@ -349,6 +349,11 @@ internal static class ScreenCapture
             }
 
             var sz = latest.ContentSize;
+            if (sz.Width <= 0 || sz.Height <= 0)
+            {
+                return false;
+            }
+
             if (sz.Width != _poolSize.Width || sz.Height != _poolSize.Height)
             {
                 _poolSize = sz;
@@ -374,10 +379,10 @@ internal static class ScreenCapture
 
             softwareBitmap.CopyToBuffer(_framePixels.AsBuffer(0, need));
 
-            if (GetWindowRect(_targetHwnd, out var wr))
+            if (TryGetVisibleWindowOrigin(_targetHwnd, out var winLeft, out var winTop))
             {
-                _frameWinLeft = wr.Left;
-                _frameWinTop = wr.Top;
+                _frameWinLeft = winLeft;
+                _frameWinTop = winTop;
             }
 
             _frameWidth = w;
@@ -493,8 +498,37 @@ internal static class ScreenCapture
     [InterfaceType(ComInterfaceType.InterfaceIsIInspectable)]
     private interface IGraphicsCaptureSession3
     {
-        bool IsBorderRequired { get; set; }
+        bool IsBorderRequired
+        {
+            [return: MarshalAs(UnmanagedType.U1)] get;
+            [param: MarshalAs(UnmanagedType.U1)] set;
+        }
     }
+
+    private static bool TryGetVisibleWindowOrigin(IntPtr hwnd, out int left, out int top)
+    {
+        const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+        if (DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, out NativeRect dwmRect, Marshal.SizeOf<NativeRect>()) == 0)
+        {
+            left = dwmRect.Left;
+            top = dwmRect.Top;
+            return true;
+        }
+
+        if (GetWindowRect(hwnd, out var wr))
+        {
+            left = wr.Left;
+            top = wr.Top;
+            return true;
+        }
+
+        left = 0;
+        top = 0;
+        return false;
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out NativeRect pvAttribute, int cbAttribute);
 
     [ComImport]
     [System.Runtime.InteropServices.Guid("3628E81B-3CAC-4C60-B7F4-23CE0E0C3356")]

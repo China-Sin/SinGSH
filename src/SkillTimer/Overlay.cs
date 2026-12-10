@@ -225,7 +225,7 @@ internal sealed class Overlay : Window
         // 事件传不上来，拖动只能拖到圈边上。
         _devLayer.Background = on ? Brushes.Transparent : null;
 
-        if (IsLoaded)
+        if (!_closed)
         {
             var handle = new WindowInteropHelper(this).Handle;
 

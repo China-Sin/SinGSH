@@ -116,14 +116,20 @@ internal sealed class AutoPicker
 
     public void Stop()
     {
-        var cts = _cts;
-        _cts = null;
+        var cts = Interlocked.Exchange(ref _cts, null);
 
         if (cts is not null)
         {
-            cts.Cancel();
-            _ = Win32.timeEndPeriod(1);
-            Log.Info("自动拾取：循环已停");
+            try
+            {
+                cts.Cancel();
+            }
+            finally
+            {
+                cts.Dispose();
+                _ = Win32.timeEndPeriod(1);
+                Log.Info("自动拾取：循环已停");
+            }
         }
 
         lock (_burstGate)
