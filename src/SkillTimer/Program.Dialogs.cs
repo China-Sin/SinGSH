@@ -52,8 +52,10 @@ internal sealed partial class Host
         win.DataUpdateLogRequested += OpenDataUpdateLog;
         win.ShowToastToggled += () => ApplyShowToast(!S.ShowToast);
         win.AutoStartToggled += () => ApplyAutoStart(!AutoStart.IsEnabled());
+        win.CaptureModeToggled += () => ApplyCaptureMode(Settings.NormalizeCaptureMode(S.CaptureMode) == "wgc" ? "bitblt" : "wgc");
         win.HotkeysOnlyInGameToggled += () => ApplyHotkeysOnlyInGame(!S.HotkeysOnlyInGame);
         win.CheckAppUpdateRequested += () => _ = CheckAppUpdateAsync(silent: false);
+        win.OpenAppUpdateRequested += OpenAppUpdateDialog;
         win.ExitRequested += () => BeginShutdown(0);
         win.HotkeysChanged += SaveHotkeysInline;
 
@@ -84,6 +86,48 @@ internal sealed partial class Host
         Log.Info(want
             ? "快捷键仅游戏前台：已开（除「打开时序助手」外，其余热键仅在原神前台响应）"
             : "快捷键仅游戏前台：已关（全部快捷键全局响应）");
+    }
+
+    private void ApplyCaptureMode(string mode)
+    {
+        var normalized = Settings.NormalizeCaptureMode(mode);
+        if (normalized == "wgc" && !ScreenCapture.IsWgcSupported)
+        {
+            ShowToast("当前系统不支持 WGC 抓屏，已保持 BitBlt 兼容模式");
+            Log.Warn("尝试切换 WGC 抓屏失败：系统不支持 GraphicsCaptureSession");
+            RefreshControlCenter();
+            return;
+        }
+
+        var r = ConfigWriter.WriteCaptureModeFile(_configPath, normalized);
+        if (!r.Ok)
+        {
+            Log.Warn($"写「抓屏模式」失败：{r.Error}");
+            ShowToast("功能 抓屏模式：保存失败");
+            RefreshControlCenter();
+            return;
+        }
+
+        S.CaptureMode = normalized;
+        ScreenCapture.SetMode(normalized);
+        RefreshControlCenter();
+        ShowToast(normalized == "wgc" ? "抓屏模式：WGC 硬件抓帧（异常自动回退）" : "抓屏模式：BitBlt 兼容模式");
+        Log.Info($"抓屏模式已切换为：{normalized}");
+    }
+
+    private void OpenAppUpdateDialog()
+    {
+        if (_appUpdateResult is not { Ok: true, HasUpdate: true } result)
+        {
+            _ = CheckAppUpdateAsync(silent: false);
+            return;
+        }
+
+        var dlg = new AppUpdateDialog(result);
+        AttachOwner(dlg);
+        CenterOnGame(dlg);
+        dlg.RestartRequested += () => BeginShutdown(0);
+        dlg.ShowDialog();
     }
 
     private void ApplyResinNotify(bool want)
@@ -478,6 +522,7 @@ internal sealed partial class Host
             LastDataCheckText: lastCheckText,
             ShowToast: S.ShowToast,
             AutoStartEnabled: AutoStart.IsEnabled(),
+            CaptureMode: Settings.NormalizeCaptureMode(S.CaptureMode),
             HotkeysOnlyInGame: S.HotkeysOnlyInGame,
             AppUpdateChecking: _appUpdateChecking,
             AppUpdateResult: _appUpdateResult,

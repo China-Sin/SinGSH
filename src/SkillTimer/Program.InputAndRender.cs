@@ -640,6 +640,7 @@ internal sealed partial class Host
 
     private void ApplySettings(Settings settings)
     {
+        ScreenCapture.SetMode(settings.CaptureMode);
         PartyScanner.ApplyRegion(settings.PartyScan);
         PromptScanner.ApplyRegion(settings.AutoPickRegion);
         _resolver.HoldThresholdMs = settings.HoldThresholdMs;
@@ -967,7 +968,9 @@ internal sealed partial class Host
         }
 
         _overlay.RefreshDpi();
-        var rect = GameWindow.RectOf(GameWindow.FindByProcess(S.GameProcesses));
+        var gameHwnd = GameWindow.FindByProcess(S.GameProcesses);
+        ScreenCapture.SetTargetWindow(gameHwnd);
+        var rect = GameWindow.RectOf(gameHwnd);
 
         double x;
         double y;

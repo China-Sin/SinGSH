@@ -39,6 +39,7 @@ internal sealed record ControlCenterSnapshot(
     string? LastDataCheckText,
     bool ShowToast,
     bool AutoStartEnabled,
+    string CaptureMode,
     bool HotkeysOnlyInGame,
     bool AppUpdateChecking,
     AppUpdateCheckResult? AppUpdateResult,
@@ -120,6 +121,7 @@ internal sealed partial class ControlCenterWindow : Window
     private readonly Button _autoUpdateDataBtn;
     private readonly Button _showToastBtn;
     private readonly Button _autoStartBtn;
+    private readonly Button _captureModeBtn;
     private readonly TextBlock _appUpdateDesc = new();
     private readonly Button _appUpdateBtn;
     private readonly Button _appUpdateRecheckBtn;
@@ -159,8 +161,10 @@ internal sealed partial class ControlCenterWindow : Window
     public event Action? DataUpdateLogRequested;
     public event Action? ShowToastToggled;
     public event Action? AutoStartToggled;
+    public event Action? CaptureModeToggled;
     public event Action? HotkeysOnlyInGameToggled;
     public event Action? CheckAppUpdateRequested;
+    public event Action? OpenAppUpdateRequested;
     public event Action? ExitRequested;
     public event Action<IReadOnlyDictionary<string, int>>? HotkeysChanged;
 
@@ -200,6 +204,8 @@ internal sealed partial class ControlCenterWindow : Window
         _autoUpdateDataBtn = ToggleBtn(() => AutoUpdateDataToggled?.Invoke());
         _showToastBtn = ToggleBtn(() => ShowToastToggled?.Invoke());
         _autoStartBtn = ToggleBtn(() => AutoStartToggled?.Invoke());
+        _captureModeBtn = ToggleBtn(() => CaptureModeToggled?.Invoke());
+        _captureModeBtn.ToolTip = "开启后使用 Windows.Graphics.Capture（WGC）GPU 硬件抓帧，适合 Win11 高刷 / HDR / 窗口化游戏优化；异常自动回退 BitBlt";
         _hotkeysOnlyInGameBtn = MiniBtn("仅游戏前台：已开", () => HotkeysOnlyInGameToggled?.Invoke());
         _hotkeysOnlyInGameBtn.ToolTip = "开启后除「打开时序原神助手」外，其余快捷键仅在原神处于前台时触发，避免聊天或办公误触";
         _appUpdateBtn = CompactBtn("检查新版", OnAppUpdateClicked, ghost: true);
@@ -579,6 +585,7 @@ internal sealed partial class ControlCenterWindow : Window
 
         SetToggleVisual(_showToastBtn, s.ShowToast);
         SetToggleVisual(_autoStartBtn, s.AutoStartEnabled);
+        SetToggleVisual(_captureModeBtn, string.Equals(s.CaptureMode, "wgc", StringComparison.OrdinalIgnoreCase));
 
         RefreshAppUpdateUi(s);
     }
@@ -638,7 +645,7 @@ internal sealed partial class ControlCenterWindow : Window
         if (hasUpdate)
         {
             _appUpdateUrl = result.ReleaseUrl ?? AppUpdateChecker.ReleasesPageUrl;
-            _appUpdateBtn.Content = "前往下载";
+            _appUpdateBtn.Content = "立即更新";
             if (Theme.Primary is { } p) _appUpdateBtn.Style = p;
             _appUpdateRecheckBtn.Visibility = Visibility.Visible;
             _appUpdateDesc.Foreground = Good;

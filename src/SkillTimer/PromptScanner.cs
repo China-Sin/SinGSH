@@ -77,6 +77,16 @@ internal static class PromptScanner
 
         try
         {
+            var fastStride = w * 4;
+            var fastNeed = fastStride * h;
+            var fastPixels = shared && _sharedPixels is not null && _sharedPixels.Length >= fastNeed
+                ? _sharedPixels
+                : new byte[fastNeed];
+            if (ScreenCapture.TryCopyRegionBgra(x, y, w, h, fastPixels, fastStride))
+            {
+                return (fastPixels, fastStride, shared);
+            }
+
             using (var g = Graphics.FromImage(bitmap))
             {
                 g.CopyFromScreen(x, y, 0, 0, new Size(w, h), CopyPixelOperation.SourceCopy);
@@ -401,14 +411,14 @@ internal static class PromptScanner
         }
     }
 
-    /// <summary>交互提示那块区域在给定窗口矩形里的像素位置（扫描和离线探针共用）。</summary>
+    /// <summary>交互提示那块区域在给定窗口矩形里的像素位置（扫描和离线探针共用，自动兼容 16:9 / 21:9 / 16:10）。</summary>
     public static (int x, int y, int w, int h) RegionOf(int winX, int winY, int winW, int winH)
     {
-        var r = _region;
-        return (winX + (int)Math.Round(winW * r.LeftRatio),
-            winY + (int)Math.Round(winH * r.TopRatio),
-            Math.Max(32, (int)Math.Round(winW * r.WidthRatio)),
-            Math.Max(32, (int)Math.Round(winH * r.HeightRatio)));
+        var (rx, ry, rw, rh) = _region.ResolveLocal(winW, winH);
+        return (winX + (int)Math.Round(rx),
+            winY + (int)Math.Round(ry),
+            Math.Max(32, (int)Math.Round(rw)),
+            Math.Max(32, (int)Math.Round(rh)));
     }
 
     /// <summary>

@@ -150,12 +150,11 @@ internal static class PartyScanner
 
     private static Box? BoxOf(int winX, int winY, int winW, int winH, int slot)
     {
-        var r = _region;
-        var stripW = (int)Math.Round(winH * r.WidthRatio);
-        var stripH = Math.Max(18, (int)Math.Round(winH * r.HeightRatio));
-        var x = winX + winW - (int)Math.Round(winH * r.RightRatio) - stripW;
-        var center = winY + winH * (r.FirstRowRatio + (slot - 1) * r.RowStepRatio);
-        var y = (int)Math.Round(center - stripH / 2.0);
+        var (lx, ly, lw, lh) = _region.ResolveSlotLocal(winW, winH, slot);
+        var stripW = (int)Math.Round(lw);
+        var stripH = Math.Max(18, (int)Math.Round(lh));
+        var x = winX + (int)Math.Round(lx);
+        var y = winY + (int)Math.Round(ly + (lh - stripH) / 2.0);
 
         if (x < 0 || y < winY || stripW < 10 || x + stripW > winX + winW || y + stripH > winY + winH)
         {

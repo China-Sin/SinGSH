@@ -52,36 +52,46 @@ internal sealed class QuickConfirm
             var left = cx - side / 2;
             var top = cy - side / 2;
 
-            if (_window.Width < side || _window.Height < side)
-            {
-                _window.Dispose();
-                _window = new Bitmap(side, side, PixelFormat.Format32bppArgb);
-            }
-
-            using (var g = Graphics.FromImage(_window))
-            {
-                g.CopyFromScreen(left, top, 0, 0, new Size(side, side), CopyPixelOperation.SourceCopy);
-            }
-
-            var data = _window.LockBits(new Rectangle(0, 0, side, side), ImageLockMode.ReadOnly,
-                PixelFormat.Format32bppArgb);
-
             QuickConfirmGateResult gate;
-            var stride = Math.Abs(data.Stride);
+            var stride = side * 4;
             var need = stride * side;
-
-            try
+            if (_pixels.Length < need)
             {
-                if (_pixels.Length < need)
+                _pixels = new byte[need];
+            }
+
+            if (!ScreenCapture.TryCopyRegionBgra(left, top, side, side, _pixels, stride))
+            {
+                if (_window.Width < side || _window.Height < side)
                 {
-                    _pixels = new byte[need];
+                    _window.Dispose();
+                    _window = new Bitmap(side, side, PixelFormat.Format32bppArgb);
                 }
 
-                Marshal.Copy(data.Scan0, _pixels, 0, need);
-            }
-            finally
-            {
-                _window.UnlockBits(data);
+                using (var g = Graphics.FromImage(_window))
+                {
+                    g.CopyFromScreen(left, top, 0, 0, new Size(side, side), CopyPixelOperation.SourceCopy);
+                }
+
+                var data = _window.LockBits(new Rectangle(0, 0, side, side), ImageLockMode.ReadOnly,
+                    PixelFormat.Format32bppArgb);
+
+                stride = Math.Abs(data.Stride);
+                need = stride * side;
+
+                try
+                {
+                    if (_pixels.Length < need)
+                    {
+                        _pixels = new byte[need];
+                    }
+
+                    Marshal.Copy(data.Scan0, _pixels, 0, need);
+                }
+                finally
+                {
+                    _window.UnlockBits(data);
+                }
             }
 
             // 先在锚点窗口里找金环的外接框，把 64×64 的判据框对准它的实际中心。

@@ -362,6 +362,12 @@ public sealed class Settings
     /// <summary>实时便笺自动刷新可选档位（分钟）。0 表示关闭。</summary>
     public static readonly int[] DailyNoteRefreshChoices = [0, 15, 30, 60, 120];
 
+    /// <summary>抓屏后端模式：bitblt（默认 GDI 兼容）或 wgc（Windows.Graphics.Capture 硬件抓帧，异常自动回退 bitblt）。</summary>
+    public string CaptureMode { get; set; } = "bitblt";
+
+    public static string NormalizeCaptureMode(string? raw)
+        => string.Equals(raw?.Trim(), "wgc", StringComparison.OrdinalIgnoreCase) ? "wgc" : "bitblt";
+
     /// <summary>长按是否在松手瞬间算施放（原神长按多为松手施放，需真机校准）。</summary>
     public bool HoldStartsOnRelease { get; set; } = true;
 

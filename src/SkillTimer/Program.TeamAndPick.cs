@@ -685,6 +685,7 @@ internal sealed partial class Host
         _miyousheTimer?.Stop();
         _dataUpdateTimer?.Stop();
         _autoPick?.Stop();
+        ScreenCapture.Shutdown();
         _dailyNoteToastWin?.Close();
         _app.Shutdown(exitCode);
     }

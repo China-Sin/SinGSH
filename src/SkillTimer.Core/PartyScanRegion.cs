@@ -31,4 +31,15 @@ public sealed class PartyScanRegion
 
     public static PartyScanRegion Effective(PartyScanRegion? region)
         => (region ?? Default).Clamped();
+
+    /// <summary>按 16:9 基准视口（右侧锚定 + 高度缩放，16:10 自动纵向居中）计算第 slot（1..4）号位局部识别框。</summary>
+    public (double X, double Y, double W, double H) ResolveSlotLocal(double winW, double winH, int slot)
+    {
+        var vp = UiViewport.FromWindow(winW, winH);
+        var stripW = vp.RefH * WidthRatio;
+        var stripH = vp.RefH * HeightRatio;
+        var x = winW - vp.RefH * RightRatio - stripW;
+        var center = vp.OffsetY + vp.RefH * (FirstRowRatio + (slot - 1) * RowStepRatio);
+        return (x, center - stripH / 2.0, stripW, stripH);
+    }
 }

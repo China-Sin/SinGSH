@@ -10,7 +10,9 @@ public sealed record AppUpdateCheckResult(
     string? LatestVersion,
     string? ReleaseUrl,
     string? ReleaseNotes,
-    string? Error);
+    string? Error,
+    string? DownloadUrl = null,
+    string? AssetName = null);
 
 /// <summary>
 /// 轻量软件版本更新检测：查询 GitHub Releases（China-Sin/SinGSH）最新版并与当前版本对比。
@@ -60,6 +62,7 @@ public static class AppUpdateChecker
             var tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() ?? "" : "";
             var htmlUrl = root.TryGetProperty("html_url", out var u) ? u.GetString() : null;
             var body = root.TryGetProperty("body", out var b) ? b.GetString() : null;
+            var (downloadUrl, assetName) = PickZipAsset(root);
             var latest = NormalizeVersionText(tag);
             if (latest.Length == 0)
             {
@@ -74,7 +77,9 @@ public static class AppUpdateChecker
                 latest,
                 string.IsNullOrWhiteSpace(htmlUrl) ? ReleasesPageUrl : htmlUrl,
                 body,
-                null);
+                null,
+                downloadUrl,
+                assetName);
         }
         catch (OperationCanceledException)
         {
@@ -111,5 +116,83 @@ public static class AppUpdateChecker
         }
 
         return false;
+    }
+
+    public static (string? DownloadUrl, string? AssetName) PickZipAsset(JsonElement releaseRoot)
+    {
+        if (!releaseRoot.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
+        {
+            return (null, null);
+        }
+
+        string? fallbackUrl = null;
+        string? fallbackName = null;
+
+        foreach (var asset in assets.EnumerateArray())
+        {
+            var name = asset.TryGetProperty("name", out var n) ? n.GetString() : null;
+            var url = asset.TryGetProperty("browser_download_url", out var d) ? d.GetString() : null;
+            if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(url))
+            {
+                continue;
+            }
+
+            if (!name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (name.StartsWith("SinGSH", StringComparison.OrdinalIgnoreCase))
+            {
+                return (url, name);
+            }
+
+            fallbackUrl ??= url;
+            fallbackName ??= name;
+        }
+
+        return (fallbackUrl, fallbackName);
+    }
+
+    public static async Task DownloadFileAsync(
+        string url,
+        string destPath,
+        IProgress<(long Downloaded, long? Total)>? progress = null,
+        CancellationToken ct = default)
+    {
+        using var handler = new HttpClientHandler
+        {
+            UseProxy = true,
+            AllowAutoRedirect = true,
+            AutomaticDecompression = DecompressionMethods.All,
+        };
+        using var dlClient = new HttpClient(handler)
+        {
+            Timeout = TimeSpan.FromMinutes(5),
+        };
+        dlClient.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "SinGSH-Updater");
+
+        using var resp = await dlClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+        resp.EnsureSuccessStatusCode();
+
+        var total = resp.Content.Headers.ContentLength;
+        var dir = Path.GetDirectoryName(destPath);
+        if (!string.IsNullOrEmpty(dir))
+        {
+            Directory.CreateDirectory(dir);
+        }
+
+        await using var input = await resp.Content.ReadAsStreamAsync(ct);
+        await using var output = new FileStream(destPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+
+        var buffer = new byte[81920];
+        long downloaded = 0;
+        int read;
+        while ((read = await input.ReadAsync(buffer, ct)) > 0)
+        {
+            await output.WriteAsync(buffer.AsMemory(0, read), ct);
+            downloaded += read;
+            progress?.Report((downloaded, total));
+        }
     }
 }

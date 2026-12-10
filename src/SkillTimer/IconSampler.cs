@@ -280,9 +280,11 @@ internal sealed class IconSampler : IDisposable
     /// <summary>图标框只由游戏窗口矩形推出：HUD 钉在窗口右下角，尺寸跟窗口高度等比。</summary>
     internal static Box? BoxOf(int x, int y, int w, int h)
     {
-        var cx = x + (int)Math.Round(w * CenterXRatio);
-        var cy = y + (int)Math.Round(h * CenterYRatio);
-        var r = Math.Max(12, h * RadiusRatio);
+        var vp = UiViewport.FromWindow(w, h);
+        var (lx, ly) = vp.BottomRightPoint(CenterXRatio, CenterYRatio);
+        var cx = x + (int)Math.Round(lx);
+        var cy = y + (int)Math.Round(ly);
+        var r = Math.Max(12, vp.RefH * RadiusRatio);
         var half = (int)Math.Ceiling(r * 1.80) + 1;
         var side = half * 2;
         var srcX = cx - half;

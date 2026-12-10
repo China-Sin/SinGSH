@@ -147,6 +147,8 @@ internal static partial class Program
         Case("数据自动更新开关与 24h 周期/更新日志持久化", DataUpdateHistory_Due_Record_And_AutoUpdateSwitch);
         Case("快捷键仅前台开关、满树脂提醒开关与分离存储备份", NewSettings_Writers_And_SplitBackup);
         Case("软件版本更新检测：版本号归一化与新旧比对", AppUpdateChecker_Version_Comparison);
+        Case("21:9 / 16:10 视口自适应映射与抓屏模式写盘", UiViewport_And_CaptureMode_Tests);
+        Case("一键在线更新：zip 资产匹配、用户数据保护与解压校验", AppUpdateInstaller_Package_And_Protection_Tests);
 
         Say(string.Empty);
         Say("—— 快捷键（托盘「快捷键设置…」，可改可清空）——");

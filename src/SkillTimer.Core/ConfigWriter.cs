@@ -889,6 +889,23 @@ public static class ConfigWriter
     public static Result WriteResinNotifyFile(string path, bool enabled)
         => WriteWithLock(path, json => BuildResinNotifyJson(json, enabled));
 
+    public static Result WriteCaptureModeFile(string path, string mode)
+        => WriteWithLock(path, json => BuildCaptureModeJson(json, mode));
+
+    public static Result BuildCaptureModeJson(string originalJson, string mode)
+    {
+        var (root, rootError) = ParseRoot(originalJson);
+        if (root is null)
+        {
+            return new Result(false, originalJson, [], rootError);
+        }
+
+        var settings = root["settings"] as JsonObject ?? new JsonObject();
+        settings["captureMode"] = Settings.NormalizeCaptureMode(mode);
+        root["settings"] = settings;
+        return new Result(true, root.ToJsonString(Pretty), [], null);
+    }
+
     public static Result BuildResinNotifyJson(string originalJson, bool enabled)
     {
         var (root, rootError) = ParseRoot(originalJson);

@@ -35,4 +35,11 @@ public sealed class AutoPickScanRegion
 
     public static AutoPickScanRegion Effective(AutoPickScanRegion? region)
         => (region ?? Default).Clamped();
+
+    /// <summary>按 16:9 基准视口映射为窗口内局部矩形，原生兼容 16:9 / 21:9 带鱼屏 / 16:10 屏。</summary>
+    public (double X, double Y, double W, double H) ResolveLocal(double winW, double winH)
+    {
+        var vp = UiViewport.FromWindow(winW, winH);
+        return vp.CenterRect(LeftRatio, TopRatio, WidthRatio, HeightRatio);
+    }
 }

@@ -843,6 +843,112 @@ internal static partial class Program
         True(AppUpdateChecker.IsNewer("v0.8.0", "0.7.301"), "次版本升级应判定为更新");
     }
 
+    private static void UiViewport_And_CaptureMode_Tests()
+    {
+        // 16:9（3840x2160）：映射应与原始比例完全一致
+        var r169 = AutoPickScanRegion.Default.ResolveLocal(3840, 2160);
+        Equal(3840 * AutoPickScanRegion.DefaultLeftRatio, r169.X, "16:9 拾取区 X 应与原公式完全等价");
+        Equal(2160 * AutoPickScanRegion.DefaultTopRatio, r169.Y, "16:9 拾取区 Y 应与原公式完全等价");
+        Equal(3840 * AutoPickScanRegion.DefaultWidthRatio, r169.W, "16:9 拾取区宽度应与原公式完全等价");
+
+        // 21:9（3440x1440）：RefH=1440, RefW=2560, OffsetX=440
+        var r219 = AutoPickScanRegion.Default.ResolveLocal(3440, 1440);
+        Equal(440 + 2560 * AutoPickScanRegion.DefaultLeftRatio, r219.X, "21:9 拾取区应按 16:9 安全区居中偏移");
+        Equal(2560 * AutoPickScanRegion.DefaultWidthRatio, r219.W, "21:9 拾取区宽度应按 RefW=2560 缩放");
+
+        var p219 = PartyScanRegion.Default.ResolveSlotLocal(3440, 1440, 1);
+        Equal(3440 - 1440 * PartyScanRegion.DefaultRightRatio - 1440 * PartyScanRegion.DefaultWidthRatio, p219.X,
+            "21:9 队伍栏应保持锚定右侧边缘");
+
+        // 16:10（2560x1600）：RefW=2560, RefH=1440, OffsetY=80
+        var r1610 = AutoPickScanRegion.Default.ResolveLocal(2560, 1600);
+        Equal(80 + 1440 * AutoPickScanRegion.DefaultTopRatio, r1610.Y, "16:10 拾取区应纵向居中偏移");
+        Equal(1440 * AutoPickScanRegion.DefaultHeightRatio, r1610.H, "16:10 拾取区高度应按 RefH=1440 缩放");
+
+        var p1610 = PartyScanRegion.Default.ResolveSlotLocal(2560, 1600, 1);
+        Equal(80 + 1440 * PartyScanRegion.DefaultFirstRowRatio - (1440 * PartyScanRegion.DefaultHeightRatio) / 2.0, p1610.Y,
+            "16:10 队伍栏应按 RefH=1440 纵向居中");
+
+        // 抓屏模式归一化与配置写入
+        Equal("bitblt", Settings.NormalizeCaptureMode(null), "默认抓屏模式应为 bitblt");
+        Equal("wgc", Settings.NormalizeCaptureMode(" WGC "), "WGC 应忽略大小写与空白");
+        Equal("bitblt", Settings.NormalizeCaptureMode("unknown"), "未知抓屏模式应回退 bitblt");
+
+        var built = ConfigWriter.BuildCaptureModeJson(SampleJson, "wgc");
+        True(built.Ok, "写入 captureMode 应成功：" + built.Error);
+        var tmpDir = Path.Combine(Path.GetTempPath(), "singh-cap-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(tmpDir);
+        try
+        {
+            var cfgPath = Path.Combine(tmpDir, "characters.json");
+            File.WriteAllText(cfgPath, built.Json!, new UTF8Encoding(false));
+            var loaded = ConfigLoader.Load(cfgPath);
+            Equal("wgc", loaded.Config.Settings.CaptureMode, "重载后 captureMode 应为 wgc");
+        }
+        finally
+        {
+            try { Directory.Delete(tmpDir, recursive: true); } catch { }
+        }
+    }
+
+    private static void AppUpdateInstaller_Package_And_Protection_Tests()
+    {
+        const string releaseJson = """
+        {
+          "assets": [
+            { "name": "checksums.txt", "browser_download_url": "https://example.com/checksums.txt" },
+            { "name": "other.zip", "browser_download_url": "https://example.com/other.zip" },
+            { "name": "SinGSH-v0.7.317-win-x64.zip", "browser_download_url": "https://example.com/SinGSH-v0.7.317-win-x64.zip" }
+          ]
+        }
+        """;
+        using (var doc = System.Text.Json.JsonDocument.Parse(releaseJson))
+        {
+            var (url, name) = AppUpdateChecker.PickZipAsset(doc.RootElement);
+            Equal("SinGSH-v0.7.317-win-x64.zip", name, "应优先选中 SinGSH 开头的 zip 资产");
+            Equal("https://example.com/SinGSH-v0.7.317-win-x64.zip", url, "应提取对应下载 URL");
+        }
+
+        True(AppUpdateInstaller.ShouldPreserveRelativePath("user-config.json"), "应保护 user-config.json");
+        True(AppUpdateInstaller.ShouldPreserveRelativePath("miyoushe.json"), "应保护 miyoushe.json");
+        True(AppUpdateInstaller.ShouldPreserveRelativePath("Data/user-lists.json"), "应保护 Data/ 下用户文件");
+        True(AppUpdateInstaller.ShouldPreserveRelativePath("logs/20261210.log"), "应保护 logs/");
+        True(!AppUpdateInstaller.ShouldPreserveRelativePath("SinGSH.exe"), "SinGSH.exe 应允许更新覆盖");
+        True(!AppUpdateInstaller.ShouldPreserveRelativePath("characters.json"), "出厂 characters.json 应允许更新覆盖");
+
+        var dir = Path.Combine(Path.GetTempPath(), "singh-upd-test-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var zipPath = Path.Combine(dir, "SinGSH-v0.7.317.zip");
+            using (var zip = System.IO.Compression.ZipFile.Open(zipPath, System.IO.Compression.ZipArchiveMode.Create))
+            {
+                static void AddText(System.IO.Compression.ZipArchive z, string entryName, string content)
+                {
+                    var e = z.CreateEntry(entryName);
+                    using var w = new StreamWriter(e.Open(), new UTF8Encoding(false));
+                    w.Write(content);
+                }
+                AddText(zip, "SinGSH-v0.7.317/SinGSH.exe", "FAKE_EXE");
+                AddText(zip, "SinGSH-v0.7.317/characters.json", "{}");
+                AddText(zip, "SinGSH-v0.7.317/user-config.json", "SHOULD_BE_STRIPPED");
+                AddText(zip, "SinGSH-v0.7.317/Data/miyoushe.json", "SHOULD_BE_STRIPPED");
+            }
+
+            var staging = Path.Combine(dir, "staging");
+            var res = AppUpdateInstaller.ExtractAndValidatePackage(zipPath, staging);
+            True(res.Ok && res.PayloadRoot is not null, "有效更新包应解压校验通过：" + res.Error);
+            True(File.Exists(Path.Combine(res.PayloadRoot!, "SinGSH.exe")), "应自动定位到 SinGSH.exe 所在目录");
+            True(File.Exists(Path.Combine(res.PayloadRoot!, "characters.json")), "应保留出厂 characters.json");
+            True(!File.Exists(Path.Combine(res.PayloadRoot!, "user-config.json")), "暂存目录应剔除 user-config.json");
+            True(!File.Exists(Path.Combine(res.PayloadRoot!, "Data", "miyoushe.json")), "暂存目录应剔除 Data/miyoushe.json");
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
     private static void Miyoushe_DailyNote_Ds2_Parse_Estimate()
     {
         var ds2 = MiyousheService.BuildDs2("xV8v4Qu54lUKrEYFZkJhB8cuOh9Asafs", 1700000000, 123456, "", "role_id=10001&server=cn_gf01");

@@ -238,10 +238,8 @@ internal sealed class Overlay : Window
 
     private void RenderScanRegionPreview(AutoPickScanRegion r)
     {
-        var rx = Width * r.LeftRatio;
-        var ry = Height * r.TopRatio;
-        var rw = Width * r.WidthRatio;
-        var rh = Height * r.HeightRatio;
+        var vp = UiViewport.FromWindow(Width, Height);
+        var (rx, ry, rw, rh) = r.ResolveLocal(Width, Height);
 
         var labelBg = Frozen(new SolidColorBrush(Color.FromArgb(0xDC, 0x12, 0x16, 0x22)));
 
@@ -298,11 +296,11 @@ internal sealed class Overlay : Window
         AddBox(bx, ry, bw, rh, Color.FromRgb(0xF9, 0xE2, 0xAF), "F 键帽带", topInside: true);
 
         // 3. 单行文字 OCR 截取宽示意（绿框）：跳过 F 键帽与物品图标，延伸至总区右边缘
-        var sampleKeycapW = Width * 0.020;
+        var sampleKeycapW = vp.RefW * 0.020;
         var sampleKeycapX = bx + Math.Max(0, (bw - sampleKeycapW) * 0.35);
         var textX = sampleKeycapX + sampleKeycapW + sampleKeycapW * PromptScanner.TextOffsetKeycapWidthRatio;
         var textW = Math.Max(0, rx + rw - textX);
-        var textH = Math.Max(18, Height * 0.028);
+        var textH = Math.Max(18, vp.RefH * 0.028);
         var textY = ry + rh * 0.45;
         AddBox(textX, textY, textW, textH, Color.FromRgb(0xA6, 0xE3, 0xA1), "单行文字 OCR 截取区（示意）");
     }
@@ -314,14 +312,11 @@ internal sealed class Overlay : Window
         var labelBg = Frozen(new SolidColorBrush(Color.FromArgb(0xDC, 0x12, 0x16, 0x22)));
         var labelFg = Frozen(new SolidColorBrush(Color.FromRgb(0xCB, 0xA6, 0xF7)));
 
-        var stripW = Height * r.WidthRatio;
-        var stripH = Math.Max(14, Height * r.HeightRatio);
-        var x = Width - Height * r.RightRatio - stripW;
-
         for (var slot = 1; slot <= 4; slot++)
         {
-            var center = Height * (r.FirstRowRatio + (slot - 1) * r.RowStepRatio);
-            var y = center - stripH / 2.0;
+            var (x, rawY, stripW, rawH) = r.ResolveSlotLocal(Width, Height, slot);
+            var stripH = Math.Max(14, rawH);
+            var y = rawY + (rawH - stripH) / 2.0;
 
             var rect = new Rectangle
             {
