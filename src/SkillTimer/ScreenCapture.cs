@@ -20,11 +20,14 @@ internal static class ScreenCapture
     private static readonly object Gate = new();
     private static string _mode = "bitblt";
     private static bool _wgcFailedPermanently;
+    private static int _wgcConsecutiveSlowOrTimeout;
 
     private static IntPtr _d3dDevicePtr;
     private static IntPtr _d3dContextPtr;
     private static IDirect3DDevice? _winrtDevice;
 
+    // 由 UI 线程无锁写入，绝不在 Reposition() 中与后台抓屏抢 lock(Gate) 导致 UI 卡死
+    private static IntPtr _desiredHwnd;
     private static IntPtr _targetHwnd;
     private static GraphicsCaptureItem? _item;
     private static Direct3D11CaptureFramePool? _framePool;
@@ -41,6 +44,9 @@ internal static class ScreenCapture
     private static long _frameAtMs;
 
     private const int FrameFreshMs = 12;
+    private const int CopySurfaceTimeoutMs = 80;
+    private const int SlowFrameThresholdMs = 120;
+    private const int MaxConsecutiveSlowBeforeFallback = 3;
 
     public static string Mode
     {
@@ -79,7 +85,12 @@ internal static class ScreenCapture
             }
 
             _mode = normalized;
-            if (_mode != "wgc")
+            _wgcConsecutiveSlowOrTimeout = 0;
+            if (normalized == "wgc")
+            {
+                _wgcFailedPermanently = false;
+            }
+            else
             {
                 DisposeSessionLocked();
                 _framePixels = null;
@@ -87,29 +98,10 @@ internal static class ScreenCapture
         }
     }
 
-    /// <summary>同步当前游戏窗口句柄；切到 WGC 模式时自动建立捕获会话。</summary>
+    /// <summary>同步当前游戏窗口句柄（纯无锁写入，绝不阻塞 UI 线程；WGC 会话由后台抓屏线程按需切换）。</summary>
     public static void SetTargetWindow(IntPtr hwnd)
     {
-        lock (Gate)
-        {
-            if (_targetHwnd == hwnd)
-            {
-                if (_mode == "wgc" && hwnd != IntPtr.Zero && _session is null && !_wgcFailedPermanently)
-                {
-                    TryStartSessionLocked(hwnd);
-                }
-                return;
-            }
-
-            _targetHwnd = hwnd;
-            DisposeSessionLocked();
-            _framePixels = null;
-
-            if (_mode == "wgc" && hwnd != IntPtr.Zero && !_wgcFailedPermanently)
-            {
-                TryStartSessionLocked(hwnd);
-            }
-        }
+        Volatile.Write(ref _desiredHwnd, hwnd);
     }
 
     /// <summary>
@@ -123,11 +115,25 @@ internal static class ScreenCapture
             return false;
         }
 
-        lock (Gate)
+        // 若锁已被占用，立即回退 BitBlt，绝不阻塞调用线程
+        if (!Monitor.TryEnter(Gate, 0))
         {
-            if (_mode != "wgc" || _wgcFailedPermanently || _targetHwnd == IntPtr.Zero)
+            return false;
+        }
+
+        try
+        {
+            var desired = Volatile.Read(ref _desiredHwnd);
+            if (_mode != "wgc" || _wgcFailedPermanently || desired == IntPtr.Zero)
             {
                 return false;
+            }
+
+            if (desired != _targetHwnd)
+            {
+                _targetHwnd = desired;
+                DisposeSessionLocked();
+                _framePixels = null;
             }
 
             if (_session is null && !TryStartSessionLocked(_targetHwnd))
@@ -161,6 +167,10 @@ internal static class ScreenCapture
             }
 
             return true;
+        }
+        finally
+        {
+            Monitor.Exit(Gate);
         }
     }
 
@@ -344,8 +354,8 @@ internal static class ScreenCapture
 
             if (latest is null)
             {
-                // 尚无新帧到达：若缓存还在 200ms 内沿用缓存，否则返回 false 走 BitBlt 兜底
-                return _framePixels is not null && now - _frameAtMs <= 200;
+                // 尚无新帧到达：绝不复用旧帧（避免自动拾取读到已消失的旧画面），直接回退实时 BitBlt
+                return false;
             }
 
             var sz = latest.ContentSize;
@@ -360,8 +370,24 @@ internal static class ScreenCapture
                 _framePool.Recreate(_winrtDevice, DirectXPixelFormat.B8G8R8A8UIntNormalized, 1, sz);
             }
 
-            using var softwareBitmap = SoftwareBitmap.CreateCopyFromSurfaceAsync(latest.Surface)
-                .AsTask().GetAwaiter().GetResult();
+            var copyStart = Environment.TickCount64;
+            var copyTask = SoftwareBitmap.CreateCopyFromSurfaceAsync(latest.Surface).AsTask();
+            if (!copyTask.Wait(CopySurfaceTimeoutMs))
+            {
+                RecordWgcSlowOrTimeout($"WGC 拷帧超时（>{CopySurfaceTimeoutMs}ms）");
+                return false;
+            }
+
+            using var softwareBitmap = copyTask.Result;
+            var copyElapsed = Environment.TickCount64 - copyStart;
+            if (copyElapsed > SlowFrameThresholdMs)
+            {
+                RecordWgcSlowOrTimeout($"WGC 拷帧过慢（{copyElapsed}ms）");
+            }
+            else
+            {
+                _wgcConsecutiveSlowOrTimeout = 0;
+            }
 
             if (softwareBitmap.PixelWidth <= 0 || softwareBitmap.PixelHeight <= 0)
             {
@@ -401,6 +427,22 @@ internal static class ScreenCapture
         finally
         {
             latest?.Dispose();
+        }
+    }
+
+    private static void RecordWgcSlowOrTimeout(string reason)
+    {
+        _wgcConsecutiveSlowOrTimeout++;
+        if (_wgcConsecutiveSlowOrTimeout >= MaxConsecutiveSlowBeforeFallback)
+        {
+            Log.Warn($"{reason}，连续 {_wgcConsecutiveSlowOrTimeout} 次，本次运行自动降级回 BitBlt 以防卡顿");
+            _wgcFailedPermanently = true;
+            DisposeSessionLocked();
+            _framePixels = null;
+        }
+        else
+        {
+            Log.Warn($"{reason}（第 {_wgcConsecutiveSlowOrTimeout}/{MaxConsecutiveSlowBeforeFallback} 次），本帧已回退 BitBlt");
         }
     }
 
