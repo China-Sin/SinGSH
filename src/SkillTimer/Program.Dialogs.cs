@@ -924,18 +924,19 @@ internal sealed partial class Host
         var current = AutoStart.Command;
 
         if (!string.IsNullOrWhiteSpace(current)
-            && !AutoStartCommand.Matches(current, Environment.ProcessPath))
+            && (AutoStart.NeedsMigration || !AutoStartCommand.Matches(current, Environment.ProcessPath)))
         {
             var old = current;
+            var reason = AutoStart.NeedsMigration ? "旧版注册表项已自动迁移为高权限计划任务" : "原来指向旧位置，已刷新为当前 exe";
 
             if (AutoStart.TrySet(true, out var error))
             {
                 current = AutoStart.Command;
-                Log.Info($"开机自启：原来指向旧位置（{old}），已刷新为当前 exe");
+                Log.Info($"开机自启：{reason}（原值：{old}）");
             }
             else
             {
-                Log.Warn($"开机自启：原来指向旧位置（{old}），刷新失败：{error}");
+                Log.Warn($"开机自启：刷新/迁移失败（原值：{old}）：{error}");
             }
         }
 

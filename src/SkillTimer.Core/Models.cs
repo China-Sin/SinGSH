@@ -384,7 +384,13 @@ public sealed class Settings
     /// </summary>
     public List<string>? HoldInputCharacters { get; set; }
 
-    public List<string> GameProcesses { get; set; } = new() { "YuanShen", "GenshinImpact" };
+    public List<string> GameProcesses { get; set; } = new()
+    {
+        "YuanShen",
+        "GenshinImpact",
+        "Genshin Impact Cloud Game",
+        "YuanShenCloud",
+    };
 
     /// <summary>
     /// 读 E 图标做校准。**默认关闭** —— 2026-10-15 真机证伪：

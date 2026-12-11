@@ -176,6 +176,38 @@ internal sealed class Overlay : Window
     }
 
     /// <summary>
+    /// 直接按物理像素摆位（多显示器 + 异构 DPI 场景下，WPF Left/Top 拿旧屏 DPI 除会把遮罩摆飞出游戏画面）。
+    /// 先 SetWindowPos 移到游戏所在屏并置顶，再刷新该屏 DPI，最后同步 WPF 逻辑宽高。
+    /// </summary>
+    public void ApplyAreaPhysical(int xPx, int yPx, int wPx, int hPx)
+    {
+        if (_closed)
+        {
+            return;
+        }
+
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero)
+        {
+            ApplyAreaDip(ToDip(xPx), ToDip(yPx), ToDip(wPx), ToDip(hPx));
+            return;
+        }
+
+        Win32.SetWindowPos(handle, Win32.HWND_TOPMOST, xPx, yPx, wPx, hPx, Win32.SWP_NOACTIVATE);
+        RefreshDpi();
+
+        var wDip = wPx / _dpiScale;
+        var hDip = hPx / _dpiScale;
+        if (Math.Abs(Width - wDip) > 0.5 || Math.Abs(Height - hDip) > 0.5)
+        {
+            Width = wDip;
+            Height = hDip;
+        }
+
+        RenderDeveloperAnchors();
+    }
+
+    /// <summary>
     /// 开发者模式预览：把 F 坐标按游戏客户区比例画成圈。传 null 清掉；只是显示层，不拦截鼠标。
     /// </summary>
     public void SetDeveloperAnchors(IReadOnlyList<FClickAnchor>? anchors)

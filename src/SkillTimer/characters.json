@@ -23,7 +23,9 @@
     "holdStartsOnRelease": true,
     "gameProcesses": [
       "YuanShen",
-      "GenshinImpact"
+      "GenshinImpact",
+      "Genshin Impact Cloud Game",
+      "YuanShenCloud"
     ],
     "iconCalibration": false,
     "iconSampleIntervalMs": 30,

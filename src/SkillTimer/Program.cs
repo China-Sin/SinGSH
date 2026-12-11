@@ -544,6 +544,7 @@ internal sealed partial class Host
     private int _teamFingerprintFailures;
 
     private bool _gameWindowMissing;
+    private bool _exclusiveFullscreenWarned;
     private string? _teamToast;
     private long _teamToastDeadlineMs;
     private int _toastFrames;
@@ -637,6 +638,9 @@ internal sealed partial class Host
         _tray = new TrayIcon();
         _tray.SetLightTheme(Theme.IsLight);
         _tray.ControlCenterRequested += OpenControlCenter;
+        Log.Info(AutoStart.IsElevated()
+            ? "运行权限：管理员（可正常监听原神按键并叠加 CD 遮罩）"
+            : "运行权限：普通用户（警告：若原神以管理员权限运行，Windows UIPI 会拦截键盘钩子导致 CD 计数不显示，请右键以管理员身份运行）");
         RefreshAutoStart();
 
         _miyoushe = new MiyousheService(Path.Combine(SplitStorage.ResolveDataDirectory(AppContext.BaseDirectory), "miyoushe.json"));

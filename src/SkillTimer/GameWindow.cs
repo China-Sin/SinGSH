@@ -76,7 +76,6 @@ internal static class GameWindow
 
         var found = IntPtr.Zero;
         long bestArea = -1;
-        var errored = new HashSet<int>();
 
         Win32.EnumWindows((hWnd, _) =>
         {
@@ -85,35 +84,20 @@ internal static class GameWindow
                 return true;
             }
 
-            Win32.GetWindowThreadProcessId(hWnd, out var pid);
-            if (pid == 0)
+            // 统一走 QueryProcessName（优先 PROCESS_QUERY_LIMITED_INFORMATION），避免 Process.GetProcessById 跨权限 Access Denied
+            var procName = QueryProcessName(hWnd);
+            if (procName.Length > 0 && wanted.Contains(procName))
             {
-                return true;
-            }
-
-            try
-            {
-                using var process = Process.GetProcessById((int)pid);
-                if (wanted.Contains(process.ProcessName))
+                if (Win32.GetClientRect(hWnd, out var client))
                 {
-                    if (Win32.GetClientRect(hWnd, out var client))
+                    var cw = client.Right - client.Left;
+                    var ch = client.Bottom - client.Top;
+                    var area = (long)cw * ch;
+                    if (cw >= 200 && ch >= 200 && area > bestArea)
                     {
-                        var cw = client.Right - client.Left;
-                        var ch = client.Bottom - client.Top;
-                        var area = (long)cw * ch;
-                        if (cw >= 200 && ch >= 200 && area > bestArea)
-                        {
-                            bestArea = area;
-                            found = hWnd;
-                        }
+                        bestArea = area;
+                        found = hWnd;
                     }
-                }
-            }
-            catch (Exception e)
-            {
-                if (errored.Add((int)pid))
-                {
-                    Log.Warn($"读取进程名失败 pid={pid}: {e.Message}");
                 }
             }
 
@@ -272,5 +256,19 @@ internal static class GameWindow
         }
 
         return (topLeft.X, topLeft.Y, w, h);
+    }
+
+    /// <summary>检测系统是否正处于 Direct3D 独占全屏状态（独占全屏下 WPF 透明 Topmost 遮罩无法覆盖显示）。</summary>
+    public static bool IsExclusiveFullscreen()
+    {
+        try
+        {
+            return Win32.SHQueryUserNotificationState(out var state) == 0
+                   && state == Win32.QUNS_RUNNING_D3D_FULL_SCREEN;
+        }
+        catch
+        {
+            return false;
+        }
     }
 }

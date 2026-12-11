@@ -967,15 +967,9 @@ internal sealed partial class Host
             return;
         }
 
-        _overlay.RefreshDpi();
         var gameHwnd = GameWindow.FindByProcess(S.GameProcesses);
         ScreenCapture.SetTargetWindow(gameHwnd);
         var rect = GameWindow.RectOf(gameHwnd);
-
-        double x;
-        double y;
-        double w;
-        double h;
 
         if (rect is not null)
         {
@@ -988,17 +982,24 @@ internal sealed partial class Host
                 Log.Info("游戏窗口恢复：已重新按客户区定位");
             }
 
-            x = _overlay.ToDip(rx);
-            y = _overlay.ToDip(ry);
-            w = _overlay.ToDip(rw);
-            h = _overlay.ToDip(rh);
+            // 直接按物理像素摆位并置顶，规避多显示器异构 DPI 坐标错位
+            _overlay.ApplyAreaPhysical(rx, ry, rw, rh);
 
+            var w = _overlay.ToDip(rw);
+            var h = _overlay.ToDip(rh);
             var area = $"{rx},{ry} {rw}x{rh} DPI={_overlay.DpiScale:F2}";
 
             if (area != _lastOverlayArea)
             {
                 _lastOverlayArea = area;
                 Log.Info($"遮罩定位：客户区 {rx},{ry} {rw}x{rh}，DPI={_overlay.DpiScale:F2}（{w:F0}x{h:F0} DIP）");
+            }
+
+            if (!_exclusiveFullscreenWarned && GameWindow.IsGameForeground(S.GameProcesses) && GameWindow.IsExclusiveFullscreen())
+            {
+                _exclusiveFullscreenWarned = true;
+                Log.Warn("检测到游戏处于 Direct3D 独占全屏模式：WPF 透明 CD 遮罩会被独占全屏盖住，请在游戏设置中切换为「无边框窗口」或按 Alt+Enter");
+                _tray?.Notify("检测到游戏处于独占全屏", "独占全屏会盖住 CD 计时浮窗，请在游戏「设置 → 图像」切换为无边框窗口或按 Alt+Enter。", warn: true);
             }
 
             // 采样框只跟游戏窗口走；自己的对话框开着时不采，免得把弹窗读成冷却数字
@@ -1018,10 +1019,7 @@ internal sealed partial class Host
         }
         else
         {
-            x = 0;
-            y = 0;
-            w = SystemParameters.PrimaryScreenWidth;
-            h = SystemParameters.PrimaryScreenHeight;
+            _overlay.RefreshDpi();
             _gameRect = null;
             _sampler.ClearWindow();
 
@@ -1030,10 +1028,10 @@ internal sealed partial class Host
                 _gameWindowMissing = true;
                 Log.Warn($"没找到游戏窗口（进程名 {string.Join(",", S.GameProcesses)}），改用主屏幕比例定位");
             }
-        }
 
-        _overlay.ApplyAreaDip(x, y, w, h);
-        _overlay.ReassertTopmost();
+            _overlay.ApplyAreaDip(0, 0, SystemParameters.PrimaryScreenWidth, SystemParameters.PrimaryScreenHeight);
+            _overlay.ReassertTopmost();
+        }
     }
 }
 
