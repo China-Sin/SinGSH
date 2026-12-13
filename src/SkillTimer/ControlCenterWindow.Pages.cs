@@ -515,29 +515,22 @@ internal sealed partial class ControlCenterWindow
         dataCard.Padding = new Thickness(15, 10, 15, 10);
         page.Children.Add(dataCard);
 
-        // 3. 屏幕下方提示 + 开机自启 + WGC 硬件抓屏（一行三列，保持免滚动）
+        // 3. 屏幕下方提示 + 开机自启（一行双列）
         var toastCard = HalfToggleCard("屏幕下方提示", "显示切队与开关提示", _showToastBtn);
-        toastCard.Padding = new Thickness(12, 10, 12, 10);
-        toastCard.Margin = new Thickness(0, 0, 8, 10);
+        toastCard.Padding = new Thickness(15, 9, 15, 9);
         var autoStartCard = HalfToggleCard("开机自启", "随系统登录自动启动", _autoStartBtn);
-        autoStartCard.Padding = new Thickness(12, 10, 12, 10);
-        autoStartCard.Margin = new Thickness(0, 0, 8, 10);
-        var captureCard = HalfToggleCard("WGC 硬件抓屏", "Win11/HDR 推荐（自动回退）", _captureModeBtn);
-        captureCard.Padding = new Thickness(12, 10, 12, 10);
-        captureCard.Margin = new Thickness(0, 0, 0, 10);
-        var row3 = new Grid();
-        row3.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row3.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row3.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        Grid.SetColumn(toastCard, 0);
-        Grid.SetColumn(autoStartCard, 1);
-        Grid.SetColumn(captureCard, 2);
-        row3.Children.Add(toastCard);
-        row3.Children.Add(autoStartCard);
-        row3.Children.Add(captureCard);
-        page.Children.Add(row3);
+        autoStartCard.Padding = new Thickness(15, 9, 15, 9);
+        page.Children.Add(TwoColumnRow(toastCard, autoStartCard));
 
-        // 4. 软件版本更新 + 退出程序（一行双列，免滚动）
+        // 4. 抓屏兼容（单独一行，明确黑屏/识别失效再开启）
+        var captureCard = ActionRowCard(
+            "WGC 硬件抓屏（兼容）",
+            "仅在默认抓屏黑屏或识别失效时再开启（4K 屏建议保持关闭；异常自动回退）",
+            _captureModeBtn);
+        captureCard.Padding = new Thickness(15, 9, 15, 9);
+        page.Children.Add(captureCard);
+
+        // 5. 软件版本更新 + 退出程序（一行双列）
         var updateBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         updateBtns.Children.Add(_appUpdateBtn);
         updateBtns.Children.Add(_appUpdateRecheckBtn);

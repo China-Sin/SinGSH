@@ -211,7 +211,7 @@ internal sealed partial class ControlCenterWindow : Window
         _showToastBtn = ToggleBtn(() => ShowToastToggled?.Invoke());
         _autoStartBtn = ToggleBtn(() => AutoStartToggled?.Invoke());
         _captureModeBtn = ToggleBtn(() => CaptureModeToggled?.Invoke());
-        _captureModeBtn.ToolTip = "开启后使用 Windows.Graphics.Capture（WGC）GPU 硬件抓帧，适合 Win11 高刷 / HDR / 窗口化游戏优化；异常自动回退 BitBlt";
+        _captureModeBtn.ToolTip = "仅在默认 BitBlt 抓屏黑屏或队伍/拾取识别失效时再开启（4K 屏建议保持关闭；异常自动回退 BitBlt）";
         _uiThemeBtn = new Button
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
