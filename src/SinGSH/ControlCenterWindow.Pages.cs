@@ -133,9 +133,6 @@ internal sealed partial class ControlCenterWindow
             ActionRowCard("队伍识别区域", "右侧 4 行名字识别框",
                 CompactBtn("调整区域", () => PartyRegionRequested?.Invoke(), ghost: true))));
 
-        // 第 4 行：未识别角色提醒开关（每 30 分钟在下方提醒一次）
-        page.Children.Add(ActionRowCard("未识别角色提醒", "存在未识别号位时，每 30 分钟在游戏下方提醒一次", _unresolvedRemindBtn));
-
         return page;
     }
 

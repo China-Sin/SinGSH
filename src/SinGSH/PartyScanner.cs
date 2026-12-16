@@ -233,21 +233,43 @@ internal static class PartyScanner
     /// <paramref name="frame"/> 给了就从那张现成截图上裁（离线复现用，见 <c>tools/TeamScanReplay</c>），
     /// 不给就抓屏 —— 两条路共用同一份裁切和取像素代码，探针量到的才是上线行为。
     /// </summary>
+    /// <summary>统一走 ScreenCapture（支持 WGC 硬件抓帧与 BitBlt 自动回退）将屏幕局部区域写入 Bitmap。</summary>
+    private static void CopyScreenToBitmap(int screenX, int screenY, SD.Bitmap target)
+    {
+        var rect = new SD.Rectangle(0, 0, target.Width, target.Height);
+        var data = target.LockBits(rect, SD.Imaging.ImageLockMode.WriteOnly, SD.Imaging.PixelFormat.Format32bppArgb);
+        try
+        {
+            var stride = Math.Abs(data.Stride);
+            var buf = new byte[stride * target.Height];
+            if (ScreenCapture.TryCopyRegionBgra(screenX, screenY, target.Width, target.Height, buf, stride))
+            {
+                System.Runtime.InteropServices.Marshal.Copy(buf, 0, data.Scan0, buf.Length);
+                return;
+            }
+        }
+        finally
+        {
+            target.UnlockBits(data);
+        }
+
+        using var g = SD.Graphics.FromImage(target);
+        g.CopyFromScreen(screenX, screenY, 0, 0, new SD.Size(target.Width, target.Height), SD.CopyPixelOperation.SourceCopy);
+    }
+
     private static byte[]? Grab(Box box, int upscale, SD.Bitmap? frame = null)
     {
         using var small = new SD.Bitmap(box.Width, box.Height, SD.Imaging.PixelFormat.Format32bppArgb);
 
-        using (var g = SD.Graphics.FromImage(small))
+        if (frame is null)
         {
-            if (frame is null)
-            {
-                g.CopyFromScreen(box.X, box.Y, 0, 0, new SD.Size(box.Width, box.Height), SD.CopyPixelOperation.SourceCopy);
-            }
-            else
-            {
-                g.DrawImage(frame, new SD.Rectangle(0, 0, box.Width, box.Height),
-                    new SD.Rectangle(box.X, box.Y, box.Width, box.Height), SD.GraphicsUnit.Pixel);
-            }
+            CopyScreenToBitmap(box.X, box.Y, small);
+        }
+        else
+        {
+            using var g = SD.Graphics.FromImage(small);
+            g.DrawImage(frame, new SD.Rectangle(0, 0, box.Width, box.Height),
+                new SD.Rectangle(box.X, box.Y, box.Width, box.Height), SD.GraphicsUnit.Pixel);
         }
 
         var big = new SD.Bitmap(box.Width * upscale, box.Height * upscale, SD.Imaging.PixelFormat.Format32bppArgb);
@@ -315,11 +337,7 @@ internal static class PartyScanner
             try
             {
                 using var shot = new SD.Bitmap(box.Width, box.Height, SD.Imaging.PixelFormat.Format32bppArgb);
-
-                using (var g = SD.Graphics.FromImage(shot))
-                {
-                    g.CopyFromScreen(box.X, box.Y, 0, 0, new SD.Size(box.Width, box.Height), SD.CopyPixelOperation.SourceCopy);
-                }
+                CopyScreenToBitmap(box.X, box.Y, shot);
 
                 // 保留原来的 GDI 双线性缩小（换成最近邻会让指纹更抖），只把 3200 次 GetPixel
                 // 换成一次 LockBits 拷贝 —— 指纹形状和阈值都不变。
@@ -508,15 +526,29 @@ internal static class PartyScanner
 
         try
         {
-            using var shot = new SD.Bitmap(w, h, SD.Imaging.PixelFormat.Format32bppArgb);
-
-            using (var g = SD.Graphics.FromImage(shot))
+            var stride = w * 4;
+            var raw = new byte[stride * h];
+            if (!ScreenCapture.TryCopyRegionBgra(x, y, w, h, raw, stride))
             {
-                g.CopyFromScreen(x, y, 0, 0, new SD.Size(w, h), SD.CopyPixelOperation.SourceCopy);
-            }
+                using var shot = new SD.Bitmap(w, h, SD.Imaging.PixelFormat.Format32bppArgb);
+                using (var g = SD.Graphics.FromImage(shot))
+                {
+                    g.CopyFromScreen(x, y, 0, 0, new SD.Size(w, h), SD.CopyPixelOperation.SourceCopy);
+                }
 
-            var rect = new SD.Rectangle(0, 0, w, h);
-            var data = shot.LockBits(rect, SD.Imaging.ImageLockMode.ReadOnly, SD.Imaging.PixelFormat.Format32bppArgb);
+                var rect = new SD.Rectangle(0, 0, w, h);
+                var data = shot.LockBits(rect, SD.Imaging.ImageLockMode.ReadOnly, SD.Imaging.PixelFormat.Format32bppArgb);
+                try
+                {
+                    stride = Math.Abs(data.Stride);
+                    raw = new byte[stride * h];
+                    System.Runtime.InteropServices.Marshal.Copy(data.Scan0, raw, 0, raw.Length);
+                }
+                finally
+                {
+                    shot.UnlockBits(data);
+                }
+            }
 
             var grey = 0;
             var white = 0;
@@ -524,42 +556,31 @@ internal static class PartyScanner
             long sum = 0;
             var n = 0;
 
-            try
+            for (var py = 0; py < h; py += 2)
             {
-                var stride = Math.Abs(data.Stride);
-                var raw = new byte[stride * h];
-                System.Runtime.InteropServices.Marshal.Copy(data.Scan0, raw, 0, raw.Length);
+                var row = py * stride;
 
-                for (var py = 0; py < h; py += 2)
+                for (var px = 0; px < w; px += 2)
                 {
-                    var row = py * stride;
+                    var p = row + px * 4;
+                    var luma = (raw[p + 2] * 299 + raw[p + 1] * 587 + raw[p] * 114) / 1000;
 
-                    for (var px = 0; px < w; px += 2)
+                    sum += luma;
+                    n++;
+
+                    if (luma is >= 140 and <= 225)
                     {
-                        var p = row + px * 4;
-                        var luma = (raw[p + 2] * 299 + raw[p + 1] * 587 + raw[p] * 114) / 1000;
-
-                        sum += luma;
-                        n++;
-
-                        if (luma is >= 140 and <= 225)
-                        {
-                            grey++;
-                        }
-                        else if (luma > 225)
-                        {
-                            white++;
-                        }
-                        else if (luma < 90)
-                        {
-                            dark++;
-                        }
+                        grey++;
+                    }
+                    else if (luma > 225)
+                    {
+                        white++;
+                    }
+                    else if (luma < 90)
+                    {
+                        dark++;
                     }
                 }
-            }
-            finally
-            {
-                shot.UnlockBits(data);
             }
 
             return new BandStat(grey, white, dark, n == 0 ? 0 : (double)sum / n);

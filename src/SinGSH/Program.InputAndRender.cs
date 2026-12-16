@@ -803,19 +803,6 @@ internal sealed partial class Host
             _ = Task.Run(AutoCheckTeam);
         }
 
-        // 未识别角色定期提醒：队伍存在未识别号位、开关开启、游戏前台且距上次提醒满 30 分钟时，在下方提示一次。
-        if (foreground && _teamToast is null
-            && UnresolvedTeamReminder.ShouldRemindNow(S.UnresolvedTeamRemind, _unresolvedSlots, now, _lastUnresolvedRemindMs))
-        {
-            _lastUnresolvedRemindMs = now;
-            var msg = UnresolvedTeamReminder.FormatMessage(_unresolvedSlots);
-            if (msg.Length > 0)
-            {
-                Log.Info($"未识别角色定期提醒（每 30 分钟）：{msg.Replace("\n", "，")}");
-                ShowToast(msg, UnresolvedToastMs);
-            }
-        }
-
         // 切出游戏**不暂停计时**（用户 2026-10-17 定：倒计时照走，不考虑暂停）。
         // 遮罩本身还是会在失焦时收起来（hideWhenGameUnfocused），回来时看到的是已经走完的数。
 
@@ -888,7 +875,7 @@ internal sealed partial class Host
             _toastLastRenderMs = now;
             _toastFrames++;
 
-            if (_toastVisibleMs >= _teamToastDurationMs)
+            if (_toastVisibleMs >= TeamToastMs)
             {
                 toast = null;
                 _teamToast = null;

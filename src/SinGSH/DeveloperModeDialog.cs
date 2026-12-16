@@ -731,6 +731,10 @@ internal sealed class DeveloperModeDialog : Window
         Nudge("压扁", () => NudgeParty(_partyHeight, -0.002, 0.015, 0.20));
         Nudge("行距 +", () => NudgeParty(_partyRowStep, +0.001, 0.02, 0.25));
         Nudge("行距 -", () => NudgeParty(_partyRowStep, -0.001, 0.02, 0.25));
+        Nudge("方块 ←", () => NudgeParty(_partyBadgeX, -0.001, 0.01, 0.25));
+        Nudge("方块 →", () => NudgeParty(_partyBadgeX, +0.001, 0.01, 0.25));
+        Nudge("方块 ↑", () => NudgeParty(_partyBadgeY, -0.001, -0.08, 0.08));
+        Nudge("方块 ↓", () => NudgeParty(_partyBadgeY, +0.001, -0.08, 0.08));
         panel.Children.Add(nudgeWrap);
 
         card.Child = panel;

@@ -64,7 +64,7 @@ internal static partial class Program
         Case("普通拾取复核：同一键帽文字允许按，背景轻微变化不拦", AutoPick_Keycap_Proof_Allows_Same_Text);
         Case("普通拾取复核：文字变化、位置变化或键帽消失都禁止按", AutoPick_Keycap_Proof_Rejects_Changes);
         Case("全区域兜底：首帧和动画变化帧跳过，稳定帧才允许", AutoPick_Full_Region_Requires_Stable_Keycap);
-        Case("生物白名单：BWIKI 106 条可捕捉生物全在，不能捕捉的不加", AutoPick_Wildlife_Defaults);
+        Case("生物白名单：官方观测枢可捕获生物 + 蝴蝶/萤火虫/晶蝶，不含拾取/采集", AutoPick_Wildlife_Defaults);
         Case("自动拾取出厂清单：覆盖全量采集/掉落，清理后不重复", AutoPick_Defaults);
         Case("写自动拾取设置：开关/测试/白名单/黑名单只动这几个键", AutoPick_Writer);
         Say(string.Empty);
@@ -145,7 +145,7 @@ internal static partial class Program
         Case("米游社实时便笺：DS2 签名、JSON 解析（含历练点）与树脂推算", Miyoushe_DailyNote_Ds2_Parse_Estimate);
         Case("实时便笺提醒：体力>150 / 宝钱>1500 阈值与 30 分钟冷却", Miyoushe_DailyNote_Alert_Thresholds_And_Cooldown);
         Case("数据自动更新开关与 24h 周期/更新日志持久化", DataUpdateHistory_Due_Record_And_AutoUpdateSwitch);
-        Case("BWIKI 角色列表实时解析（parse/links）与未填数值骨架页不写入 NonChars", BwikiUpdater_ParseLinks_And_NonCharCache_Rules);
+        Case("官方观测枢解析：角色名规范化、标签过滤、动物去后缀与圣遗物单件提取", ObcWikiUpdater_Parsing_Rules);
         Case("快捷键仅前台开关、满树脂提醒开关与分离存储备份", NewSettings_Writers_And_SplitBackup);
         Case("软件版本更新检测：版本号归一化与新旧比对", AppUpdateChecker_Version_Comparison);
         Case("21:9 / 16:10 视口自适应映射与抓屏模式写盘", UiViewport_And_CaptureMode_Tests);

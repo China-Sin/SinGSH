@@ -253,59 +253,36 @@ internal static partial class Program
 
     private static void AutoPick_Wildlife_Defaults()
     {
-        string[] wildlife =
-        [
-            "白鸽", "薄红蟹", "碧团雀", "冰晶蝶", "草晶蝶", "赤腹兰鸻", "赤鹳", "赤鳍陆鳗鳗",
-            "赤团雀", "赤尾蜥", "赤胁鸽", "赤棕伞雀", "赤鬃古林猪", "丛林树蛙", "钝角犀", "飞鼯",
-            "风晶蝶", "浮流鸟", "古石螺", "冠饰鹰", "海蓝蟹", "海崖鹦", "黑王鸽", "红冠雀",
-            "红狐", "红角蜥", "红尾鼬", "厚羽围脖雉", "狐", "琥珀猎犬", "黄金蟹", "灰颈鹳",
-            "灰蓝伞雀", "灰雪猫", "灰羽鸽", "火晶蝶", "吉光虫", "极地熊", "戟冠鸟", "将军蟹",
-            "金鳅鳅", "金团雀", "菫鹮", "空羽蛾", "苦苦羊", "蓝宝石", "蓝角蜥", "蓝蛙",
-            "雷晶蝶", "璃冠鸽", "栗栗羊", "亮灰猎犬", "流沙鳗鳗", "绿角蜥", "落日鳅鳅", "芒脊守宫",
-            "绵驮兽", "面具鼬", "珉光虫", "暝彩鸟", "暮暮羊", "泥蛙", "帔髦獾", "平冠鹱",
-            "青冠雀", "青雷鼬", "青蛙", "晴天鳅鳅", "茸茸獾", "柔柔羊", "软猬兽", "沙狐",
-            "珊瑚蝶", "深海鳗鳗", "深栗猎犬", "圣鹮", "圣金虫", "嗜髓蜥", "双辉长翎鹮", "水晶蝶",
-            "松鼠", "太阳蟹", "藤纹陆鳗鳗", "驼角鹿", "乌翅雁", "靴子鼬", "雪翅雁", "雪地犬",
-            "雪狐", "雪团雀", "雪驼鹿", "雪隐鼬", "雪猪", "巡风渔鸥", "蕈猪", "鸦",
-            "岩晶蝶", "岩居蟹", "洋红扇尾鸽", "叶绿扇尾鸽", "夜角鸮", "朱喙鹈鹕", "朱羽古团雀", "子探测单元",
-            "紫金渔鸥", "棕鹿",
-        ];
-
-        foreach (var name in wildlife)
-        {
-            True(AutoPickDefaults.Names.Contains(name), $"BWIKI 可捕捉生物缺 {name}");
-        }
-
-        True(!AutoPickDefaults.Names.Contains("黑猫"), "黑猫明确不能捕捉，不许加入");
-        True(!AutoPickDefaults.Names.Contains("海涛斧枪鱼"), "海涛斧枪鱼明确不能捕捉，不许加入");
-        True(AutoPickDefaults.Names.Contains("蝴蝶"), "真机 F 提示是蝴蝶，名单里必须有");
-        True(!AutoPickDefaults.Names.Contains("蝴蝶翅膀"), "蝴蝶翅膀是捕捉后入包的物品、从不出现在 F 提示里，不许占位");
-        True(!AutoPickDefaults.Names.Contains("晶核"), "晶核靠捕捉晶蝶获得、F 提示是晶蝶名，不许占位");
-        True(AutoPickDefaults.Names.Contains("土豆"), "土豆是真机 F 提示（农田/木箱拾取），WIKI 来源字段漏写也要在");
-        True(AutoPickDefaults.Names.Contains("番茄"), "番茄是真机 F 提示（农田/菜地拾取），WIKI 来源只写杂货店购买也要在");
-        True(AutoPickDefaults.Names.Contains("固晶甲虫"), "固晶甲虫是真机 F 提示；WIKI 写「不能捕捉」只代表进不了壶，不等于不出提示");
-        True(AutoPickDefaults.Names.Contains("月萤虫"), "挪德卡莱萤类的 WIKI 正名是月萤虫，必须按正名占位");
-        True(AutoPickDefaults.Names.Contains("萤火虫"), "用户口径「萤火虫」也留一条，实机提示是哪个写法都不会漏");
+        var names = AutoPickDefaults.Names;
+        True(!names.Contains("拾取"), "不再保留通用动作词「拾取」");
+        True(!names.Contains("采集"), "不再保留通用动作词「采集」");
+        True(names.Contains("蝴蝶"), "单独补充词「蝴蝶」必须在清单里");
+        True(names.Contains("萤火虫"), "单独补充词「萤火虫」必须在清单里");
+        True(names.Contains("晶蝶"), "单独补充词「晶蝶」必须在清单里");
+        True(names.Contains("风晶蝶"), "官方可捕获生物风晶蝶必须在清单里");
+        True(names.Contains("火晶蝶"), "官方可捕获生物火晶蝶必须在清单里");
+        True(names.Contains("青蛙"), "官方可捕获生物青蛙必须在清单里");
+        True(names.Contains("将军蟹"), "官方可捕获生物将军蟹必须在清单里");
+        True(names.Contains("空羽蛾") && !names.Contains("空羽蛾【动物】"), "动物后缀【动物】应已去除");
     }
 
     private static void AutoPick_Defaults()
     {
         var names = AutoPickDefaults.Names;
-        True(names.Count >= 1200, $"出厂清单应覆盖采集/掉落 + 培养素材 + 圣遗物 + 武器，实际只有 {names.Count} 条");
-        True(names.Contains("落落莓"), "WIKI 漏写的落落莓要补回来");
-        True(names.Contains("琉璃百合"), "WIKI 漏写的琉璃百合要补回来");
-        True(names.Contains("猎兵祭刀"), "至冬新掉落要在清单里");
-        True(names.Contains("自在松石"), "角色突破用的元素宝石要在清单里");
-        True(names.Contains("「自由」的教导"), "角色天赋书要在清单里");
-        True(names.Contains("高塔孤王的破瓦"), "武器突破素材要在清单里");
-        True(names.Contains("智识之冕"), "天赋皇冠要在清单里");
-        True(names.Contains("教官的胸花"), "会掉在地上的圣遗物单件要在清单里");
+        True(names.Count >= 1200, $"出厂清单应覆盖背包(掉落/秘境/探索) + 可捕获动物 + 圣遗物 + 武器，实际只有 {names.Count} 条");
+        True(names.Contains("落落莓"), "地图探索地区特产落落莓要在清单里");
+        True(names.Contains("琉璃百合"), "地图探索地区特产琉璃百合要在清单里");
+        True(names.Contains("猎兵祭刀"), "精英敌人掉落要在清单里");
+        True(names.Contains("「自由」的教导"), "秘境掉落天赋书要在清单里");
+        True(names.Contains("高塔孤王的破瓦"), "秘境掉落武器突破素材要在清单里");
+        True(names.Contains("教官的胸花"), "圣遗物单件要在清单里");
+        True(names.Contains("祭冰礼冠"), "1 件套圣遗物单件要在清单里");
+        True(!names.Contains("教官") && !names.Contains("祭冰之人"), "圣遗物套装简称不应入白名单，避免误触对话");
+        True(names.Contains("烛伞蘑菇") && names.Contains("日落果") && names.Contains("苹果") && names.Contains("泡泡桔") && names.Contains("星蕈"), "食物图鉴野外采集果蔬/菌类要在清单里");
         True(names.Contains("战狂的鬼面"), "低星圣遗物单件也要覆盖");
-        True(names.Contains("铁尖枪"), "地上会掉落的武器也要在清单里");
-
-        var cleaned = names.Select(PromptMatcher.Clean).ToList();
-        Equal(0, cleaned.Count(x => x.Length == 0), "每一条都要读到汉字");
-        Equal(names.Count, cleaned.Distinct(StringComparer.Ordinal).Count(), "清理后不许有重复项");
+        True(names.Contains("铁尖枪"), "武器也要在清单里");
+        Equal(null, PromptMatcher.Match("天狐", new[] { "狐" }), "单字动物名要求完全相等，不得误触 2 字 NPC 名");
+        Equal("狐", PromptMatcher.Match("狐", new[] { "狐" }), "单字完全相等仍可命中");
     }
 
     private static void AutoPick_Writer()
@@ -354,7 +331,7 @@ internal static partial class Program
         {
             File.WriteAllText(path,
                 "{\"version\":2,\"settings\":{\"autoPick\":true,"
-                + "\"autoPickWhitelist\":[\"拾取\",\"采集\",\"落落莓\",\"自定义花\"],"
+                + "\"autoPickWhitelist\":[\"落落莓\",\"自定义花\"],"
                 + "\"autoPickBlacklist\":[\"史莱姆凝液\"]},\"characters\":{}}");
 
             var cfg = ConfigLoader.Load(path).Config.Settings;

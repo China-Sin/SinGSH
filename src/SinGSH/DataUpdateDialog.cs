@@ -27,11 +27,12 @@ internal sealed class DataUpdateDialog : Window
     private readonly ProgressBar _bar = new();
     private readonly TextBox _detail = new();
     private readonly Button _scanBtn;
+    private readonly Button _refreshAllBtn;
     private readonly Button _confirmBtn;
     private readonly Button _actionBtn;
     private readonly DispatcherTimer _cooldownTimer;
     private CancellationTokenSource? _cts;
-    private BwikiUpdater.ScanResult? _pendingScan;
+    private ObcWikiUpdater.ScanResult? _pendingScan;
     private bool _running;
 
     public event Action? Updated;
@@ -61,14 +62,14 @@ internal sealed class DataUpdateDialog : Window
         var head = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
         head.Children.Add(new TextBlock
         {
-            Text = "从 BWIKI 增量更新数据",
+            Text = "从米游社官方观测枢 WIKI 增量更新数据",
             Foreground = Text,
             FontSize = 18,
             FontWeight = FontWeights.SemiBold,
         });
         head.Children.Add(new TextBlock
         {
-            Text = "为避免触发 BWIKI 限流，一轮最多扫描 64 条未检查词条；如果数据过多，请每隔 5 分钟再次扫描。扫描结果经你确认后才会写入，绝不覆盖手改技能时间、队伍与黑白名单。",
+            Text = "直连米游社官方观测枢拉取角色技能与物品白名单（背包掉落/地图探索、可捕获生物、武器、圣遗物），仅增量同步本地未收录项，经你确认后写入，绝不覆盖手改技能时间、队伍与黑白名单。",
             Foreground = Hint,
             FontSize = 12.5,
             TextWrapping = TextWrapping.Wrap,
@@ -78,7 +79,7 @@ internal sealed class DataUpdateDialog : Window
         root.Children.Add(head);
 
         var progPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
-        _status.Text = "点击下方「开始扫描」检查 BWIKI 是否有新角色或新物品。";
+        _status.Text = "点击下方「开始扫描」检查米游社官方观测枢是否有新角色或新物品。";
         _status.Foreground = Text;
         _status.FontSize = 13;
         _status.TextWrapping = TextWrapping.Wrap;
@@ -105,7 +106,7 @@ internal sealed class DataUpdateDialog : Window
         _detail.BorderBrush = CardBorder;
         _detail.BorderThickness = new Thickness(1);
         _detail.Padding = new Thickness(10, 8, 10, 8);
-        _detail.Text = "就绪：点击「开始扫描」后将连接 BWIKI 检查未入库的新角色与新物品。";
+        _detail.Text = "就绪：点击「开始扫描」后将连接米游社官方观测枢检查未入库的新角色与新物品。";
         Grid.SetRow(_detail, 2);
         root.Children.Add(_detail);
 
@@ -119,7 +120,7 @@ internal sealed class DataUpdateDialog : Window
         _scanBtn = new Button
         {
             Content = "开始扫描",
-            MinWidth = 112,
+            MinWidth = 104,
             MinHeight = 36,
             FontSize = 13,
             Margin = new Thickness(0, 0, 10, 0),
@@ -129,6 +130,21 @@ internal sealed class DataUpdateDialog : Window
             _scanBtn.Style = scanPrimary;
         }
         _scanBtn.Click += (_, _) => _ = RunScanAsync();
+
+        _refreshAllBtn = new Button
+        {
+            Content = "全量刷新原值",
+            MinWidth = 112,
+            MinHeight = 36,
+            FontSize = 13,
+            Margin = new Thickness(0, 0, 10, 0),
+            ToolTip = "重新拉取所有已有角色的官方技能原值（绝不覆盖手改技能时间、队伍与黑白名单）",
+        };
+        if (Theme.Ghost is { } refreshGhost)
+        {
+            _refreshAllBtn.Style = refreshGhost;
+        }
+        _refreshAllBtn.Click += (_, _) => _ = RunFullRefreshAsync();
 
         _confirmBtn = new Button
         {
@@ -182,6 +198,7 @@ internal sealed class DataUpdateDialog : Window
         };
 
         footer.Children.Add(_scanBtn);
+        footer.Children.Add(_refreshAllBtn);
         footer.Children.Add(_confirmBtn);
         footer.Children.Add(_actionBtn);
         Grid.SetRow(footer, 3);
@@ -209,6 +226,7 @@ internal sealed class DataUpdateDialog : Window
         if (_running || DataUpdateHistory.IsScanning)
         {
             _scanBtn.IsEnabled = false;
+            _refreshAllBtn.IsEnabled = false;
             _scanBtn.Content = _running ? "扫描中…" : "后台同步中…";
             return;
         }
@@ -218,21 +236,23 @@ internal sealed class DataUpdateDialog : Window
         {
             var secs = (int)Math.Ceiling(remain.TotalSeconds);
             _scanBtn.IsEnabled = false;
+            _refreshAllBtn.IsEnabled = false;
             _scanBtn.Content = $"冷却中 ({secs / 60:00}:{secs % 60:00})";
             if (_pendingScan is null && _detail.Text.StartsWith("就绪：", StringComparison.Ordinal))
             {
                 _status.Foreground = Hint;
-                _status.Text = $"距离上次扫描不足 5 分钟，请等待 {secs / 60:00}:{secs % 60:00} 后再扫描。";
+                _status.Text = $"请等待 {secs} 秒后再扫描。";
             }
         }
         else
         {
             _scanBtn.IsEnabled = true;
+            _refreshAllBtn.IsEnabled = true;
             _scanBtn.Content = "开始扫描";
             if (_pendingScan is null && _detail.Text.StartsWith("就绪：", StringComparison.Ordinal))
             {
                 _status.Foreground = Text;
-                _status.Text = "点击下方「开始扫描」检查 BWIKI 是否有新角色或新物品。";
+                _status.Text = "点击下方「开始扫描」检查米游社官方观测枢是否有新角色或新物品。";
             }
         }
     }
@@ -267,11 +287,11 @@ internal sealed class DataUpdateDialog : Window
             _detail.ScrollToEnd();
         });
 
-        Log.Info("BWIKI 数据更新：开始手动增量扫描");
-        BwikiUpdater.ScanResult scan;
+        Log.Info("官方观测枢数据更新：开始手动增量扫描");
+        ObcWikiUpdater.ScanResult scan;
         try
         {
-            scan = await BwikiUpdater.ScanAsync(_configPath, _existingCharacters, progress, _cts.Token);
+            scan = await ObcWikiUpdater.ScanAsync(_configPath, _existingCharacters, progress, _cts.Token);
         }
         finally
         {
@@ -289,7 +309,7 @@ internal sealed class DataUpdateDialog : Window
             _status.Foreground = Bad;
             _status.Text = scan.Error ?? "扫描失败";
             _actionBtn.Content = "关闭";
-            Log.Warn($"BWIKI 数据更新失败：{scan.Error}（限流={scan.RateLimited}，已查角色={scan.CheckedCharPages}，已查物品={scan.CheckedItemPages}）");
+            Log.Warn($"官方观测枢数据更新失败：{scan.Error}（已查角色={scan.CheckedCharPages}，已查圣遗物={scan.CheckedItemPages}）");
             lines.Add("");
             lines.Add("结果：" + (scan.Error ?? "扫描失败"));
             _detail.Text = string.Join(Environment.NewLine, lines);
@@ -297,8 +317,8 @@ internal sealed class DataUpdateDialog : Window
             return;
         }
 
-        Log.Info($"BWIKI 数据更新扫描完成：新增角色 {scan.NewCharacters.Count} 名、新增物品 {scan.NewItems.Count} 件"
-                 + $"（校验角色 {scan.CheckedCharPages} 页、物品 {scan.CheckedItemPages} 页，缓存跳过 {scan.SkippedByCache} 条"
+        Log.Info($"官方观测枢数据更新扫描完成：新增角色 {scan.NewCharacters.Count} 名、新增物品 {scan.NewItems.Count} 件"
+                 + $"（拉取角色 {scan.CheckedCharPages} 页、圣遗物 {scan.CheckedItemPages} 套，缓存跳过 {scan.SkippedByCache} 条"
                  + (string.IsNullOrEmpty(scan.Warning) ? "" : $"；备注：{scan.Warning}") + "）");
 
         lines.Add("");
@@ -377,12 +397,12 @@ internal sealed class DataUpdateDialog : Window
         }
 
         _confirmBtn.IsEnabled = false;
-        var applied = BwikiUpdater.Apply(_configPath, _pendingScan);
+        var applied = ObcWikiUpdater.Apply(_configPath, _pendingScan);
         if (!applied.Ok)
         {
             _status.Foreground = Bad;
             _status.Text = applied.Error ?? "写入失败";
-            Log.Fail("BWIKI 数据更新写入失败：" + applied.Error);
+            Log.Fail("官方观测枢数据更新写入失败：" + applied.Error);
             _confirmBtn.IsEnabled = true;
             return;
         }
@@ -390,7 +410,7 @@ internal sealed class DataUpdateDialog : Window
         DataUpdateHistory.Record(_configPath, "手动更新", _pendingScan, applied);
         var charNames = string.Join("、", _pendingScan.NewCharacters.Keys);
         var itemNames = string.Join("、", _pendingScan.NewItems.Select(x => x.Name));
-        Log.Info($"BWIKI 数据更新已确认写入：角色 +{applied.AddedCharacters}（{(charNames.Length == 0 ? "无" : charNames)}），"
+        Log.Info($"官方观测枢数据更新已确认写入：角色 +{applied.AddedCharacters}（{(charNames.Length == 0 ? "无" : charNames)}），"
                  + $"物品 +{applied.AddedItems}（{(itemNames.Length == 0 ? "无" : itemNames)}）");
 
         _pendingScan = null;
@@ -402,6 +422,67 @@ internal sealed class DataUpdateDialog : Window
         _detail.ScrollToEnd();
         RefreshCooldownUi();
 
+        Updated?.Invoke();
+    }
+
+    private async Task RunFullRefreshAsync()
+    {
+        if (_running || RemainingCooldown() > TimeSpan.Zero || !DataUpdateHistory.TryBeginScan())
+        {
+            RefreshCooldownUi();
+            return;
+        }
+
+        _running = true;
+        _pendingScan = null;
+        DataUpdateHistory.MarkScanCooldown();
+        _confirmBtn.Visibility = Visibility.Collapsed;
+        _actionBtn.Content = "取消";
+        _actionBtn.IsEnabled = true;
+        _bar.IsIndeterminate = true;
+        _bar.Value = 0;
+        _status.Foreground = Text;
+        RefreshCooldownUi();
+
+        _cts = new CancellationTokenSource();
+        var lines = new List<string>();
+        var progress = new Progress<string>(msg =>
+        {
+            _status.Text = msg;
+            lines.Add($"[{DateTime.Now:HH:mm:ss}] {msg}");
+            _detail.Text = string.Join(Environment.NewLine, lines);
+            _detail.ScrollToEnd();
+        });
+
+        Log.Info("官方观测枢数据更新：开始全量刷新已有角色原值");
+        ObcWikiUpdater.FullRefreshResult res;
+        try
+        {
+            res = await ObcWikiUpdater.RefreshAllCharactersAsync(_configPath, progress, _cts.Token);
+        }
+        finally
+        {
+            DataUpdateHistory.EndScan();
+            _running = false;
+        }
+
+        _bar.IsIndeterminate = false;
+        _bar.Value = 100;
+        _actionBtn.IsEnabled = true;
+        _actionBtn.Content = "关闭";
+        RefreshCooldownUi();
+
+        if (!res.Ok)
+        {
+            _status.Foreground = Bad;
+            _status.Text = res.Error ?? "全量刷新失败";
+            Log.Warn("官方观测枢全量刷新失败：" + res.Error);
+            return;
+        }
+
+        _status.Foreground = Good;
+        _status.Text = $"已全量刷新 {res.RefreshedCharacters} 名角色原值并热生效（手改覆盖完好保留）。";
+        Log.Info($"官方观测枢全量刷新完成：成功 {res.RefreshedCharacters} 名，失败 {res.FailedCharacters} 名");
         Updated?.Invoke();
     }
 

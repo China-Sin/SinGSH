@@ -143,8 +143,8 @@ internal sealed partial class SkillTimeEditor
             var newCd = Diff(cd, variant?.Cd);
             var newDur = Diff(dur, variant?.Dur);
             var wasPress = variant?.DurFrom == "press";
-            var wantPress = (tap ? _fromPress : _fromPressHold).IsChecked == true;
-            var newFrom = wantPress != wasPress ? (wantPress ? "press" : "release") : null;
+            var wantPress = skill == "E" && (tap ? _fromPress : _fromPressHold).IsChecked == true;
+            var newFrom = skill == "E" && wantPress != wasPress ? (wantPress ? "press" : "release") : null;
 
             if (newCd is null && newDur is null && newFrom is null && note.Length == 0)
             {
@@ -315,8 +315,8 @@ internal sealed partial class SkillTimeEditor
 
         Reread();
         Changed?.Invoke();
-        Log.Info($"已清掉 {key} {skill} 的覆盖，回到 BWIKI 原值");
-        Say("该档已回到 BWIKI 原值。");
+        Log.Info($"已清掉 {key} {skill} 的覆盖，回到官方 WIKI 原值");
+        Say("该档已回到官方 WIKI 原值。");
     }
 
     private void UndoLast()
@@ -505,7 +505,7 @@ internal sealed partial class SkillTimeEditor
         _status.Foreground = warn ? Warn : InfoDim;
     }
 
-    /// <summary>当前角色在 BWIKI 有独立的「角色/攻略」页；主角统一开旅行者页。</summary>
+    /// <summary>在浏览器打开当前角色在米游社官方观测枢的词条攻略页。</summary>
     private void OpenStrategyPage()
     {
         var name = _picked;
@@ -516,10 +516,7 @@ internal sealed partial class SkillTimeEditor
             return;
         }
 
-        var page = name is "水主" or "火主" or "风主" or "雷主" or "草主" or "岩主" or "冰主"
-            ? "旅行者"
-            : name;
-        var url = $"https://wiki.biligame.com/ys/{Uri.EscapeDataString(page)}/{Uri.EscapeDataString("攻略")}";
+        var url = ObcWikiUpdater.GetCharacterGuideUrl(_configPath, name);
 
         try
         {
@@ -528,7 +525,7 @@ internal sealed partial class SkillTimeEditor
                 FileName = url,
                 UseShellExecute = true,
             });
-            Say($"已打开「{name}」的 BWIKI 攻略页");
+            Say($"已打开「{name}」的官方观测枢攻略页");
         }
         catch (Exception e)
         {
@@ -736,7 +733,7 @@ internal sealed partial class SkillTimeEditor
 
         if (CharacterElements.Map.ContainsKey(name))
         {
-            Say($"「{display}」是 BWIKI 已有角色，不能从「删除新角色」里删。", warn: true);
+            Say($"「{display}」是官方 WIKI 已有角色，不能从「删除新角色」里删。", warn: true);
             return;
         }
 

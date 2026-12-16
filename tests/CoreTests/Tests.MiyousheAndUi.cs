@@ -669,7 +669,7 @@ internal static partial class Program
     {
         var cfg = ConfigLoader.Load(ShippedConfigPath()).Config;
         var unknown = cfg.Characters.Keys.Where(n => CharacterElements.Of(n).Length == 0).OrderBy(n => n, StringComparer.Ordinal).ToList();
-        Equal("奇偶", string.Join(",", unknown), "元素查不到的角色只有这一份名单（新增了就要么补数据、要么写清理由）");
+        Equal("奇偶·女性,奇偶·男性", string.Join(",", unknown), "元素查不到的角色只有这一份名单（新增了就要么补数据、要么写清理由）");
 
         var bogus = cfg.Characters.Keys.Select(CharacterElements.Of)
             .Where(e => e.Length > 0 && !CharacterNames.TravelerElements.Contains(e)).ToList();
@@ -802,9 +802,9 @@ internal static partial class Program
                 },
             };
             var newElems = new Dictionary<string, string> { ["瓦列里"] = "雷" };
-            var newItems = new List<BwikiUpdater.ItemCandidate> { new("冰魄虫", "生物图鉴·其他") };
-            var scan = new BwikiUpdater.ScanResult(true, newChars, newElems, newItems, 1, 1, 0, false, null, null);
-            var applied = new BwikiUpdater.ApplyResult(true, 1, 1, null);
+            var newItems = new List<ObcWikiUpdater.ItemCandidate> { new("冰魄虫", "动物可捕获") };
+            var scan = new ObcWikiUpdater.ScanResult(true, newChars, newElems, newItems, 1, 1, 0, false, null, null);
+            var applied = new ObcWikiUpdater.ApplyResult(true, 1, 1, null);
 
             DataUpdateHistory.Record(cfgPath, "自动更新", scan, applied, nowOverride: t0);
 
@@ -833,45 +833,50 @@ internal static partial class Program
         }
     }
 
-    private static void BwikiUpdater_ParseLinks_And_NonCharCache_Rules()
+    private static void ObcWikiUpdater_Parsing_Rules()
     {
-        var parseV2 = System.Text.Json.Nodes.JsonNode.Parse("""
+        Equal("旅行者/风", ObcWikiUpdater.NormalizeCharacterName("旅行者·风"), "旅行者·风 应规范为 旅行者/风");
+        Equal("达妮卡", ObcWikiUpdater.NormalizeCharacterName("达妮卡"), "普通角色名应保持不变");
+        Equal("", ObcWikiUpdater.NormalizeCharacterName("旅行者"), "不带元素的旅行者应跳过");
+        Equal("空羽蛾", ObcWikiUpdater.NormalizeAnimalName("空羽蛾【动物】"), "动物展示后缀应剥离");
+
+        var tags = ObcWikiUpdater.ExtractFilterTags(
+            "{\"c_13\":{\"filter\":{\"text\":\"[\\\"道具类型/食材\\\",\\\"获取方式/地图探索\\\"]\"}}}", "c_13");
+        True(ObcWikiUpdater.IsCollectibleBagItem(tags, out var src) && src == "地图探索", "地图探索应命中");
+
+        var animalTags = ObcWikiUpdater.ExtractFilterTags(
+            "{\"c_49\":{\"filter\":{\"text\":\"[\\\"动物类型/其他\\\",\\\"是否可捕获/是\\\"]\"}}}", "c_49");
+        True(ObcWikiUpdater.IsCapturableAnimal(animalTags), "是否可捕获/是 应命中");
+
+        var artPage = System.Text.Json.Nodes.JsonNode.Parse("""
         {
-          "parse": {
-            "title": "角色",
-            "links": [
-              { "ns": 0, "title": "达妮卡", "exists": true },
-              { "ns": 0, "title": "安娜丝塔夏", "exists": true },
-              { "ns": 0, "title": "未建页红链", "exists": false },
-              { "ns": 14, "title": "分类:角色", "exists": true }
-            ]
+          "retcode": 0,
+          "data": {
+            "page": {
+              "modules": [
+                {
+                  "components": [
+                    { "component_id": "artifact_list_v2", "data": "{\"name\":{\"key\":\"生之花：\",\"value\":[\"尘露一捻\"]}}" },
+                    { "component_id": "artifact_list_v2", "data": "{\"name\":{\"key\":\"死之羽：\",\"value\":[\"清溪拾羽\"]}}" }
+                  ]
+                }
+              ]
+            }
           }
         }
-        """);
-        var linksV2 = BwikiUpdater.ParsePageLinksResponse(parseV2);
-        True(linksV2 is not null, "应解析出 action=parse v2 链接列表");
-        Equal(2, linksV2!.Count, "应仅收录 ns=0 且已建页的词条");
-        True(linksV2.Contains("达妮卡") && linksV2.Contains("安娜丝塔夏"), "应包含新上架角色");
+        """)!;
+        var pieces = ObcWikiUpdater.ParseArtifactPieces(artPage);
+        Equal(2, pieces.Count, "应提取 2 个圣遗物单件名");
+        True(pieces.Contains("尘露一捻") && pieces.Contains("清溪拾羽"), "单件名不匹配");
 
-        var parseV1 = System.Text.Json.Nodes.JsonNode.Parse("""
-        {
-          "parse": {
-            "links": [
-              { "ns": 0, "exists": "", "*": "达妮卡" },
-              { "ns": 0, "*": "红链" },
-              { "ns": 4, "exists": "", "*": "原神WIKI:说明" }
-            ]
-          }
-        }
-        """);
-        var linksV1 = BwikiUpdater.ParsePageLinksResponse(parseV1);
-        True(linksV1 is not null && linksV1.Count == 1 && linksV1[0] == "达妮卡", "应兼容 formatversion=1 返回格式");
-
-        var skeletonWikitext = "{{角色技能|开始}}\n{{天赋技能|7\n|技能名=长冬破晓\n|属性1=\n|属性1LV1=\n}}";
-        True(!BwikiUpdater.ShouldCacheAsNonCharacter(skeletonWikitext), "含 {{天赋技能 但未填数值的新角色骨架页绝不应写入 NonChars");
-        True(!BwikiUpdater.ShouldCacheAsNonCharacter(""), "空文本不应写入 NonChars");
-        True(!BwikiUpdater.ShouldCacheAsNonCharacter("   "), "空白文本不应写入 NonChars");
-        True(BwikiUpdater.ShouldCacheAsNonCharacter("{{导航}} 这里是角色筛选页面"), "有正文且不含 {{天赋技能 的非角色页应写入 NonChars");
+        // 全量出厂角色守门：每个角色都必须同时具备 E 与 Q 的冷却时间（杜绝莫娜/神里绫华因替代冲刺错位缺 Q）
+        var shipped = ConfigLoader.Load(ShippedConfigPath()).Config;
+        var missingEq = shipped.Characters
+            .Where(kv => kv.Value.GetValueOrDefault("E")?.Tap?.Cd is not > 0
+                      || kv.Value.GetValueOrDefault("Q")?.Tap?.Cd is not > 0)
+            .Select(kv => kv.Key)
+            .ToList();
+        Equal(0, missingEq.Count, "存在缺 E 或缺 Q 冷却的角色：" + string.Join("、", missingEq));
     }
 
     private static void AppUpdateChecker_Version_Comparison()

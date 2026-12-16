@@ -241,7 +241,6 @@ internal sealed partial class Host
             {
                 _teamFingerprint = snap;
                 _teamFingerprintFailures = 0;
-                await _app.Dispatcher.InvokeAsync(() => UpdateUnresolvedState(unresolved, showNowIfChanged: true));
                 Log.Info($"队伍自动检查：已识别角色与当前配置一致 {FormatTeamForLog(names)}");
                 return;
             }
@@ -271,8 +270,7 @@ internal sealed partial class Host
             {
                 ReloadConfig(_clock.NowMs);
                 AdoptDetectedActiveSlot(x, y, w, h);
-                UpdateUnresolvedState(unresolved, showNowIfChanged: false);
-                ShowTeamToast(names, unresolved);
+                ShowTeamToast(names);
             });
         }
         catch (Exception e)
@@ -336,7 +334,7 @@ internal sealed partial class Host
             if (barState.VisibleSlots.Count == 0)
             {
                 Log.Warn("队伍识别：右侧未检测到 1/2/3/4 号位方块，保持原配置");
-                ShowToast("未检测到右侧 1/2/3/4 号位方块，请等队伍栏显示后重试", UnresolvedToastMs);
+                ShowToast("未检测到右侧 1/2/3/4 号位方块，请等队伍栏显示后重试");
                 return;
             }
 
@@ -401,9 +399,8 @@ internal sealed partial class Host
             if (names.SequenceEqual(_engine.Config.Team))
             {
                 Log.Info($"队伍识别：与当前配置一致 {FormatTeamForLog(names)}，不动文件");
-                UpdateUnresolvedState(unresolved, showNowIfChanged: false);
                 AdoptDetectedActiveSlot(x, y, w, h);
-                ShowTeamToast(names, unresolved, manual: true);
+                ShowTeamToast(names);
                 return;
             }
 
@@ -421,8 +418,7 @@ internal sealed partial class Host
                 + "（原配置已备份 characters.json.bak）");
             ReloadConfig(_clock.NowMs);
             AdoptDetectedActiveSlot(x, y, w, h);
-            UpdateUnresolvedState(unresolved, showNowIfChanged: false);
-            ShowTeamToast(names, unresolved, manual: true);
+            ShowTeamToast(names);
         }
         catch (Exception e)
         {
@@ -455,11 +451,11 @@ internal sealed partial class Host
         _travelerOpen = true;
         try
         {
-            var dialog = new RowOwnerDialog(0, null, "", S.TravelerName, S.TravelerElement, OwnerChoices());
+            var dialog = new RowOwnerDialog(S.TravelerName, S.TravelerElement);
             AttachOwner(dialog);
             CenterOnGame(dialog);
 
-            if (dialog.ShowDialog() != true || dialog.Chosen != RowOwnerDialog.Answer.Traveler)
+            if (dialog.ShowDialog() != true || !dialog.Saved)
             {
                 Log.Info("主角设置窗被取消，配置没动");
                 return;
@@ -505,43 +501,11 @@ internal sealed partial class Host
         }
     }
 
-    /// <summary>更新当前队伍未识别号位状态，用于每 30 分钟一次的定期提醒（仅在存在已识别角色时调用）。</summary>
-    private void UpdateUnresolvedState(IReadOnlyList<UnresolvedSlot> unresolved, bool showNowIfChanged)
-    {
-        _unresolvedSlots = unresolved;
-        var sig = UnresolvedTeamReminder.SignatureOf(unresolved);
-
-        if (unresolved.Count == 0)
-        {
-            _unresolvedSignature = "";
-            return;
-        }
-
-        var changed = sig != _unresolvedSignature;
-        _unresolvedSignature = sig;
-
-        // 即使未识别列表因 OCR 单字波动发生变化，也必须遵守 30 分钟冷却，避免下方频繁弹窗打扰
-        if (showNowIfChanged && changed && S.UnresolvedTeamRemind
-            && _clock.NowMs - _lastUnresolvedRemindMs >= UnresolvedTeamReminder.IntervalMs)
-        {
-            var msg = UnresolvedTeamReminder.FormatMessage(unresolved);
-            if (msg.Length > 0)
-            {
-                _lastUnresolvedRemindMs = _clock.NowMs;
-                Log.Info($"检测到未识别角色：{msg.Replace("\n", "，")}");
-                ShowToast(msg, UnresolvedToastMs);
-            }
-        }
-    }
-
     private static string FormatTeamForLog(IReadOnlyList<string> names)
         => string.Join(" / ", names.Select((n, i) => string.IsNullOrWhiteSpace(n) ? $"{i + 1}:未识别" : $"{i + 1}:{n}"));
 
-    /// <summary>
-    /// 识别成功后的画面提示：白字压暗底、底部居中、自己消失，不需要谁去点。
-    /// 若存在未识别号位且提醒开启（或手动触发），一并在下方展示「X 号位：XXX未识别到角色」。
-    /// </summary>
-    private void ShowTeamToast(IReadOnlyList<string> names, IReadOnlyList<UnresolvedSlot>? unresolved = null, bool manual = false)
+    /// <summary>识别成功后的画面提示：只展示已识别的角色与当前操控号位。</summary>
+    private void ShowTeamToast(IReadOnlyList<string> names)
     {
         var slot = _engine.ActiveSlot;
         var who = slot >= 1 && slot <= names.Count ? names[slot - 1] : "";
@@ -554,26 +518,14 @@ internal sealed partial class Host
         var text = "队伍 " + string.Join("  ", resolvedParts)
                    + $"\n当前角色是 {slot} 号位：{(string.IsNullOrWhiteSpace(who) ? "（未识别）" : who)}";
 
-        var duration = TeamToastMs;
-        if (unresolved is { Count: > 0 } && (S.UnresolvedTeamRemind || manual))
-        {
-            var warn = UnresolvedTeamReminder.FormatMessage(unresolved);
-            if (warn.Length > 0)
-            {
-                text += "\n" + warn;
-                duration = UnresolvedToastMs;
-                _lastUnresolvedRemindMs = _clock.NowMs;
-            }
-        }
-
-        ShowToast(text, duration);
+        ShowToast(text);
     }
 
     /// <summary>
     /// 画面底部提示：白字压暗底、自己消失。队伍识别和「功能开关：开启/关闭」共用这一条通道。
     /// 时限从「第一帧真的画在屏幕上」开始按墙钟累计；遮罩没显示时最多挂 20 秒。
     /// </summary>
-    private void ShowToast(string text, int durationMs = TeamToastMs)
+    private void ShowToast(string text)
     {
         if (!S.ShowToast)
         {
@@ -582,7 +534,6 @@ internal sealed partial class Host
         }
 
         _teamToast = text;
-        _teamToastDurationMs = Math.Max(TeamToastMs, durationMs);
         _toastFrames = 0;
         _toastVisibleMs = 0;
         _toastLastRenderMs = 0;
@@ -593,7 +544,6 @@ internal sealed partial class Host
     private void ShowToastForced(string text)
     {
         _teamToast = text;
-        _teamToastDurationMs = TeamToastMs;
         _toastFrames = 0;
         _toastVisibleMs = 0;
         _toastLastRenderMs = 0;
@@ -602,7 +552,6 @@ internal sealed partial class Host
     }
 
     private const int TeamToastMs = 1500;
-    private const int UnresolvedToastMs = 3500;
     private const int TeamToastMaxPendingMs = 20000;
 
     /// <summary>CenterScreen 会按「前台窗口所在屏」居中，多屏时会弹到你看不见的屏上，所以显式定到游戏窗口正中。

@@ -120,6 +120,9 @@ internal sealed partial class SkillTimeEditor : Window
     /// <summary>长按那一行的四个格子，收起时只动它们的可见性。</summary>
     private Border[] _holdCells = [];
 
+    /// <summary>第 4 列「蓝条从哪起算」的表头与点按行格子：Q 技能默认点击触发，整列收起。</summary>
+    private Border[] _durFromCells = [];
+
     private readonly TextBlock _editing = Note(Good);
     private readonly TextBlock _baseTap = Note(Dim);
     private readonly TextBlock _baseSrc = Note(Dim);
@@ -150,7 +153,7 @@ internal sealed partial class SkillTimeEditor : Window
 
         _who = new NameCombo(_character, _table.Characters.Keys.Select(CharacterNames.Display));
 
-        Title = "修改角色技能时间（覆盖 BWIKI 数值）";
+        Title = "修改角色技能时间（覆盖官方 WIKI 数值）";
         // 700：A 稿参考窗是 640，按钮一排 + 信息卡在这个宽度下都还舒展；760 时角色下拉被星型列
         // 拉成 420px 的空长条（用户 2026-10-18 截图："角色一行的间隙过大，按 A 的来"）
         Width = 700;
@@ -210,7 +213,7 @@ internal sealed partial class SkillTimeEditor : Window
             FontSize = 12.5,
             Padding = new Thickness(10, 0, 10, 0),
             Margin = new Thickness(0, 0, 6, 0),
-            ToolTip = "在浏览器打开当前角色的 BWIKI 攻略页",
+            ToolTip = "在浏览器打开当前角色的米游社官方观测枢攻略页",
         };
         if (Theme.Ghost is { } gGuide) guideBtn.Style = gGuide;
         guideBtn.Click += (_, _) => OpenStrategyPage();
@@ -259,7 +262,7 @@ internal sealed partial class SkillTimeEditor : Window
         Put(table, Head("档位"), 0, 0, head: true);
         Put(table, Head("CD（秒）"), 1, 0, head: true);
         Put(table, Head("DUR（持续时间）"), 2, 0, head: true);
-        Put(table, Head("蓝条从哪起算"), 3, 0, head: true, lastCol: true);
+        var durFromHeadCell = Put(table, Head("蓝条从哪起算"), 3, 0, head: true, lastCol: true);
 
         // A 稿两行的行首标签分明暗：点按 #E8EBF4、长按 #B9C0D4（同一档里"主/从"的关系）
         var tapLabel = new TextBlock
@@ -277,7 +280,8 @@ internal sealed partial class SkillTimeEditor : Window
         Put(table, tapLabel, 0, 1);
         Put(table, Duo(_cd, cdOff), 1, 1);
         Put(table, Duo(_dur, durOff), 2, 1);
-        Put(table, _fromPress, 3, 1);
+        var durFromTapCell = Put(table, _fromPress, 3, 1, lastCol: true);
+        _durFromCells = new[] { durFromHeadCell, durFromTapCell };
 
         _holdCells = new[]
         {
@@ -382,7 +386,7 @@ internal sealed partial class SkillTimeEditor : Window
             }
         }
 
-        AddInfoRow(_baseTap, "BWIKI 原值", false, false);
+        AddInfoRow(_baseTap, "官方 WIKI 原值", false, false);
         AddInfoRow(_baseSrc, "出处", false, true);
         AddInfoRow(_baseOv, "当前覆盖", true, true);
 

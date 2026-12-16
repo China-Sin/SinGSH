@@ -547,15 +547,9 @@ internal sealed partial class Host
     private bool _exclusiveFullscreenWarned;
     private string? _teamToast;
     private long _teamToastDeadlineMs;
-    private int _teamToastDurationMs = TeamToastMs;
     private int _toastFrames;
     private long _toastVisibleMs;
     private long _toastLastRenderMs;
-
-    /// <summary>最近一次队伍扫描中「右侧检测到数字方块、但左侧未识别到已知角色」的号位列表（用于半小时定期提醒）。</summary>
-    private IReadOnlyList<UnresolvedSlot> _unresolvedSlots = Array.Empty<UnresolvedSlot>();
-    private string _unresolvedSignature = "";
-    private long _lastUnresolvedRemindMs = long.MinValue / 2;
     private long _lastIconFrameMs;
     private long _lastHealthLogMs;
     private IconHealth _lastHealth = IconHealth.Disabled;

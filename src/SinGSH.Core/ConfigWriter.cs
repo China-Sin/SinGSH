@@ -1275,13 +1275,67 @@ public static class ConfigWriter
     }
 
     /// <summary>
-    /// 增量合入 BWIKI 新抓到的角色技能与元素（只补本地没有的角色，不覆盖已有角色、overrides、队伍与任何设置）。
+    /// 增量合入官方观测枢新抓到的角色技能与元素（只补本地没有的角色，不覆盖已有角色、overrides、队伍与任何设置）。
     /// </summary>
     public static Result MergeNewCharactersFile(
         string path,
         IReadOnlyDictionary<string, Dictionary<string, SkillEntry>> newChars,
         IReadOnlyDictionary<string, string>? newElements = null)
         => WriteWithLock(path, original => BuildMergedCharactersJson(original, newChars, newElements));
+
+    /// <summary>
+    /// 全量刷新出厂 <c>characters.json</c> 中的基础角色技能原值（绝不改动 <c>user-config.json</c> 里的手改覆盖 overrides、队伍与设置）。
+    /// </summary>
+    public static Result RefreshBaseCharactersFile(
+        string baseConfigPath,
+        IReadOnlyDictionary<string, Dictionary<string, SkillEntry>> refreshedChars)
+    {
+        lock (WriteGate)
+        {
+            var read = ReadOriginal(baseConfigPath);
+            if (!read.Ok)
+            {
+                return read;
+            }
+
+            var built = BuildRefreshedCharactersJson(read.Json, refreshedChars);
+            return Save(baseConfigPath, read.Json, built);
+        }
+    }
+
+    public static Result BuildRefreshedCharactersJson(
+        string originalJson,
+        IReadOnlyDictionary<string, Dictionary<string, SkillEntry>> refreshedChars)
+    {
+        var (root, rootError) = ParseRoot(originalJson);
+        if (root is null)
+        {
+            return new Result(false, originalJson, [], rootError);
+        }
+
+        if (root["characters"] is not JsonObject chars)
+        {
+            chars = new JsonObject();
+            root["characters"] = chars;
+        }
+
+        var changed = false;
+        foreach (var (name, skills) in refreshedChars)
+        {
+            var key = (name ?? "").Trim();
+            if (key.Length == 0 || skills.Count == 0)
+            {
+                continue;
+            }
+
+            chars[key] = JsonSerializer.SerializeToNode(skills, SnapshotWrite);
+            changed = true;
+        }
+
+        return changed
+            ? new Result(true, root.ToJsonString(Pretty), [], null)
+            : new Result(true, originalJson, [], null);
+    }
 
     public static Result BuildMergedCharactersJson(
         string originalJson,

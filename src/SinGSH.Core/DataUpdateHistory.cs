@@ -29,7 +29,7 @@ public static class DataUpdateHistory
     public const string FileName = "data-update-log.json";
     public const int MaxEntries = 200;
     public static readonly TimeSpan Interval = TimeSpan.FromHours(24);
-    public static readonly TimeSpan ScanCooldown = TimeSpan.FromMinutes(5);
+    public static readonly TimeSpan ScanCooldown = TimeSpan.FromSeconds(5);
 
     private static readonly object FileGate = new();
     private static int _scanning;
@@ -90,8 +90,8 @@ public static class DataUpdateHistory
     public static void Record(
         string configPath,
         string trigger,
-        BwikiUpdater.ScanResult scan,
-        BwikiUpdater.ApplyResult? applied,
+        ObcWikiUpdater.ScanResult scan,
+        ObcWikiUpdater.ApplyResult? applied,
         DateTimeOffset? nowOverride = null)
     {
         var nowUtc = nowOverride ?? DateTimeOffset.UtcNow;

@@ -431,7 +431,7 @@ internal sealed partial class SkillTimeEditor
         DiffInto(bits, "点按", ov?.TryGetValue($"{skill}/tap", out var ovTap) == true ? ovTap : null, rawTap);
         DiffInto(bits, "长按", ov?.TryGetValue($"{skill}/hold", out var ovHold) == true ? ovHold : null, rawHold);
 
-        _baseOv.Text = bits.Count == 0 ? "这一档没有任何覆盖，画面用的就是 BWIKI 原值。" : string.Join("　·　", bits);
+        _baseOv.Text = bits.Count == 0 ? "这一档没有任何覆盖，画面用的就是官方 WIKI 原值。" : string.Join("　·　", bits);
         _baseOv.Foreground = bits.Count == 0 ? Dim : Warn;
 
         var modified = CharacterNames.SortedByPinyin(_table.Overrides.Keys.Select(CharacterNames.Display)).ToList();
@@ -478,8 +478,18 @@ internal sealed partial class SkillTimeEditor
         if (skill != "E")
         {
             SetHoldRow(false, false);
+            foreach (var cell in _durFromCells)
+            {
+                cell.Visibility = Visibility.Collapsed;
+            }
+
             _holdCaption.Text = "";
             return;
+        }
+
+        foreach (var cell in _durFromCells)
+        {
+            cell.Visibility = Visibility.Visible;
         }
 
         SetHoldRow(true, true);
@@ -488,14 +498,14 @@ internal sealed partial class SkillTimeEditor
         var userAdded = rawHold is null && hold is not null;
 
         _holdCaption.Text = rawHold is not null
-            ? "BWIKI 有独立的长按数值"
+            ? "官方 WIKI 有独立的长按数值"
             : userAdded
                 ? "这一档是你自己加的；两格都点成「已无…」再保存就收回"
                 : entry?.NoHold == true
                     ? HasHoldInput(_picked)
                         ? "没有独立长按数值；长按有瞄准/蓄力动作，红条默认等松手"
                         : "该角色没有长按；要加就点掉两格的「已无…」再填（保持已无 = 不加）"
-                    : "BWIKI 没给长按单独数值；要单独填就点掉两格的「已无…」再改";
+                    : "官方 WIKI 没给长按单独数值；要单独填就点掉两格的「已无…」再改";
     }
 
     /// <summary>这个角色在不在「长按有独立动作」名单里（配置可覆盖，出厂见 HoldInput）。</summary>

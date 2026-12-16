@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace SinGSH.Core;
 
 /// <summary>
@@ -40,21 +42,42 @@ public static class PromptMatcher
     public static string GuardKey(string? rawText, string? matchedItem)
         => Clean(string.IsNullOrWhiteSpace(matchedItem) ? rawText : matchedItem);
 
+    private readonly record struct PreparedItem(string Raw, string Cleaned);
+
+    /// <summary>按列表实例缓存预清洗后的 (原文, 清洗后汉字)，避免 1500+ 条白名单在高频轮询里每次重复分配字符串。</summary>
+    private static readonly ConditionalWeakTable<IReadOnlyList<string>, PreparedItem[]> PreparedCache = new();
+
+    private static PreparedItem[] Prepare(IReadOnlyList<string> items)
+    {
+        if (PreparedCache.TryGetValue(items, out var cached) && cached.Length == items.Count)
+        {
+            return cached;
+        }
+
+        var list = new PreparedItem[items.Count];
+        for (var i = 0; i < items.Count; i++)
+        {
+            var raw = items[i];
+            list[i] = new PreparedItem(raw, Clean(raw));
+        }
+
+        PreparedCache.AddOrUpdate(items, list);
+        return list;
+    }
+
     /// <summary>这一行是否被黑名单挡住（黑名单优先于白名单）。</summary>
     public static bool Blocked(string? text, IReadOnlyList<string>? blacklist)
     {
         var clean = Clean(text);
 
-        if (clean.Length == 0)
+        if (clean.Length == 0 || blacklist is null || blacklist.Count == 0)
         {
             return false;
         }
 
-        foreach (var item in blacklist ?? [])
+        foreach (var entry in Prepare(blacklist))
         {
-            var blocked = Clean(item);
-
-            if (blocked.Length > 0 && clean.Contains(blocked, StringComparison.Ordinal))
+            if (entry.Cleaned.Length > 0 && clean.Contains(entry.Cleaned, StringComparison.Ordinal))
             {
                 return true;
             }
@@ -79,21 +102,23 @@ public static class PromptMatcher
             return null;
         }
 
-        foreach (var item in blacklist ?? [])
+        if (blacklist is { Count: > 0 })
         {
-            var blocked = Clean(item);
-
-            if (blocked.Length == clean.Length && WithinOneChar(clean, blocked) && clean[0] == blocked[0])
+            foreach (var entry in Prepare(blacklist))
             {
-                return null;
+                var blocked = entry.Cleaned;
+                if (blocked.Length == clean.Length && WithinOneChar(clean, blocked) && clean[0] == blocked[0])
+                {
+                    return null;
+                }
             }
         }
 
         string? hit = null;
 
-        foreach (var item in whitelist)
+        foreach (var entry in Prepare(whitelist))
         {
-            var wanted = Clean(item);
+            var wanted = entry.Cleaned;
 
             if (wanted.Length != clean.Length || clean[0] != wanted[0] || !WithinOneChar(clean, wanted))
             {
@@ -105,7 +130,7 @@ public static class PromptMatcher
                 return null;   // 两个都像：不敢猜
             }
 
-            hit = item;
+            hit = entry.Raw;
         }
 
         return hit;
@@ -141,31 +166,29 @@ public static class PromptMatcher
         var bestLength = -1;
         var bestIsVerb = true;
 
-        foreach (var item in whitelist)
+        foreach (var entry in Prepare(whitelist))
         {
-            var wanted = Clean(item);
+            var wanted = entry.Cleaned;
 
             if (wanted.Length == 0 || !clean.Contains(wanted, StringComparison.Ordinal))
             {
                 continue;
             }
 
-            // 名称行要近乎整行相等；带动作词的提示行才允许多出几个字。
-            // 这一条挡的是「对话选项里提到物品名」—— 那种是整句，不该被当成拾取。
-            if (clean.Length > wanted.Length + (hasVerb ? VerbExtraChars : BareExtraChars))
+            // 单字白名单项（如「狐」「鸦」）在无动作词时要求整行完全相等（extra=0），避免误触 2 字 NPC 名字；
+            // 其余名称行允许多 1 个首尾噪声字，带动作词的提示行允许多 4 个字。
+            var maxExtra = hasVerb ? VerbExtraChars : (wanted.Length <= 1 ? 0 : BareExtraChars);
+            if (clean.Length > wanted.Length + maxExtra)
             {
                 continue;
             }
 
-            // **取最长的那个**：出厂名单最前面就是「拾取 / 采集」，按"第一个命中"会让所有
-            // 「拾取甜甜花」都返回「拾取」，同名保护键跟着退化成动作词 —— 不同物品被当成同一件，
-            // 连捡 20 次后会被静默停 2 秒，日志里也看不到物名。
-            // 长度一样时优先选不是动作词的那个（「采集薄荷」→「薄荷」而不是「采集」）。
+            // **取最长的那个**：长度一样时优先选不是动作词的那个。
             var isVerb = Verbs.Contains(wanted, StringComparer.Ordinal);
 
             if (wanted.Length > bestLength || (wanted.Length == bestLength && bestIsVerb && !isVerb))
             {
-                best = item;
+                best = entry.Raw;
                 bestLength = wanted.Length;
                 bestIsVerb = isVerb;
             }

@@ -27,7 +27,6 @@ internal sealed partial class Host
         win.RescanTeamRequested += () => _ = RescanTeam();
         win.SetupTravelerRequested += OpenTravelerSettings;
         win.TeamAutoIntervalPicked += SetTeamAutoInterval;
-        win.UnresolvedTeamRemindToggled += () => ApplyUnresolvedTeamRemind(!S.UnresolvedTeamRemind);
         win.EditSkillTimeRequested += OpenSkillTimeEditor;
         win.DisplaySettingsRequested += OpenDisplaySettings;
         win.ResetBarsRequested += ResetAllBars;
@@ -533,7 +532,6 @@ internal sealed partial class Host
             Version: AppVersion.Text,
             Team: _engine.Config.Team,
             TeamScanIntervalSec: S.TeamScanIntervalSec,
-            UnresolvedTeamRemind: S.UnresolvedTeamRemind,
             TravelerSummary: travelerSummary,
             AutoPick: S.AutoPick,
             AutoPickFastChain: S.AutoPickFastChain,
@@ -688,12 +686,12 @@ internal sealed partial class Host
     {
         try
         {
-            Log.Info($"BWIKI 自动更新（{reason}）：距上次检查已满 24 小时，后台静默扫描并默认导入…");
-            var scan = await BwikiUpdater.ScanAsync(_configPath, existing, null, CancellationToken.None);
+            Log.Info($"官方观测枢自动更新（{reason}）：距上次检查已满 24 小时，后台静默扫描并默认导入…");
+            var scan = await ObcWikiUpdater.ScanAsync(_configPath, existing, null, CancellationToken.None);
             if (!scan.Ok)
             {
                 _nextAutoUpdateRetryUtc = DateTimeOffset.UtcNow.AddMinutes(30);
-                Log.Warn($"BWIKI 自动更新（{reason}）扫描未完成：{scan.Error}（30 分钟后重试）");
+                Log.Warn($"官方观测枢自动更新（{reason}）扫描未完成：{scan.Error}（30 分钟后重试）");
                 return;
             }
 
@@ -702,23 +700,23 @@ internal sealed partial class Host
             if (!hasNew)
             {
                 DataUpdateHistory.Record(_configPath, "自动更新", scan, null);
-                Log.Info($"BWIKI 自动更新（{reason}）：检查完成，当前已是最新，无新增角色或物品");
+                Log.Info($"官方观测枢自动更新（{reason}）：检查完成，当前已是最新，无新增角色或物品");
                 RefreshControlCenter();
                 return;
             }
 
-            var applied = BwikiUpdater.Apply(_configPath, scan);
+            var applied = ObcWikiUpdater.Apply(_configPath, scan);
             if (!applied.Ok)
             {
                 _nextAutoUpdateRetryUtc = DateTimeOffset.UtcNow.AddMinutes(30);
-                Log.Fail($"BWIKI 自动更新（{reason}）写入失败：{applied.Error}");
+                Log.Fail($"官方观测枢自动更新（{reason}）写入失败：{applied.Error}");
                 return;
             }
 
             DataUpdateHistory.Record(_configPath, "自动更新", scan, applied);
             var charNames = string.Join("、", scan.NewCharacters.Keys);
             var itemNames = string.Join("、", scan.NewItems.Select(x => x.Name));
-            Log.Info($"BWIKI 自动更新（{reason}）已默认导入：角色 +{applied.AddedCharacters}（{(charNames.Length == 0 ? "无" : charNames)}），"
+            Log.Info($"官方观测枢自动更新（{reason}）已默认导入：角色 +{applied.AddedCharacters}（{(charNames.Length == 0 ? "无" : charNames)}），"
                      + $"物品 +{applied.AddedItems}（{(itemNames.Length == 0 ? "无" : itemNames)}）");
 
             await _app.Dispatcher.InvokeAsync(() =>
@@ -732,7 +730,7 @@ internal sealed partial class Host
         catch (Exception e)
         {
             _nextAutoUpdateRetryUtc = DateTimeOffset.UtcNow.AddMinutes(30);
-            Log.Warn($"BWIKI 自动更新（{reason}）异常：{e.Message}");
+            Log.Warn($"官方观测枢自动更新（{reason}）异常：{e.Message}");
         }
         finally
         {
@@ -858,27 +856,6 @@ internal sealed partial class Host
         _engine.SetActiveSlot(slot, _clock.NowMs);
         Log.Info($"当前号位设为 {slot} 号（{_engine.Config.Team.ElementAtOrDefault(slot - 1)}）");
         return state;
-    }
-
-    /// <summary>切换「未识别角色定期提醒」开关（半小时一次，技能与队伍页可关）。</summary>
-    private void ApplyUnresolvedTeamRemind(bool want)
-    {
-        var r = ConfigWriter.WriteUnresolvedTeamRemindFile(_configPath, want);
-
-        if (!r.Ok)
-        {
-            Log.Warn($"写「未识别角色提醒」开关失败：{r.Error}");
-            ShowToast("未识别角色提醒：保存失败");
-            RefreshControlCenter();
-            return;
-        }
-
-        S.UnresolvedTeamRemind = want;
-        RefreshControlCenter();
-        ShowToast($"未识别角色提醒：{(want ? "开启（每 30 分钟）" : "关闭")}");
-        Log.Info(want
-            ? "未识别角色提醒：已开（有号位未识别到角色时每 30 分钟在下方提醒一次）"
-            : "未识别角色提醒：已关");
     }
 
     /// <summary>下拉里选了新的检测间隔：写盘并立即生效。</summary>

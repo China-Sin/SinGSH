@@ -14,7 +14,6 @@ internal sealed record ControlCenterSnapshot(
     string Version,
     IReadOnlyList<string> Team,
     int TeamScanIntervalSec,
-    bool UnresolvedTeamRemind,
     string TravelerSummary,
     bool AutoPick,
     bool AutoPickFastChain,
@@ -83,7 +82,6 @@ internal sealed partial class ControlCenterWindow : Window
     private readonly TextBlock[] _teamSlots = new TextBlock[4];
     private readonly List<(int Sec, Button Btn)> _intervalBtns = new();
     private readonly TextBlock _travelerText = new();
-    private readonly Button _unresolvedRemindBtn;
 
     // 自动拾取页动态控件
     private readonly Button _autoPickBtn;
@@ -139,7 +137,6 @@ internal sealed partial class ControlCenterWindow : Window
     public event Action? RescanTeamRequested;
     public event Action? SetupTravelerRequested;
     public event Action<int>? TeamAutoIntervalPicked;
-    public event Action? UnresolvedTeamRemindToggled;
     public event Action? EditSkillTimeRequested;
     public event Action? DisplaySettingsRequested;
     public event Action? ResetBarsRequested;
@@ -194,7 +191,6 @@ internal sealed partial class ControlCenterWindow : Window
         Topmost = true;
         Theme.Paint(this);
 
-        _unresolvedRemindBtn = ToggleBtn(() => UnresolvedTeamRemindToggled?.Invoke());
         _autoPickBtn = ToggleBtn(() => AutoPickToggled?.Invoke());
         _fastChainBtn = ToggleBtn(() => AutoPickFastChainToggled?.Invoke());
         _fClickBtn = ToggleBtn(() => FClickConfirmToggled?.Invoke());
@@ -446,7 +442,6 @@ internal sealed partial class ControlCenterWindow : Window
         }
 
         _travelerText.Text = s.TravelerSummary;
-        SetToggleVisual(_unresolvedRemindBtn, s.UnresolvedTeamRemind);
 
         foreach (var (sec, btn) in _intervalBtns)
         {

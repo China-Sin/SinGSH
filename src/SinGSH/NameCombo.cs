@@ -169,32 +169,6 @@ internal sealed class NameCombo
         _edit = edit;
         edit.AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler((_, _) => OnTyped()));
 
-        // 字符进来**之前**就把下拉打开：原来 OnTyped 里"文字非空才开下拉"是在字符落地后执行的，
-        // 恰好卡在输入法组字中途动 ComboBox —— 组字串可能被冲掉，表现还是"第一个键被吞"。
-        // 只在框是空的时提前开：这时就算开下拉把文字"冲"一次也还是空，不会丢字；
-        // 框里有字（预选角色上直接打字、或已筛到一半）时不抢 —— 那条路走 OnTyped 原有逻辑，
-        // 它开完下拉还会把文字放回去，恢复逻辑完整。
-        edit.PreviewKeyDown += (_, e) =>
-        {
-            var opensList = e.Key is (>= Key.A and <= Key.Z) or (>= Key.D0 and <= Key.D9)
-                or (>= Key.NumPad0 and <= Key.NumPad9)
-                or Key.ImeProcessed;
-
-            if (opensList && !_box.IsDropDownOpen && edit.Text.Length == 0)
-            {
-                _syncing = true;
-
-                try
-                {
-                    _box.IsDropDownOpen = true;
-                }
-                finally
-                {
-                    _syncing = false;
-                }
-            }
-        };
-
         return true;
     }
 
@@ -297,6 +271,7 @@ internal sealed class NameCombo
         // 完事再把用户刚打的字放回去（SetText 走 _typing 挡住第二次回调），一次删除只算一次编辑。
         if (_box.SelectedItem is not null)
         {
+            var caret = _edit?.CaretIndex ?? typed.Length;
             _syncing = true;
 
             try
@@ -312,28 +287,54 @@ internal sealed class NameCombo
             {
                 SetText(typed);
             }
+
+            if (_edit is not null)
+            {
+                _edit.CaretIndex = Math.Clamp(caret, 0, _edit.Text.Length);
+                _edit.SelectionLength = 0;
+            }
         }
 
-        // **开下拉必须放在撤选中项之后**：撤选中项会顺手把下拉关掉，先开后撤就等于"打了字列表没出来"
-        // （用户 0.7.29 报的「输入安后无下拉栏」有这一半原因，另一半是当时根本没走 NameCombo）。
-        // 开下拉同样会回头把文字冲一次 ⇒ 和撤选中项一样用 _syncing 挡住，冲掉就把用户打的字放回去。
+        // 异步延后一拍打开下拉（绝不在按键/IME 组字同步链路里开 Popup 吞首字），
+        // 开完下拉若 WPF 顺手把文字冲掉或全选，再原样恢复文本并把光标放在末尾。
         if (term.Length > 0 && !_box.IsDropDownOpen)
         {
-            _syncing = true;
+            var expectedText = typed;
+            _box.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_picked is not null || _box.IsDropDownOpen)
+                {
+                    return;
+                }
 
-            try
-            {
-                _box.IsDropDownOpen = true;
-            }
-            finally
-            {
-                _syncing = false;
-            }
+                var current = _edit?.Text ?? _box.Text;
+                if (string.IsNullOrWhiteSpace(current))
+                {
+                    return;
+                }
 
-            if ((_edit?.Text ?? _box.Text) != typed)
-            {
-                SetText(typed);
-            }
+                var caret = _edit?.CaretIndex ?? current.Length;
+                _syncing = true;
+                try
+                {
+                    _box.IsDropDownOpen = true;
+                }
+                finally
+                {
+                    _syncing = false;
+                }
+
+                if ((_edit?.Text ?? _box.Text) != current)
+                {
+                    SetText(current);
+                }
+
+                if (_edit is not null)
+                {
+                    _edit.CaretIndex = Math.Clamp(caret, 0, _edit.Text.Length);
+                    _edit.SelectionLength = 0;
+                }
+            }), System.Windows.Threading.DispatcherPriority.Background);
         }
         else if (term.Length == 0)
         {
