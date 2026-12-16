@@ -96,28 +96,29 @@ internal sealed partial class SkillTimeEditor
                 row.Children.Add(tb);
 
                 var badges = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-                if (isQ)
+                if (isQ || hasOv)
                 {
+                    var tagText = isQ ? "Q" : "E";
+                    var bg = isQ ? BadgeBg : new SolidColorBrush(Color.FromArgb(0x30, 0xF0, 0xC8, 0x6A));
+                    var fg = isQ ? BadgeText : Warn;
                     badges.Children.Add(new Border
                     {
-                        Background = BadgeBg,
+                        Background = bg,
                         CornerRadius = new CornerRadius(3),
-                        Padding = new Thickness(4, 1, 4, 1),
+                        Padding = new Thickness(5, 1, 5, 1),
                         Margin = new Thickness(4, 0, 0, 0),
-                        Child = new TextBlock { Text = "Q", FontSize = 10, Foreground = BadgeText, FontWeight = FontWeights.SemiBold },
-                    });
-                }
-
-                if (hasOv)
-                {
-                    badges.Children.Add(new Ellipse
-                    {
-                        Width = 6,
-                        Height = 6,
-                        Fill = Warn,
-                        Margin = new Thickness(5, 0, 2, 0),
-                        VerticalAlignment = VerticalAlignment.Center,
-                        ToolTip = "已自定义覆盖数值",
+                        ToolTip = isQ
+                            ? (hasOv ? "监听 Q 技能（已自定义覆盖数值）" : "监听 Q 技能")
+                            : "监听 E 技能（已自定义覆盖数值）",
+                        Child = new TextBlock
+                        {
+                            Text = tagText,
+                            FontSize = 10.5,
+                            Foreground = fg,
+                            FontWeight = FontWeights.SemiBold,
+                            MinWidth = 10,
+                            TextAlignment = TextAlignment.Center,
+                        },
                     });
                 }
 
@@ -382,17 +383,16 @@ internal sealed partial class SkillTimeEditor
 
         ApplyHoldAndTriggerVisibility();
 
-        // 官方原值摘要与出处详情
+        // 官方原值摘要与当前覆盖状态（已修改时高亮该行）
         var rawTap = raw?.Tap;
         var rawHold = raw?.Hold;
-        var summary = $"官方原值：CD {Show(rawTap?.Cd)} · DUR {Show(rawTap?.Dur)}";
+        var summary = $"官方原值：CD {Show(rawTap?.Cd)} · BUFF DUR {Show(rawTap?.Dur)}";
         if (skill == "E" && rawHold is not null)
         {
             summary += $" · 长按 {Show(rawHold.Cd)} / {Show(rawHold.Dur)}";
         }
 
         _rawSummary.Text = summary;
-        _baseSrc.Text = "出处：" + (string.IsNullOrWhiteSpace(rawTap?.Source) ? "无" : rawTap!.Source);
 
         var bits = new List<string>();
         DescribeOverride(bits, "点按", ov, $"{skill}/tap", rawTap);
@@ -401,9 +401,22 @@ internal sealed partial class SkillTimeEditor
             DescribeOverride(bits, "长按", ov, $"{skill}/hold", rawHold);
         }
 
-        _baseOv.Text = bits.Count == 0
-            ? "当前覆盖：无（直接使用官方 WIKI 原值）"
-            : "当前覆盖：" + string.Join(" · ", bits);
+        if (bits.Count == 0)
+        {
+            _baseOv.Text = "当前覆盖：无（直接使用官方 WIKI 原值）";
+            _baseOv.Foreground = Hint;
+            _baseOv.FontWeight = FontWeights.Normal;
+            _ovBanner.Background = Mantle;
+            _ovBanner.BorderBrush = CardBorder;
+        }
+        else
+        {
+            _baseOv.Text = "当前覆盖：" + string.Join(" · ", bits);
+            _baseOv.Foreground = Warn;
+            _baseOv.FontWeight = FontWeights.SemiBold;
+            _ovBanner.Background = new SolidColorBrush(Color.FromArgb(0x22, 0xF0, 0xC8, 0x6A));
+            _ovBanner.BorderBrush = new SolidColorBrush(Color.FromArgb(0x70, 0xF0, 0xC8, 0x6A));
+        }
     }
 
     private static string FormatField(double? seconds)
@@ -420,7 +433,7 @@ internal sealed partial class SkillTimeEditor
         }
 
         if (o.Cd is not null) bits.Add($"{label} CD {Show(rawV?.Cd)} → {o.Cd}");
-        if (o.Dur is not null) bits.Add($"{label} DUR {Show(rawV?.Dur)} → {o.Dur}");
+        if (o.Dur is not null) bits.Add($"{label} BUFF DUR {Show(rawV?.Dur)} → {o.Dur}");
         if (o.DurFrom is not null) bits.Add($"{label} 蓝条 {(o.DurFrom == "press" ? "按下触发" : "松手触发")}");
     }
 }

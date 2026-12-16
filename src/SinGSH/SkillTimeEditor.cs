@@ -48,11 +48,8 @@ internal sealed partial class SkillTimeEditor : Window
     private readonly TextBlock _roleElemBadge = new();
     private readonly Border _roleElemWrap = new();
     private readonly TextBlock _rawSummary = new();
-    private readonly Button _detailToggleBtn;
-    private readonly Border _detailCard = new();
-    private readonly TextBlock _baseSrc = Note(Dim);
+    private readonly Border _ovBanner = new();
     private readonly TextBlock _baseOv = Note(Dim);
-    private bool _detailOpen;
 
     private readonly Button _skillEBtn;
     private readonly Button _skillQBtn;
@@ -242,26 +239,6 @@ internal sealed partial class SkillTimeEditor : Window
         _rawSummary.FontSize = 12;
         _rawSummary.VerticalAlignment = VerticalAlignment.Center;
         summaryRow.Children.Add(_rawSummary);
-
-        _detailToggleBtn = new Button
-        {
-            Content = "出处 ▾",
-            FontSize = 11.5,
-            Height = 22,
-            Padding = new Thickness(6, 0, 6, 0),
-            Margin = new Thickness(8, 0, 0, 0),
-            Background = Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-            Foreground = Good,
-            Cursor = System.Windows.Input.Cursors.Hand,
-        };
-        _detailToggleBtn.Click += (_, _) =>
-        {
-            _detailOpen = !_detailOpen;
-            _detailCard.Visibility = _detailOpen ? Visibility.Visible : Visibility.Collapsed;
-            _detailToggleBtn.Content = _detailOpen ? "收起 ▴" : "出处 ▾";
-        };
-        summaryRow.Children.Add(_detailToggleBtn);
         titleStack.Children.Add(summaryRow);
 
         Grid.SetColumn(titleStack, 0);
@@ -287,20 +264,15 @@ internal sealed partial class SkillTimeEditor : Window
         headGrid.Children.Add(skillSeg);
         editorStack.Children.Add(headGrid);
 
-        // 可展开的出处与覆盖明细卡
-        var detailStack = new StackPanel();
-        detailStack.Children.Add(_baseSrc);
-        _baseOv.Margin = new Thickness(0, 4, 0, 0);
-        detailStack.Children.Add(_baseOv);
-        _detailCard.Background = Mantle;
-        _detailCard.BorderBrush = CardBorder;
-        _detailCard.BorderThickness = new Thickness(1);
-        _detailCard.CornerRadius = new CornerRadius(8);
-        _detailCard.Padding = new Thickness(12, 8, 12, 8);
-        _detailCard.Margin = new Thickness(0, 0, 0, 12);
-        _detailCard.Visibility = Visibility.Collapsed;
-        _detailCard.Child = detailStack;
-        editorStack.Children.Add(_detailCard);
+        // 当前覆盖状态条（已修改时高亮显示）
+        _ovBanner.Background = Mantle;
+        _ovBanner.BorderBrush = CardBorder;
+        _ovBanner.BorderThickness = new Thickness(1);
+        _ovBanner.CornerRadius = new CornerRadius(8);
+        _ovBanner.Padding = new Thickness(12, 6, 12, 6);
+        _ovBanner.Margin = new Thickness(0, 0, 0, 10);
+        _ovBanner.Child = _baseOv;
+        editorStack.Children.Add(_ovBanner);
 
         // ── 点按卡片 ──
         var tapCard = new Border
@@ -359,8 +331,8 @@ internal sealed partial class SkillTimeEditor : Window
         tapFields.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
         tapFields.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var cdCell = LabeledField("点按 CD（秒）", _cd);
-        var durCell = LabeledField("点按 DUR 持续时间（秒）", _dur);
+        var cdCell = LabeledField("CD（秒）", _cd);
+        var durCell = LabeledField("BUFF DUR（秒）", _dur);
         Grid.SetColumn(cdCell, 0);
         Grid.SetColumn(durCell, 2);
         tapFields.Children.Add(cdCell);
@@ -418,8 +390,8 @@ internal sealed partial class SkillTimeEditor : Window
         holdFields.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
         holdFields.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var cdHoldCell = LabeledField("长按 CD（秒）", _cdHold);
-        var durHoldCell = LabeledField("长按 DUR 持续时间（秒）", _durHold);
+        var cdHoldCell = LabeledField("CD（秒）", _cdHold);
+        var durHoldCell = LabeledField("BUFF DUR（秒）", _durHold);
         Grid.SetColumn(cdHoldCell, 0);
         Grid.SetColumn(durHoldCell, 2);
         holdFields.Children.Add(cdHoldCell);
