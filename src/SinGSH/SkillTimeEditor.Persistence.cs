@@ -492,6 +492,7 @@ internal sealed partial class SkillTimeEditor
     {
         _status.Text = text;
         _status.Foreground = warn ? Warn : InfoDim;
+        _status.Visibility = string.IsNullOrWhiteSpace(text) ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>在浏览器打开当前角色在米游社官方观测枢的词条攻略页。</summary>

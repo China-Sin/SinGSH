@@ -309,9 +309,10 @@ internal sealed partial class SkillTimeEditor
         _eOptionsRow.Visibility = isE ? Visibility.Visible : Visibility.Collapsed;
         _holdCard.Visibility = isE && _holdEnabled ? Visibility.Visible : Visibility.Collapsed;
 
-        // 启用长按后隐藏「按下触发 CD」复选框；无长按时才显示
+        // 启用长按后隐藏「按下触发 CD」与「＋ 添加长按」；无长按时才显示
         _pressCd.Visibility = isE && !_holdEnabled ? Visibility.Visible : Visibility.Collapsed;
-        _toggleHoldBtn.Content = _holdEnabled ? "− 移除长按" : "＋ 添加长按";
+        _addHoldBtn.Visibility = isE && !_holdEnabled ? Visibility.Visible : Visibility.Collapsed;
+        _removeHoldBtn.Visibility = isE && _holdEnabled ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Reload()

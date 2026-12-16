@@ -67,7 +67,8 @@ internal sealed partial class SkillTimeEditor : Window
     private readonly CheckBox _fromPress = Press("按下触发 DUR");
     private readonly CheckBox _fromPressHold = Press("按下触发 DUR");
     private readonly CheckBox _pressCd = Press("按下触发 CD");
-    private readonly Button _toggleHoldBtn;
+    private readonly Button _addHoldBtn;
+    private readonly Button _removeHoldBtn;
     private readonly Border _holdCard = new();
     private readonly StackPanel _eOptionsRow = new();
     private bool _holdEnabled;
@@ -88,10 +89,10 @@ internal sealed partial class SkillTimeEditor : Window
         _original = ConfigLoader.LoadOriginal(configPath);
 
         Title = "修改角色技能时间（覆盖官方 WIKI 数值）";
-        Width = 760;
-        Height = 520;
-        MinWidth = 700;
-        MinHeight = 460;
+        Width = 780;
+        Height = 560;
+        MinWidth = 720;
+        MinHeight = 540;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ResizeMode = ResizeMode.CanResize;
         ShowInTaskbar = false;
@@ -161,7 +162,8 @@ internal sealed partial class SkillTimeEditor : Window
 
         _searchBox.Height = 32;
         _searchBox.FontSize = 12.5;
-        _searchBox.Padding = new Thickness(8, 5, 8, 5);
+        _searchBox.Padding = new Thickness(8, 0, 8, 0);
+        _searchBox.VerticalContentAlignment = VerticalAlignment.Center;
         _searchBox.Margin = new Thickness(0, 0, 0, 8);
         _searchBox.ToolTip = "输入角色名实时筛选";
         _searchBox.TextChanged += (_, _) => RefreshRoleList(_picked);
@@ -307,10 +309,50 @@ internal sealed partial class SkillTimeEditor : Window
             BorderBrush = CardBorder,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(14, 12, 14, 12),
+            Padding = new Thickness(14, 10, 14, 12),
             Margin = new Thickness(0, 0, 0, 10),
         };
         var tapStack = new StackPanel();
+
+        var tapTop = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+        tapTop.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        tapTop.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var tapTitleRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        tapTitleRow.Children.Add(new TextBlock
+        {
+            Text = "点按数值",
+            Foreground = Text,
+            FontSize = 13,
+            FontWeight = FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+
+        _addHoldBtn = new Button
+        {
+            Content = "＋ 添加长按",
+            FontSize = 11.5,
+            Height = 24,
+            Padding = new Thickness(8, 0, 8, 0),
+            Margin = new Thickness(10, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        if (Theme.Ghost is { } gAddHold) _addHoldBtn.Style = gAddHold;
+        _addHoldBtn.Click += (_, _) => ToggleHoldSection();
+        tapTitleRow.Children.Add(_addHoldBtn);
+        Grid.SetColumn(tapTitleRow, 0);
+        tapTop.Children.Add(tapTitleRow);
+
+        // E 技能专属选项：右上角统一放「按下触发 CD（无长按时显示）」与「按下触发 DUR」
+        _eOptionsRow.Orientation = Orientation.Horizontal;
+        _eOptionsRow.VerticalAlignment = VerticalAlignment.Center;
+        _pressCd.Margin = new Thickness(0, 0, 14, 0);
+        _pressCd.ToolTip = "勾选：按下 E 立刻开始计时；取消：等松手再开始计时（如安柏/北斗长按瞄准）";
+        _eOptionsRow.Children.Add(_pressCd);
+        _eOptionsRow.Children.Add(_fromPress);
+        Grid.SetColumn(_eOptionsRow, 1);
+        tapTop.Children.Add(_eOptionsRow);
+        tapStack.Children.Add(tapTop);
 
         var tapFields = new Grid();
         tapFields.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -325,66 +367,48 @@ internal sealed partial class SkillTimeEditor : Window
         tapFields.Children.Add(durCell);
         tapStack.Children.Add(tapFields);
 
-        // E 技能专属选项行：按下触发 DUR + 按下触发 CD（启用长按后隐藏）+ 添加/移除长按
-        _eOptionsRow.Orientation = Orientation.Vertical;
-        _eOptionsRow.Margin = new Thickness(0, 12, 0, 0);
-        var optGrid = new Grid();
-        optGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        optGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        var checksLeft = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
-        _fromPress.Margin = new Thickness(0, 0, 16, 0);
-        _pressCd.Margin = new Thickness(0, 0, 16, 0);
-        _pressCd.ToolTip = "勾选：按下 E 立刻开始计时；取消：等松手再开始计时（如安柏/北斗长按瞄准）";
-        checksLeft.Children.Add(_fromPress);
-        checksLeft.Children.Add(_pressCd);
-        Grid.SetColumn(checksLeft, 0);
-        optGrid.Children.Add(checksLeft);
-
-        _toggleHoldBtn = new Button
-        {
-            Content = "＋ 添加长按",
-            FontSize = 12,
-            Height = 28,
-            Padding = new Thickness(10, 0, 10, 0),
-        };
-        if (Theme.Ghost is { } gHold) _toggleHoldBtn.Style = gHold;
-        _toggleHoldBtn.Click += (_, _) => ToggleHoldSection();
-        Grid.SetColumn(_toggleHoldBtn, 1);
-        optGrid.Children.Add(_toggleHoldBtn);
-
-        _eOptionsRow.Children.Add(optGrid);
-        // 让 optGrid 铺满宽度
-        _eOptionsRow.Orientation = Orientation.Vertical;
-        tapStack.Children.Add(_eOptionsRow);
-
         tapCard.Child = tapStack;
         editorStack.Children.Add(tapCard);
 
-        // ── 长按卡片（按需展开） ──
+        // ── 长按卡片（按需展开，结构与点按卡片完全对称） ──
         _holdCard.Background = CardBg;
         _holdCard.BorderBrush = CardBorder;
         _holdCard.BorderThickness = new Thickness(1);
         _holdCard.CornerRadius = new CornerRadius(10);
-        _holdCard.Padding = new Thickness(14, 12, 14, 12);
+        _holdCard.Padding = new Thickness(14, 10, 14, 12);
         _holdCard.Margin = new Thickness(0, 0, 0, 10);
         _holdCard.Visibility = Visibility.Collapsed;
 
         var holdStack = new StackPanel();
-        var holdTop = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+        var holdTop = new Grid { Margin = new Thickness(0, 0, 0, 8) };
         holdTop.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         holdTop.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var holdTitle = new TextBlock
+        var holdTitleRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        holdTitleRow.Children.Add(new TextBlock
         {
             Text = "长按数值",
             Foreground = Text,
             FontSize = 13,
             FontWeight = FontWeights.SemiBold,
             VerticalAlignment = VerticalAlignment.Center,
+        });
+
+        _removeHoldBtn = new Button
+        {
+            Content = "− 移除长按",
+            FontSize = 11.5,
+            Height = 24,
+            Padding = new Thickness(8, 0, 8, 0),
+            Margin = new Thickness(10, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
         };
-        Grid.SetColumn(holdTitle, 0);
-        holdTop.Children.Add(holdTitle);
+        if (Theme.Ghost is { } gRemHold) _removeHoldBtn.Style = gRemHold;
+        _removeHoldBtn.Click += (_, _) => ToggleHoldSection();
+        holdTitleRow.Children.Add(_removeHoldBtn);
+
+        Grid.SetColumn(holdTitleRow, 0);
+        holdTop.Children.Add(holdTitleRow);
         Grid.SetColumn(_fromPressHold, 1);
         holdTop.Children.Add(_fromPressHold);
         holdStack.Children.Add(holdTop);
@@ -405,20 +429,27 @@ internal sealed partial class SkillTimeEditor : Window
         _holdCard.Child = holdStack;
         editorStack.Children.Add(_holdCard);
 
-        // ── 备注 ──
-        var noteWrap = new StackPanel { Margin = new Thickness(0, 2, 0, 8) };
-        noteWrap.Children.Add(new TextBlock
+        // ── 备注（单行横排，节省纵向空间） ──
+        var noteRow = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+        noteRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        noteRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var noteLbl = new TextBlock
         {
             Text = "备注（选填）",
             Foreground = Dim,
             FontSize = 12,
-            Margin = new Thickness(0, 0, 0, 4),
-        });
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 10, 0),
+        };
+        Grid.SetColumn(noteLbl, 0);
+        noteRow.Children.Add(noteLbl);
         _note.FontSize = 13;
-        _note.Height = 34;
-        _note.Padding = new Thickness(10, 6, 10, 6);
-        noteWrap.Children.Add(_note);
-        editorStack.Children.Add(noteWrap);
+        _note.Height = 32;
+        _note.Padding = new Thickness(10, 0, 10, 0);
+        _note.VerticalContentAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(_note, 1);
+        noteRow.Children.Add(_note);
+        editorStack.Children.Add(noteRow);
 
         _error.Margin = new Thickness(0, 2, 0, 4);
         _error.Visibility = Visibility.Collapsed;
@@ -546,9 +577,10 @@ internal sealed partial class SkillTimeEditor : Window
 
     private static TextBox Field() => new()
     {
+        FontFamily = new FontFamily("Consolas, Courier New, Microsoft YaHei UI"),
         FontSize = 14,
-        Height = 36,
-        Padding = new Thickness(10, 6, 10, 6),
+        Height = 34,
+        Padding = new Thickness(10, 0, 10, 0),
         HorizontalContentAlignment = HorizontalAlignment.Left,
         VerticalContentAlignment = VerticalAlignment.Center,
     };
