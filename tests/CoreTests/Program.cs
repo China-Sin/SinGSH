@@ -145,6 +145,7 @@ internal static partial class Program
         Case("米游社实时便笺：DS2 签名、JSON 解析（含历练点）与树脂推算", Miyoushe_DailyNote_Ds2_Parse_Estimate);
         Case("实时便笺提醒：体力>150 / 宝钱>1500 阈值与 30 分钟冷却", Miyoushe_DailyNote_Alert_Thresholds_And_Cooldown);
         Case("数据自动更新开关与 24h 周期/更新日志持久化", DataUpdateHistory_Due_Record_And_AutoUpdateSwitch);
+        Case("BWIKI 角色列表实时解析（parse/links）与未填数值骨架页不写入 NonChars", BwikiUpdater_ParseLinks_And_NonCharCache_Rules);
         Case("快捷键仅前台开关、满树脂提醒开关与分离存储备份", NewSettings_Writers_And_SplitBackup);
         Case("软件版本更新检测：版本号归一化与新旧比对", AppUpdateChecker_Version_Comparison);
         Case("21:9 / 16:10 视口自适应映射与抓屏模式写盘", UiViewport_And_CaptureMode_Tests);

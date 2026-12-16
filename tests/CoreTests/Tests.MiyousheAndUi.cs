@@ -833,6 +833,47 @@ internal static partial class Program
         }
     }
 
+    private static void BwikiUpdater_ParseLinks_And_NonCharCache_Rules()
+    {
+        var parseV2 = System.Text.Json.Nodes.JsonNode.Parse("""
+        {
+          "parse": {
+            "title": "角色",
+            "links": [
+              { "ns": 0, "title": "达妮卡", "exists": true },
+              { "ns": 0, "title": "安娜丝塔夏", "exists": true },
+              { "ns": 0, "title": "未建页红链", "exists": false },
+              { "ns": 14, "title": "分类:角色", "exists": true }
+            ]
+          }
+        }
+        """);
+        var linksV2 = BwikiUpdater.ParsePageLinksResponse(parseV2);
+        True(linksV2 is not null, "应解析出 action=parse v2 链接列表");
+        Equal(2, linksV2!.Count, "应仅收录 ns=0 且已建页的词条");
+        True(linksV2.Contains("达妮卡") && linksV2.Contains("安娜丝塔夏"), "应包含新上架角色");
+
+        var parseV1 = System.Text.Json.Nodes.JsonNode.Parse("""
+        {
+          "parse": {
+            "links": [
+              { "ns": 0, "exists": "", "*": "达妮卡" },
+              { "ns": 0, "*": "红链" },
+              { "ns": 4, "exists": "", "*": "原神WIKI:说明" }
+            ]
+          }
+        }
+        """);
+        var linksV1 = BwikiUpdater.ParsePageLinksResponse(parseV1);
+        True(linksV1 is not null && linksV1.Count == 1 && linksV1[0] == "达妮卡", "应兼容 formatversion=1 返回格式");
+
+        var skeletonWikitext = "{{角色技能|开始}}\n{{天赋技能|7\n|技能名=长冬破晓\n|属性1=\n|属性1LV1=\n}}";
+        True(!BwikiUpdater.ShouldCacheAsNonCharacter(skeletonWikitext), "含 {{天赋技能 但未填数值的新角色骨架页绝不应写入 NonChars");
+        True(!BwikiUpdater.ShouldCacheAsNonCharacter(""), "空文本不应写入 NonChars");
+        True(!BwikiUpdater.ShouldCacheAsNonCharacter("   "), "空白文本不应写入 NonChars");
+        True(BwikiUpdater.ShouldCacheAsNonCharacter("{{导航}} 这里是角色筛选页面"), "有正文且不含 {{天赋技能 的非角色页应写入 NonChars");
+    }
+
     private static void AppUpdateChecker_Version_Comparison()
     {
         Equal("0.7.301", AppUpdateChecker.NormalizeVersionText("v0.7.301"), "应去掉前导 v");

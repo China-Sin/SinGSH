@@ -166,8 +166,12 @@ public static partial class BwikiUpdater
                         batchResp.Pages.TryGetValue(title, out var text);
                         if (string.IsNullOrWhiteSpace(text) || !text.Contains("{{天赋技能", StringComparison.Ordinal))
                         {
-                            cache.NonChars.Add(title);
-                            cacheDirty = true;
+                            if (ShouldCacheAsNonCharacter(text))
+                            {
+                                cache.NonChars.Add(title);
+                                cacheDirty = true;
+                            }
+
                             continue;
                         }
 
@@ -181,11 +185,8 @@ public static partial class BwikiUpdater
                                 addedElements[title] = elem;
                             }
                         }
-                        else
-                        {
-                            cache.NonChars.Add(title);
-                            cacheDirty = true;
-                        }
+                        // 页面已含 {{天赋技能 但解析不到冷却/持续数值（典型场景：BWIKI 新角色刚建好骨架页、
+                        // 数值尚未填写）：绝不写入 cache.NonChars，避免后续 BWIKI 补全数值后被永久缓存跳过。
                     }
 
                     if (i + BatchSize < candidateChars.Count)
@@ -520,35 +521,68 @@ public static partial class BwikiUpdater
     private static async Task<(List<string>? Links, bool RateLimited, string? Error)> FetchPageLinksAsync(
         string title, CancellationToken ct)
     {
+        // 使用 action=parse 实时解析页面渲染后的链接（BWIKI「角色」页通过 SMW #ask 动态生成列表，
+        // action=query&prop=links 读静态 pagelinks 缓存表会导致刚上架的新角色长时间刷不出来）。
         var resp = await ApiGetAsync(
-            "action=query&titles=" + Uri.EscapeDataString(title)
-            + "&prop=links&pllimit=500&plnamespace=0&formatversion=2&format=json", ct);
-        var pages = resp.Json?["query"]?["pages"] as JsonArray;
-        if (pages is null)
+            "action=parse&page=" + Uri.EscapeDataString(title)
+            + "&prop=links&formatversion=2&format=json", ct);
+        var result = ParsePageLinksResponse(resp.Json);
+        if (result is null)
         {
             return (null, resp.RateLimited, resp.Error);
         }
 
-        var result = new List<string>();
-        foreach (var p in pages)
+        return (result, false, null);
+    }
+
+    public static List<string>? ParsePageLinksResponse(JsonNode? json)
+    {
+        if (json?["parse"]?["links"] is not JsonArray links)
         {
-            if (p?["links"] is not JsonArray links)
+            return null;
+        }
+
+        var result = new List<string>();
+        foreach (var l in links)
+        {
+            if (l is not JsonObject obj)
             {
                 continue;
             }
 
-            foreach (var l in links)
+            if ((obj["ns"]?.GetValue<int>() ?? -1) != 0)
             {
-                var t = l?["title"]?.GetValue<string>();
-                if (!string.IsNullOrWhiteSpace(t))
-                {
-                    result.Add(t);
-                }
+                continue;
+            }
+
+            // 仅收录已建页的词条，跳过尚未创建的红链（formatversion=2 为 bool true，v1 为存在 "" 键）
+            if (!obj.TryGetPropertyValue("exists", out var existsNode))
+            {
+                continue;
+            }
+
+            if (existsNode is JsonValue ev && ev.TryGetValue<bool>(out var b) && !b)
+            {
+                continue;
+            }
+
+            var t = obj["title"]?.GetValue<string>() ?? obj["*"]?.GetValue<string>();
+            if (!string.IsNullOrWhiteSpace(t))
+            {
+                result.Add(t);
             }
         }
 
-        return (result, false, null);
+        return result;
     }
+
+    /// <summary>
+    /// 仅当页面已有正文且明确不含 {{天赋技能 模板时，才将其记入 NonChars 永久跳过缓存；
+    /// 空文本或已含 {{天赋技能 但数值暂未填写的新角色骨架页均不缓存，待 BWIKI 补全后可自动拉取。
+    /// </summary>
+    public static bool ShouldCacheAsNonCharacter(string? wikitext)
+        => !string.IsNullOrWhiteSpace(wikitext)
+           && !wikitext.Contains("{{天赋技能", StringComparison.Ordinal);
 
     private static async Task<(List<string>? Names, bool RateLimited, string? Error)> FetchMaterialCatalogAsync(
         CancellationToken ct)
