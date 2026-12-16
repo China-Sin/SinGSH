@@ -13,7 +13,7 @@
 
   <!-- 把托盘右键菜单真的弹出来截一张图：行宽、左右留白、署名有没有被裁，只有看图才算数 -->
   <ItemGroup>
-    <ProjectReference Include="..\..\src\SkillTimer\SkillTimer.csproj" />
+    <ProjectReference Include="..\..\src\SinGSH\SinGSH.csproj" />
   </ItemGroup>
 
 </Project>

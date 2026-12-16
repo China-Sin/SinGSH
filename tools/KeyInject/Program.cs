@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace SkillTimer.Tools.KeyInject;
+namespace SinGSH.Tools.KeyInject;
 
 /// <summary>
 /// 探针工具：向系统注入按键（keydown+keyup），用来验证键盘钩子链路。

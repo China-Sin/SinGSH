@@ -10,7 +10,7 @@ const JSONL = path.join(OUT_DIR, 'chars.jsonl');
 const AUDIT = path.join(OUT_DIR, 'audit.md');
 
 const API = 'https://wiki.biligame.com/ys/api.php?';
-const HEADERS = { 'User-Agent': 'Mozilla/5.0 (SkillTimer data sync)' };
+const HEADERS = { 'User-Agent': 'Mozilla/5.0 (SinGSH data sync)' };
 const GAP_MS = 3600;
 
 fs.mkdirSync(OUT_DIR, { recursive: true });

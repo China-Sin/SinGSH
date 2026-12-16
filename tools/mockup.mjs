@@ -160,6 +160,6 @@ ${PANELS.map(p => `<div class="panel"><h2>${p.title}</h2><p class="sub">${p.note
 
 const outDir = process.argv[2];
 fs.mkdirSync(outDir, { recursive: true });
-const outFile = path.join(outDir, 'skilltimer-styles.html');
+const outFile = path.join(outDir, 'singsh-styles.html');
 fs.writeFileSync(outFile, html, 'utf8');
 console.log('写入 ' + outFile + ' 大小 ' + fs.statSync(outFile).size);

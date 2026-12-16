@@ -5,7 +5,7 @@ import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.slice(1)), '..');
 const JSONL = path.join(ROOT, 'data', 'chars.jsonl');
-const OUT = process.argv[2] || path.join(ROOT, 'src', 'SkillTimer', 'characters.json');
+const OUT = process.argv[2] || path.join(ROOT, 'src', 'SinGSH', 'characters.json');
 const TEMPLATE = path.join(ROOT, 'data', 'config-template.json');
 
 const records = fs.readFileSync(JSONL, 'utf8').split('\n').filter(l => l.trim()).map(l => JSON.parse(l));

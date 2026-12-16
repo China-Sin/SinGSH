@@ -8,8 +8,8 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using SkillTimer;
-using SkillTimer.Core;
+using SinGSH;
+using SinGSH.Core;
 
 // 设置窗离线截图探针：按真实构造参数把每扇窗渲染成 1.5x PNG，用来核对内边距/行距是否平衡。
 // 用法：WindowProbe.exe <输出目录> <characters.json 路径>
@@ -168,7 +168,7 @@ static void Run(string outDir, string configPath, string? focusCharacter, string
         return;
     }
 
-    var miyoushe = new MiyousheService(Path.Combine(Path.GetTempPath(), "skilltimer-windowprobe-miyoushe.json"));
+    var miyoushe = new MiyousheService(Path.Combine(Path.GetTempPath(), "singsh-windowprobe-miyoushe.json"));
     miyoushe.Load();
 
     var shots = new (string Name, Window Win)[]
@@ -695,7 +695,7 @@ static void RunOverlayClosedProbe(System.Windows.Application app, string configP
     try
     {
         using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(runKey);
-        savedRun = key?.GetValue("SkillTimer") as string;
+        savedRun = key?.GetValue("SinGSH") as string;
         hadRun = savedRun is not null;
     }
     catch (Exception e)
@@ -762,11 +762,11 @@ static void RunOverlayClosedProbe(System.Windows.Application app, string configP
         {
             if (hadRun)
             {
-                key.SetValue("SkillTimer", savedRun!, Microsoft.Win32.RegistryValueKind.String);
+                key.SetValue("SinGSH", savedRun!, Microsoft.Win32.RegistryValueKind.String);
             }
             else
             {
-                key.DeleteValue("SkillTimer", throwOnMissingValue: false);
+                key.DeleteValue("SinGSH", throwOnMissingValue: false);
             }
         }
     }
@@ -931,7 +931,7 @@ static void RunDisplayTabs(string configPath, string outDir)
 static void RunMiyousheWebProbe()
 {
     var service = new MiyousheService(Path.Combine(Path.GetTempPath(),
-        "skilltimer-webprobe-" + Guid.NewGuid().ToString("N") + ".json"));
+        "singsh-webprobe-" + Guid.NewGuid().ToString("N") + ".json"));
     service.Load();
 
     var win = new MiyousheWebLoginWindow(service)

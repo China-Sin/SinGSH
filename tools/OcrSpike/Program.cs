@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Text;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
-using SkillTimer.Core;
+using SinGSH.Core;
 
 // 准确率对拍探针：拿 PP-OCR 的识别模型读真机截图上的队伍栏名字，和 Windows OCR 现在的表现对照。
 // 目的只有一个 —— 先证明"换了引擎到底认不认得出雷泽/丽莎"，再谈接进主流程。
@@ -40,7 +40,7 @@ static class Program
         // match 模式：把 PP-OCR 读出来的串交给**上线那份**封闭集合匹配器，看程序最终认成谁
         if (args[0] == "match")
         {
-            var table = ConfigLoader.Load(Path.Combine(root, "dist", "SkillTimer", "characters.json")).Config;
+            var table = ConfigLoader.Load(Path.Combine(root, "dist", "SinGSH", "characters.json")).Config;
             foreach (var raw in args[1..])
             {
                 var m = NameMatcher.Match(raw, table.Characters.Keys.ToList());

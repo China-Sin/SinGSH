@@ -6,12 +6,12 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <RootNamespace>SkillTimer.Tests</RootNamespace>
+    <RootNamespace>SinGSH.Tests</RootNamespace>
     <AssemblyName>CoreTests</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\SkillTimer.Core\SkillTimer.Core.csproj" />
+    <ProjectReference Include="..\..\src\SinGSH.Core\SinGSH.Core.csproj" />
   </ItemGroup>
 
 </Project>

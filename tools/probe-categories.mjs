@@ -1,6 +1,6 @@
 // 探一下 BWIKI 上"按元素分类"的类别名到底叫什么（下一步要靠它一次拿全 127 人的元素）
 const API = 'https://wiki.biligame.com/ys/api.php?';
-const HEADERS = { 'User-Agent': 'Mozilla/5.0 (SkillTimer data sync)' };
+const HEADERS = { 'User-Agent': 'Mozilla/5.0 (SinGSH data sync)' };
 
 const q = async s => {
   const r = await fetch(API + s, { headers: HEADERS });

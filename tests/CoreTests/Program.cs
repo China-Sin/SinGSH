@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.Json.Nodes;
-using SkillTimer.Core;
+using SinGSH.Core;
 
-namespace SkillTimer.Tests;
+namespace SinGSH.Tests;
 
 internal static partial class Program
 {
@@ -163,6 +163,7 @@ internal static partial class Program
         Case("删掉的 F7 校准预览：功能没了、老配置里那个键也不许报假 warning", Preview_Hotkey_Fully_Removed);
         Case("开机自启的命令行拼装与路径比对（不碰注册表）", AutoStart_Command_Path_Logic);
         Case("队伍栏可见性：真机样本（健康/半张/全黑）判定正确", PartyBar_Visibility_Real_Samples);
+        Case("部分队伍识别：只生效已识别角色 + 30 分钟未识别提醒与开关持久化", PartialTeam_Recognition_And_Reminder);
 
         Say(string.Empty);
         Say("—— 显示设置窗（托盘「显示设置…」）与写盘守门 ——");

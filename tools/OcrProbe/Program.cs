@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Runtime.InteropServices.WindowsRuntime;
-using SkillTimer.Core;
+using SinGSH.Core;
 using Windows.Graphics.Imaging;
 using Windows.Media.Ocr;
 using Windows.Storage;

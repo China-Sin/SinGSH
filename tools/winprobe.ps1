@@ -15,7 +15,7 @@ public class WinProbe {
 }
 '@
 
-$pids = @(Get-Process SkillTimer -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+$pids = @(Get-Process SinGSH -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
 if ($pids.Count -eq 0) { Write-Output 'NO-SKILLTIMER-PROCESS'; exit }
 Write-Output ('pids=' + ($pids -join ','))
 

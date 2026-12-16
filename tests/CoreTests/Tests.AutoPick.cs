@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.Json.Nodes;
-using SkillTimer.Core;
+using SinGSH.Core;
 
-namespace SkillTimer.Tests;
+namespace SinGSH.Tests;
 
 internal static partial class Program
 {
@@ -346,7 +346,7 @@ internal static partial class Program
 
     private static void AutoPick_Lists_Migration()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "skilltimer-autopick-lists-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "singsh-autopick-lists-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, "characters.json");
 
@@ -602,7 +602,7 @@ internal static partial class Program
     /// </summary>
     private static void Writer_Team_And_Traveler_In_One_Go()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "skilltimer-combined-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "singsh-combined-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, "characters.json");
 
@@ -655,7 +655,7 @@ internal static partial class Program
     /// </summary>
     private static void Writer_Concurrent_Saves_Keep_Both_Changes()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "skilltimer-concurrent-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "singsh-concurrent-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, "characters.json");
 
@@ -685,7 +685,7 @@ internal static partial class Program
     /// </summary>
     private static void Loader_Normalizes_Null_Sections()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "skilltimer-nullcfg-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "singsh-nullcfg-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, "characters.json");
 

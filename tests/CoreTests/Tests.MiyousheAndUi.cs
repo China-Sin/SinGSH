@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.Json.Nodes;
-using SkillTimer.Core;
+using SinGSH.Core;
 
-namespace SkillTimer.Tests;
+namespace SinGSH.Tests;
 
 internal static partial class Program
 {
@@ -41,7 +41,7 @@ internal static partial class Program
 
     private static void Miyoushe_State_Roundtrip()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "skilltimer-miyoushe-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "singsh-miyoushe-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, "miyoushe.json");
 
@@ -205,7 +205,7 @@ internal static partial class Program
     /// </summary>
     private static void Override_Writer_Keeps_Last_Value_For_None()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "skilltimer-last-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "singsh-last-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, "characters.json");
 
@@ -232,7 +232,7 @@ internal static partial class Program
     }
 
     private static void HoldInput_Writer_Seeds_Defaults_And_Edits()    {
-        var dir = Path.Combine(Path.GetTempPath(), "skilltimer-holdinput-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "singsh-holdinput-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, "characters.json");
 
@@ -261,7 +261,7 @@ internal static partial class Program
     }
 
     private static void Hotkeys_Writer_Keeps_Everything_Else()
-    {        var dir = Path.Combine(Path.GetTempPath(), "skilltimer-hotkeys-" + Guid.NewGuid().ToString("N"));
+    {        var dir = Path.Combine(Path.GetTempPath(), "singsh-hotkeys-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, "characters.json");
 
@@ -333,7 +333,7 @@ internal static partial class Program
         True(r.Error!.Contains("沃"), $"要点名是哪个名字：{r.Error}");
         Equal("沃", r.Unknown[0], "Unknown 列表也要带着它");
 
-        var dir = Path.Combine(Path.GetTempPath(), "skilltimer-unknown-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "singsh-unknown-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, "characters.json");
 
@@ -407,7 +407,7 @@ internal static partial class Program
     /// <summary>写 overlay：只动那五个键 + 收起开关，其余（含注释键、style、characters）原样。</summary>
     private static void Writer_Overlay_Keeps_Everything_Else()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "skilltimer-overlay-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "singsh-overlay-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, "characters.json");
 
@@ -442,7 +442,7 @@ internal static partial class Program
 
     private static void Writer_Overlay_Colors()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "skilltimer-colors-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "singsh-colors-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, "characters.json");
 
@@ -482,14 +482,14 @@ internal static partial class Program
     /// <summary>开机自启的命令行拼装与路径比对（只测纯逻辑，不碰注册表）。</summary>
     private static void AutoStart_Command_Path_Logic()
     {
-        var exe = @"C:\Program Files\SkillTimer\SkillTimer.exe";
+        var exe = @"C:\Program Files\SinGSH\SinGSH.exe";
         var command = AutoStartCommand.For(exe);
         Equal($"\"{exe}\"", command, "Run 值要给路径加引号（路径里有空格）");
         Equal(exe, AutoStartCommand.ExtractPath(command), "从 Run 值里要能取回原路径");
         Equal(exe, AutoStartCommand.ExtractPath(exe), "没加引号的路径也要能取回");
         True(AutoStartCommand.Matches(command, exe), "指向当前 exe 的值算有效");
         True(AutoStartCommand.Matches(command, exe.ToUpperInvariant()), "路径比较忽略大小写");
-        True(!AutoStartCommand.Matches(command, @"C:\Old\SkillTimer.exe"), "指向旧位置的值必须判为不匹配（要刷新）");
+        True(!AutoStartCommand.Matches(command, @"C:\Old\SinGSH.exe"), "指向旧位置的值必须判为不匹配（要刷新）");
         True(!AutoStartCommand.Matches(null, exe) && !AutoStartCommand.Matches("", exe), "没有值时不算开着");
         True(AutoStartCommand.ExtractPath("\"\"") is null, "空引号不算路径");
     }
@@ -602,7 +602,7 @@ internal static partial class Program
         True(Hotkeys.Retired.Contains("preview"), "要标成「已退役」，否则 0.7.26 那份配置里的 preview 键会被报成「打错字」");
         True(!Hotkeys.All.Any(d => d.Label.Contains("校准")), "托盘窗里也不许再出现校准预览那一行");
 
-        var dir = Path.Combine(Path.GetTempPath(), "skilltimer-retired-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "singsh-retired-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, "characters.json");
 
@@ -743,7 +743,7 @@ internal static partial class Program
 
     private static void SplitStorage_Preserves_UserData_When_Factory_Characters_Overwritten()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "skilltimer-split-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "singsh-split-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         try
         {
@@ -783,7 +783,7 @@ internal static partial class Program
 
     private static void DataUpdateHistory_Due_Record_And_AutoUpdateSwitch()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "skilltimer-datalogs-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "singsh-datalogs-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         try
         {
@@ -1093,7 +1093,7 @@ internal static partial class Program
         Equal(6, passDs[1].Length, "Passport DS 随机串应为 6 位");
         Equal(32, passDs[2].Length, "Passport DS 摘要应为 32 位小写 MD5");
 
-        var stokenDir = Path.Combine(Path.GetTempPath(), "skilltimer-stoken-" + Guid.NewGuid().ToString("N"));
+        var stokenDir = Path.Combine(Path.GetTempPath(), "singsh-stoken-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(stokenDir);
         try
         {
@@ -1124,7 +1124,7 @@ internal static partial class Program
 
     private static void NewSettings_Writers_And_SplitBackup()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "skilltimer-newsettings-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "singsh-newsettings-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         try
         {
@@ -1228,6 +1228,47 @@ internal static partial class Program
         True(fullAlert.Message.Contains("已满"), "宝钱达到上限 2200/2200 时应显示已满：" + fullAlert.Message);
 
         Equal(5000, MiyousheService.DailyNoteAlertDisplayMs, "文字提示持续时间应为 5 秒");
+    }
+
+    /// <summary>按右侧 1/2/3/4 方块部分识别队伍：只生效已识别角色，未识别的生成文案并每 30 分钟提醒一次。</summary>
+    private static void PartialTeam_Recognition_And_Reminder()
+    {
+        var voter = new TeamScanVoter();
+        voter.Feed(new[]
+        {
+            new ScanRow(1, "达妮卡", false, -1, "表里没有"),
+            new ScanRow(2, "米提亚", false, -1, "表里没有"),
+            new ScanRow(3, "迪奥娜", true, 0, "完全一致", "迪奥娜"),
+            new ScanRow(4, "安娜丝塔夏", false, -1, "表里没有"),
+        });
+
+        var partial = voter.BuildPartial(4, new[] { 1, 2, 3, 4 });
+        True(partial.HasAnyResolved, "3 号位迪奥娜应识别成功");
+        Equal("", partial.Team[0], "1 号位未识别应为空");
+        Equal("", partial.Team[1], "2 号位未识别应为空");
+        Equal("迪奥娜", partial.Team[2], "3 号位应写入迪奥娜");
+        Equal("", partial.Team[3], "4 号位未识别应为空");
+        Equal(3, partial.Unresolved.Count, "应收集 1/2/4 三个未识别号位");
+
+        var msg = UnresolvedTeamReminder.FormatMessage(partial.Unresolved);
+        Equal("1 号位：达妮卡未识别到角色，2 号位：米提亚未识别到角色\n4 号位：安娜丝塔夏未识别到角色", msg, "未识别提醒文案格式不对");
+
+        // 仅检测到 1、3 号位右侧方块时，2/4 不应列入未识别
+        var twoSlots = voter.BuildPartial(4, new[] { 1, 3 });
+        Equal(1, twoSlots.Unresolved.Count, "未检测到右侧方块的号位不列入未识别");
+        Equal("1 号位：达妮卡未识别到角色", UnresolvedTeamReminder.FormatMessage(twoSlots.Unresolved), "单行未识别文案格式不对");
+
+        // 半小时冷却与开关控制
+        True(UnresolvedTeamReminder.ShouldRemindNow(true, partial.Unresolved, 30L * 60 * 1000, 0), "满 30 分钟应提醒");
+        True(!UnresolvedTeamReminder.ShouldRemindNow(true, partial.Unresolved, 29L * 60 * 1000, 0), "未满 30 分钟不应提醒");
+        True(!UnresolvedTeamReminder.ShouldRemindNow(false, partial.Unresolved, 60L * 60 * 1000, 0), "开关关闭时不应提醒");
+        True(!UnresolvedTeamReminder.ShouldRemindNow(true, Array.Empty<UnresolvedSlot>(), 60L * 60 * 1000, 0), "无未识别号位不应提醒");
+
+        // 开关写盘持久化
+        var built = ConfigWriter.BuildUnresolvedTeamRemindJson(SampleJson, false);
+        True(built.Ok, "写 unresolvedTeamRemind 开关失败：" + built.Error);
+        var parsed = ConfigLoader.ParseText(built.Json);
+        True(!parsed.Settings.UnresolvedTeamRemind, "读回 unresolvedTeamRemind 应为 false");
     }
 
 }

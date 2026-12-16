@@ -3,7 +3,7 @@ using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
-using SkillTimer;
+using SinGSH;
 
 // 托盘菜单截图探针：弹一次真菜单、按屏幕像素抓下来，顺带打印每行的实际坐标。
 // 用法：MenuProbe.exe out.png [hover|submenu|auto]

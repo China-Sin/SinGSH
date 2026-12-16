@@ -5,7 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using SkillTimer.Core;
+using SinGSH.Core;
 
 // 离线布局探针：不建窗口、不显示，只 Measure/Arrange，专门回答「Canvas.SetBottom 的子元素到底被摆到哪」。
 // 真机上「识别成功后 1 秒的队伍提示」看不见，先确认不是这一层的地基坏了。
@@ -78,7 +78,7 @@ static void Run()
     // 主题必须在**任何一扇窗被构造之前**装上：那些窗的静态刷子字段是"第一次用到时"才求值的，
     // 晚装就来不及（会一路用回手调的备用色），审计出来的就不是主题的效果了
     var appTheme = new Application();
-    var themeType = System.Reflection.Assembly.Load("SkillTimer").GetType("SkillTimer.Theme")!;
+    var themeType = System.Reflection.Assembly.Load("SinGSH").GetType("SinGSH.Theme")!;
     themeType.GetMethod("Apply")!.Invoke(null, new object[] { appTheme });
     Console.WriteLine("K0 主题装载=" + themeType.GetProperty("Loaded")!.GetValue(null) + "　" + themeType.GetMethod("Describe")!.Invoke(null, null));
 
@@ -155,12 +155,12 @@ static void Run()
     // 情形 E：0.7.19 的「这一行是谁？」窗 —— 沙箱里跑不了 GUI，但能离线构造一次，
     // 证明两条路都不抛异常、按内容长高（用户截图里「保存/取消」被截掉就是没长高），
     // 并且切模式真的换了版面（主角版面比选角色版面高）。
-    var asm = System.Reflection.Assembly.Load("SkillTimer");
-    var dlgType = asm.GetType("SkillTimer.RowOwnerDialog");
+    var asm = System.Reflection.Assembly.Load("SinGSH");
+    var dlgType = asm.GetType("SinGSH.RowOwnerDialog");
 
     if (dlgType is null)
     {
-        Console.WriteLine("E 找不到 SkillTimer.RowOwnerDialog，跳过");
+        Console.WriteLine("E 找不到 SinGSH.RowOwnerDialog，跳过");
         return;
     }
 
@@ -198,12 +198,12 @@ static void Run()
     // 情形 F：0.7.20 的数值覆盖窗 —— 用户截图实锤「框里选安柏、下面出处却是沃雅妮莎」。
     // 构造函数里就会 SelectedItem=preset ⇒ 走一遍 OnCharacterSelected ⇒ Reload，
     // 所以离线造一扇窗就能验"显示的数是不是这个角色的"，不用真机。
-    var editorType = asm.GetType("SkillTimer.SkillTimeEditor");
+    var editorType = asm.GetType("SinGSH.SkillTimeEditor");
     var cfgPath = Path.Combine(AppContext.BaseDirectory, "characters.json");
 
     if (!File.Exists(cfgPath))
     {
-        cfgPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "SkillTimer", "characters.json"));
+        cfgPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "SinGSH", "characters.json"));
     }
 
     if (editorType is null || !File.Exists(cfgPath))
@@ -212,7 +212,7 @@ static void Run()
         return;
     }
 
-    var loaded = SkillTimer.Core.ConfigLoader.Load(cfgPath);
+    var loaded = SinGSH.Core.ConfigLoader.Load(cfgPath);
     var live = loaded.Config;
 
     string? Field(object win, string name)
@@ -263,11 +263,11 @@ static void Run()
 
     // 情形 G：用户 0.7.20 撞上的第二条 —— 只填 dur=8 保存后，cd 那格空了，
     // 而且窗子把"BWIKI 原值"写成了 dur=8（那是他自己填的）。
-    var tmpCfg = Path.Combine(Path.GetTempPath(), "skilltimer-editor-" + Guid.NewGuid().ToString("N") + ".json");
-    var built = SkillTimer.Core.ConfigWriter.BuildOverrideJson(File.ReadAllText(cfgPath), "安柏", "E/tap", null, "8", null, "兔兔伯爵存在时间");
+    var tmpCfg = Path.Combine(Path.GetTempPath(), "singsh-editor-" + Guid.NewGuid().ToString("N") + ".json");
+    var built = SinGSH.Core.ConfigWriter.BuildOverrideJson(File.ReadAllText(cfgPath), "安柏", "E/tap", null, "8", null, "兔兔伯爵存在时间");
     File.WriteAllText(tmpCfg, built.Json);
     var overridden = Activator.CreateInstance(editorType,
-        new object?[] { tmpCfg, SkillTimer.Core.ConfigLoader.Load(tmpCfg).Config, "安柏" })!;
+        new object?[] { tmpCfg, SinGSH.Core.ConfigLoader.Load(tmpCfg).Config, "安柏" })!;
 
     var oCd = Field(overridden, "_cd");
     var oDur = Field(overridden, "_dur");
@@ -306,7 +306,7 @@ static void Run()
     // 情形 J：0.7.28 的「显示设置…」窗。这扇窗的全部价值在"拖一下立刻看到"，
     // 所以离线要验的不是排版而是那条预览链：填进去的字 → 解析 → 事件发出去 → 值对不对。
     {
-        var dsType = Type.GetType("SkillTimer.DisplaySettingsDialog, SkillTimer")!;
+        var dsType = Type.GetType("SinGSH.DisplaySettingsDialog, SinGSH")!;
         var seed = new OverlayConfig { NumberSize = 30, FirstRowRatio = 0.26, RowStepRatio = 0.08, RightEdgeRatio = 0.81, Scale = 1.2 };
         var ds = (Window)Activator.CreateInstance(dsType, seed)!;
 
@@ -392,9 +392,9 @@ static void Run()
         }
 
         Add("数值覆盖", (Window)Activator.CreateInstance(editorType!, new object?[] { cfgPath, live, "安柏" })!);
-        Add("这一行是谁", (Window)Activator.CreateInstance(asm.GetType("SkillTimer.RowOwnerDialog")!,
+        Add("这一行是谁", (Window)Activator.CreateInstance(asm.GetType("SinGSH.RowOwnerDialog")!,
             2, "沃 雅", "最近的是 沃雅妮莎，但差 2 个字", "失序", "水", new List<string> { "安柏", "沃雅妮莎", "香菱" })!);
-        Add("显示设置", (Window)Activator.CreateInstance(asm.GetType("SkillTimer.DisplaySettingsDialog")!, live.Overlay)!);
+        Add("显示设置", (Window)Activator.CreateInstance(asm.GetType("SinGSH.DisplaySettingsDialog")!, live.Overlay)!);
 
 
         static string Hex(Color c) => $"#{c.R:x2}{c.G:x2}{c.B:x2}";
@@ -438,7 +438,7 @@ static void Run()
             }
 
             checked1++;
-            var ratio = SkillTimer.Core.Palette.Contrast(Hex(fore), Hex(bg));
+            var ratio = SinGSH.Core.Palette.Contrast(Hex(fore), Hex(bg));
             var need = size >= 24 || (size >= 18.6 && bold) ? 3 : 4.5;
             worst = Math.Min(worst, ratio);
 
@@ -551,7 +551,7 @@ static void Run()
             "   L2 设 IsDropDownOpen=true 之后 Popup.IsOpen={0}（离线窗口没 IsLoaded，被强转回 false 属正常，别当失败）",
             opened));
 
-        var who = Type.GetType("SkillTimer.NameCombo, SkillTimer")!;
+        var who = Type.GetType("SinGSH.NameCombo, SinGSH")!;
         var combo2 = new ComboBox { IsEditable = true };
         var nc = Activator.CreateInstance(who, combo2, new List<string> { "安柏", "伊安珊", "奥黛塔", "班尼特" })!;
         who.GetMethod("Attach")!.Invoke(nc, null);
@@ -674,7 +674,7 @@ static void Run()
                         continue;
                     }
 
-                    var r = SkillTimer.Core.Palette.Contrast(HexOf(cand), HexOf(backCol));
+                    var r = SinGSH.Core.Palette.Contrast(HexOf(cand), HexOf(backCol));
 
                     if (r > bestR)
                     {
@@ -711,10 +711,10 @@ static void Run()
     {
         var dpi = 144;
         var k = dpi / 96d;
-        var aCfg = Path.Combine(Path.GetTempPath(), "skilltimer-arrow-" + Guid.NewGuid().ToString("N") + ".json");
+        var aCfg = Path.Combine(Path.GetTempPath(), "singsh-arrow-" + Guid.NewGuid().ToString("N") + ".json");
         File.Copy(cfgPath, aCfg, true);
 
-        var winA = (Window)Activator.CreateInstance(editorType!, new object?[] { aCfg, SkillTimer.Core.ConfigLoader.Load(aCfg).Config, "安柏" })!;
+        var winA = (Window)Activator.CreateInstance(editorType!, new object?[] { aCfg, SinGSH.Core.ConfigLoader.Load(aCfg).Config, "安柏" })!;
         var rootA = (FrameworkElement)winA.Content;
         var wideA = Math.Max(200, winA.Width - 20);
         rootA.Measure(new Size(wideA, 4000));
@@ -816,7 +816,7 @@ static void Run()
     // 顺带按住不放那条：长按 F9 系统连发 keydown，不挡掉就是开→关→开→关闪成一团。
     {
         var appT = Application.Current;
-        var hostT = asm.GetType("SkillTimer.Host");
+        var hostT = asm.GetType("SinGSH.Host");
 
         if (appT is null || hostT is null)
         {
@@ -831,9 +831,9 @@ static void Run()
             // 关掉最后一扇窗不许把整个应用一起关了（默认 OnLastWindowClose，探针后面还要开窗）
             appT.ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
-            var tCfg = Path.Combine(Path.GetTempPath(), "skilltimer-toggle-" + Guid.NewGuid().ToString("N") + ".json");
+            var tCfg = Path.Combine(Path.GetTempPath(), "singsh-toggle-" + Guid.NewGuid().ToString("N") + ".json");
             File.Copy(cfgPath, tCfg, true);
-            var tLoaded = SkillTimer.Core.ConfigLoader.Load(tCfg);
+            var tLoaded = SinGSH.Core.ConfigLoader.Load(tCfg);
             var tHost = Activator.CreateInstance(hostT, new object?[] { appT, tLoaded.Config, tCfg })!;
 
             // 热键表直接塞 F9 → 修改角色技能时间，不依赖用户那份配置里有没有设
@@ -915,7 +915,7 @@ static void Run()
         var k = dpi / 96d;
 
         // Theme 是 internal，只能像探针里别处那样走反射
-        var themeT = asm.GetType("SkillTimer.Theme")!;
+        var themeT = asm.GetType("SinGSH.Theme")!;
         object? Prop(string name) => themeT.GetProperty(name)!.GetValue(null);
         var primaryStyle = Prop("Primary") as Style;
         var baseBrush = Prop("Base") as Brush;
@@ -1041,7 +1041,7 @@ static void Run()
     // 上面 O 的离线渲染已经复现了用户的截图（蓝底浅字），但 N 的像素审计却报 8.72:1 —— 两个都得查：
     // 一个是样式到底把字色定成了谁，一个是审计为什么没抓到。
     {
-        var themeT = asm.GetType("SkillTimer.Theme")!;
+        var themeT = asm.GetType("SinGSH.Theme")!;
         var primaryStyle = themeT.GetProperty("Primary")!.GetValue(null) as Style;
         var textBrush = themeT.GetProperty("Text")!.GetValue(null) as Brush;
 
@@ -1084,7 +1084,7 @@ static void Run()
             Console.WriteLine($"   P4 真正画出来的 TextBlock「{t.Text}」字色={paintedInk}　字号={t.FontSize:0.#}");
         }
 
-        var inkOnBlue = SkillTimer.Core.Palette.TextOn("#89b4fa");
+        var inkOnBlue = SinGSH.Core.Palette.TextOn("#89b4fa");
         Console.WriteLine($"   P5 该用的墨色（Palette.TextOn('#89b4fa')）= {inkOnBlue}，实际画出来的见 P4");
         Say("P6 按钮里真正画出来的字 = 按钮自己的墨色（隐式 TextBlock 样式不许顶掉它）",
             paintedInk.Length > 0 && paintedInk == Of(btn.Foreground) && paintedInk == inkOnBlue);
@@ -1094,7 +1094,7 @@ static void Run()
     // 这条走的是真 NameCombo：选定 ⇒ 模拟打字删空 ⇒ 模拟打字填 w ⇒ 关掉下拉（用户点别处/按 Esc 都会走）
     // ⇒ 读回 Text 与 SelectedItem。文字被弹回上一个名字，就是 SelectedItem 没跟着撤掉。
     {
-        var who = Type.GetType("SkillTimer.NameCombo, SkillTimer")!;
+        var who = Type.GetType("SinGSH.NameCombo, SinGSH")!;
         var box = new ComboBox();
         var holder = new Border { Child = box };
         holder.Measure(new Size(320, 200));
@@ -1135,11 +1135,11 @@ static void Run()
         Say("Q2 打字之后不许弹回上一个名字", attached && finalSel is null && finalText == "w");
     }
 
-    // 情形 R：0.7.31 用户截图「SkillTimer · 修改队伍 (未响应)」——选定安柏后按删除键，窗口卡死不响应好一会。
+    // 情形 R：0.7.31 用户截图「SinGSH · 修改队伍 (未响应)」——选定安柏后按删除键，窗口卡死不响应好一会。
     // 这条数的是"一次按键到底触发了几次筛选回调"：撤 SelectedItem 会让 ComboBox 把文字也清掉，
     // 那次清空又会再进 OnTyped ⇒ 连锁。回调次数远大于按键数就是风暴，文字变空就是被顶掉。
     {
-        var who = Type.GetType("SkillTimer.NameCombo, SkillTimer")!;
+        var who = Type.GetType("SinGSH.NameCombo, SinGSH")!;
         var box = new ComboBox();
         var holder = new Border { Child = box };
         holder.Measure(new Size(320, 200));
@@ -1213,7 +1213,7 @@ static void Run()
     // 并顺手扫一遍"两字名"有哪些 —— 两字名换一个字就等于换个人，所以容错被定死为 0，
     // OCR 一旦把字拆成部件（莉→艹+利、莎→艹+沙）这类名字就永远认不出，得先看暴露面有多大。
     {
-        var shipped = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "dist", "SkillTimer", "characters.json"));
+        var shipped = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "dist", "SinGSH", "characters.json"));
         var table = File.Exists(shipped) ? ConfigLoader.Load(shipped).Config : live;
         var all = table.Characters.Keys.ToList();
         var two = all.Where(n => n.Length == 2).OrderBy(n => n, StringComparer.Ordinal).ToList();
@@ -1429,15 +1429,15 @@ static void Run()
             }
         }
 
-        var vCfg = Path.Combine(Path.GetTempPath(), "skilltimer-track-" + Guid.NewGuid().ToString("N") + ".json");
-        var tracked = SkillTimer.Core.ConfigWriter.BuildTrackSkillJson(File.ReadAllText(cfgPath), "阿罗夏", "Q");
+        var vCfg = Path.Combine(Path.GetTempPath(), "singsh-track-" + Guid.NewGuid().ToString("N") + ".json");
+        var tracked = SinGSH.Core.ConfigWriter.BuildTrackSkillJson(File.ReadAllText(cfgPath), "阿罗夏", "Q");
         var vLines = new List<string>();
 
         File.WriteAllText(vCfg, tracked.Ok ? tracked.Json : File.ReadAllText(cfgPath), new System.Text.UTF8Encoding(false));
 
         foreach (var (who, want) in new[] { ("阿罗夏", "Q"), ("安柏", "E") })
         {
-            var winV = (Window)Activator.CreateInstance(editorType!, new object?[] { vCfg, SkillTimer.Core.ConfigLoader.Load(vCfg).Config, who })!;
+            var winV = (Window)Activator.CreateInstance(editorType!, new object?[] { vCfg, SinGSH.Core.ConfigLoader.Load(vCfg).Config, who })!;
             var rootV = (FrameworkElement)winV.Content;
             var widthV = Math.Max(200, winV.Width - 20);
             rootV.Measure(new Size(widthV, 4000));
@@ -1505,7 +1505,7 @@ static void Run()
         static string HexV(Brush brush)
             => brush is SolidColorBrush sc ? $"#{sc.Color.R:x2}{sc.Color.G:x2}{sc.Color.B:x2}" : brush.ToString();
 
-        var slotType = asm.GetType("SkillTimer.Overlay+SlotBlock");
+        var slotType = asm.GetType("SinGSH.Overlay+SlotBlock");
         var barBrush = slotType?.GetMethod("BarBrush",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
 
@@ -1522,7 +1522,7 @@ static void Run()
         Say("V 持续时间不分 E/Q，一律蓝 #5cb5ff", Pick(BarKind.Duration, "E") == "#5cb5ff" && Pick(BarKind.Duration, "Q") == "#5cb5ff");
 
         // 勾选框本体也要在真窗里量到：它后面那个数字就是"我到底设了几个 Q"，写错等于没有这个功能
-        var winSc = (Window)Activator.CreateInstance(editorType!, new object?[] { vCfg, SkillTimer.Core.ConfigLoader.Load(vCfg).Config, "阿罗夏" })!;
+        var winSc = (Window)Activator.CreateInstance(editorType!, new object?[] { vCfg, SinGSH.Core.ConfigLoader.Load(vCfg).Config, "阿罗夏" })!;
         var rootSc = (FrameworkElement)winSc.Content;
         var widthSc = Math.Max(200, winSc.Width - 20);
         rootSc.Measure(new Size(widthSc, 4000));
@@ -1542,7 +1542,7 @@ static void Run()
     // 这句话只能拿真 NameCombo 走一遍才叫数：勾上之后打字还得筛得动、取消勾之后打字要回到原样、
     // 点下拉箭头只清打字那半（原来的写法是整条 Filter 清空，会把刚勾上的范围筛一起冲掉）。
     {
-        var whoW = Type.GetType("SkillTimer.NameCombo, SkillTimer")!;
+        var whoW = Type.GetType("SinGSH.NameCombo, SinGSH")!;
         var boxW = new ComboBox();
         var holderW = new Border { Child = boxW };
         holderW.Measure(new Size(320, 200));

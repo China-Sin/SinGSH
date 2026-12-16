@@ -6,11 +6,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const API = 'https://wiki.biligame.com/ys/api.php?';
-const HEADERS = { 'User-Agent': 'Mozilla/5.0 (SkillTimer data sync)' };
+const HEADERS = { 'User-Agent': 'Mozilla/5.0 (SinGSH data sync)' };
 const ELEMENTS = ['火', '水', '风', '雷', '草', '冰', '岩'];
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.slice(1)), '..');
-const table = JSON.parse(fs.readFileSync(path.join(root, 'src/SkillTimer/characters.json'), 'utf8')).characters;
+const table = JSON.parse(fs.readFileSync(path.join(root, 'src/SinGSH/characters.json'), 'utf8')).characters;
 const names = Object.keys(table);
 console.log(`表里 ${names.length} 个角色，开始按 20 个一批抓页面正文`);
 

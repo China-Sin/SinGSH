@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.Json.Nodes;
-using SkillTimer.Core;
+using SinGSH.Core;
 
-namespace SkillTimer.Tests;
+namespace SinGSH.Tests;
 
 internal static partial class Program
 {
@@ -427,7 +427,7 @@ internal static partial class Program
     private static string ShippedConfigPath()
     {
         var fromBin = Path.GetFullPath(Path.Combine(
-            AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "SkillTimer", "characters.json"));
+            AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "SinGSH", "characters.json"));
 
         return File.Exists(fromBin) ? fromBin : Path.Combine(AppContext.BaseDirectory, "characters.json");
     }

@@ -1,6 +1,6 @@
 using System.IO;
 using System.Reflection;
-using SkillTimer.Core;
+using SinGSH.Core;
 using Windows.Media.Ocr;
 using SD = System.Drawing;
 
@@ -23,15 +23,15 @@ if (args.Length < 2)
     return 1;
 }
 
-var asm = Assembly.Load("SkillTimer");
-var scanner = asm.GetType("SkillTimer.PartyScanner")!;
+var asm = Assembly.Load("SinGSH");
+var scanner = asm.GetType("SinGSH.PartyScanner")!;
 var boxType = scanner.GetNestedType("Box", BindingFlags.NonPublic)!;
 var flags = BindingFlags.NonPublic | BindingFlags.Static;
 var grab = scanner.GetMethod("Grab", flags)!;
 var readRow = scanner.GetMethod("ReadRow", flags)!;
 var boxOf = scanner.GetMethod("BoxOf", flags)!;
 
-Console.WriteLine("引擎：" + asm.GetType("SkillTimer.PpOcr")!.GetMethod("Describe")!.Invoke(null, null));
+Console.WriteLine("引擎：" + asm.GetType("SinGSH.PpOcr")!.GetMethod("Describe")!.Invoke(null, null));
 
 var frame = new SD.Bitmap(Path.GetFullPath(args[1]));
 

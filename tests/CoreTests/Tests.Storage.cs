@@ -1,14 +1,14 @@
 using System.Text;
 using System.Text.Json.Nodes;
-using SkillTimer.Core;
+using SinGSH.Core;
 
-namespace SkillTimer.Tests;
+namespace SinGSH.Tests;
 
 internal static partial class Program
 {
     private static string OverrideDir()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "skilltimer-ov-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "singsh-ov-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         return dir;
     }
@@ -272,7 +272,7 @@ internal static partial class Program
 
     private static void RoleSnapshot_Roundtrip_Keeps_User_Data_And_Other_Settings()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "skilltimer-snapshot-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "singsh-snapshot-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, "characters.json");
 

@@ -10,18 +10,18 @@ SinGenshinHelper · 原神轻量全能助手：后台技能 CD/持续时间浮�
 
 ## 项目结构
 
-- `src/`：源代码（`SkillTimer.Core` 核心逻辑与 `SkillTimer` WPF 桌面宿主）
+- `src/`：源代码（`SinGSH.Core` 核心逻辑与 `SinGSH` WPF 桌面宿主）
 - `tests/`：核心离线单元测试（`CoreTests`）
 - `data/`：角色与物品审计及基础数据文件
 - `models/`：PP-OCRv4 离线推理模型与词表
 - `tools/`：辅助排查与探针工具（`WindowProbe` / `ToastProbe` 等）
-- `dist/SkillTimer/`：可运行版本（含 `SinGSH.exe`）
+- `交付目录/`：可运行版本（含 `SinGSH.exe`）
 - `03-工作产物/`：工作产物、图标与历史文档备份
 
 ## 快速开始
 
 1. 确保系统已安装 [.NET 8.0 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0)，原神建议使用**无边框窗口 / 窗口化**模式。
-2. 双击 `dist/SkillTimer/SinGSH.exe`，右下角系统托盘出现星轨图标即后台运行。
+2. 双击 `SinGSH.exe`，右下角系统托盘出现星轨图标即后台运行。
 3. **双击托盘图标**（右键选择 **打开时序原神助手**，或再次双击 `SinGSH.exe` 直接唤起）打开主界面，在「技能与队伍」中点击 **自动识别队伍**。
 4. 进游戏切人、放技能，倒计时数字会自动出现在右侧队伍栏旁边。
 

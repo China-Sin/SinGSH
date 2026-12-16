@@ -1,4 +1,4 @@
-// 把新构建同步到交付目录。固定出口 dist/SkillTimer 每次都要一起更新（用户 2026-10-17 定的规矩）。
+// 把新构建同步到交付目录。固定出口 dist/SinGSH 每次都要一起更新（用户 2026-10-17 定的规矩）。
 //
 // 关键规矩：**目标目录里已有的 characters.json 是用户配置的真身** —— team / settings / overlay / overrides /
 // trackSkill 一律以它为准，只换 characters 段，并把他那份里还没有的新键按出厂默认补上。
@@ -9,7 +9,7 @@ import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.slice(1)), '..');
 const DIST = path.join(ROOT, 'dist');
-const SRC = path.join(ROOT, 'src/SkillTimer/characters.json');
+const SRC = path.join(ROOT, 'src/SinGSH/characters.json');
 const GUARD_DIR = path.join(DIST, '_用户配置备份');
 
 const fresh = JSON.parse(fs.readFileSync(SRC, 'utf8', { flag: 'r' }));
@@ -31,14 +31,14 @@ for (let i = 0; i < args.length; i++) {
 }
 
 if (targets.length === 0) {
-  console.error('用法：node tools/sync-dist.mjs --bin SkillTimer-0.7.19 SkillTimer …（相对 dist 的目录名）');
+  console.error('用法：node tools/sync-dist.mjs --bin SinGSH-0.7.19 SinGSH …（相对 dist 的目录名）');
   process.exit(1);
 }
 
 const binDir = binName === null ? null : path.join(DIST, binName);
 
 if (binDir !== null && !fs.existsSync(binDir)) {
-  console.error(`--bin ${binName} 不存在（先 dotnet publish src/SkillTimer -c Release -o dist/${binName}）`);
+  console.error(`--bin ${binName} 不存在（先 dotnet publish src/SinGSH -c Release -o dist/${binName}）`);
   process.exit(1);
 }
 

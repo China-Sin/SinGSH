@@ -19,7 +19,7 @@ const YATTA = 'https://gi.yatta.moe/api/v2/chs/material';
 const RELIQUARY = 'https://gi.yatta.moe/api/v2/chs/reliquary';
 const RELIC_CACHE = path.join(OUT_DIR, 'reliquary-cache.json');
 const WEAPON = 'https://gi.yatta.moe/api/v2/chs/weapon';
-const UA = 'Mozilla/5.0 (SkillTimer item sync)';
+const UA = 'Mozilla/5.0 (SinGSH item sync)';
 const SLEEP_MS = 4000;
 const BATCH = 8;
 const SKIP_WIKI = process.argv.includes('--skip-wiki');
@@ -551,7 +551,7 @@ fs.writeFileSync(path.join(OUT_DIR, 'items-audit.md'), lines.join('\n'));
 
 // 出厂白名单生成物：清单改了必须同步到这里，主程序编译的就是这份 Names。
 const defaultNames = ['拾取', '采集', ...items.map(i => i.name)];
-const defaultsCs = `namespace SkillTimer.Core;
+const defaultsCs = `namespace SinGSH.Core;
 
 /// <summary>
 /// 自动拾取的出厂白名单：WIKI 素材图鉴的采集/掉落、明确可捕捉的野生生物，加游戏数据补齐的
@@ -571,7 +571,7 @@ ${defaultNames.map(n => `        "${n.replaceAll('\\', '\\\\').replaceAll('"', '
     ];
 }
 `;
-fs.writeFileSync(path.join(ROOT, 'src', 'SkillTimer.Core', 'AutoPickDefaults.cs'), defaultsCs);
+fs.writeFileSync(path.join(ROOT, 'src', 'SinGSH.Core', 'AutoPickDefaults.cs'), defaultsCs);
 console.log(`完成：${items.length} 条，跳过 ${skipped.length} 条，失败 ${failedTitles.length} 页，AutoPickDefaults ${defaultNames.length} 条`);
 
 if (failedTitles.length > 0) {
