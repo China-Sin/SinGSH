@@ -428,8 +428,8 @@ internal sealed class Overlay : Window
                 IsHitTestVisible = false,
             };
             badgeTag.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            Canvas.SetLeft(badgeTag, bx + (bw - badgeTag.DesiredSize.Width) / 2.0);
-            Canvas.SetTop(badgeTag, Math.Max(2, by - badgeTag.DesiredSize.Height - 2));
+            Canvas.SetLeft(badgeTag, Math.Min(Width - badgeTag.DesiredSize.Width - 2, bx + bw + 4));
+            Canvas.SetTop(badgeTag, by + (bh - badgeTag.DesiredSize.Height) / 2.0);
             _devLayer.Children.Add(badgeTag);
         }
     }

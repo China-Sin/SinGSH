@@ -13,10 +13,10 @@ public sealed class PartyScanRegion
     public const double DefaultHeightRatio = 0.039093;
 
     // 右侧 1/2/3/4 数字方块区域（相对名字框右沿与行中心，按高度比例表达）
-    public const double DefaultBadgeOffsetXRatio = 0.084;
-    public const double DefaultBadgeOffsetYRatio = 0.017;
-    public const double DefaultBadgeWidthRatio = 0.025;
-    public const double DefaultBadgeHeightRatio = 0.022;
+    public const double DefaultBadgeOffsetXRatio = 0.0845;
+    public const double DefaultBadgeOffsetYRatio = 0.005;
+    public const double DefaultBadgeWidthRatio = 0.0255;
+    public const double DefaultBadgeHeightRatio = 0.024;
 
     public double RightRatio { get; set; } = DefaultRightRatio;
     public double WidthRatio { get; set; } = DefaultWidthRatio;

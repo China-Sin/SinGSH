@@ -230,8 +230,8 @@ internal sealed partial class Host
 
             if (!hasAnyResolved)
             {
-                await _app.Dispatcher.InvokeAsync(() => UpdateUnresolvedState(unresolved, showNowIfChanged: true));
-                TeamScanFailed(snap, "检测到的号位均未识别到已知角色");
+                // 一个已知角色都没识别到（如未显示队伍栏、打开菜单/地图/对话界面）：绝不弹窗提示，也不记录未识别提醒。
+                TeamScanFailed(snap, "检测到的号位均未识别到已知角色（可能未显示队伍栏）");
                 return;
             }
 
@@ -394,15 +394,7 @@ internal sealed partial class Host
 
             if (!hasAnyResolved)
             {
-                UpdateUnresolvedState(unresolved, showNowIfChanged: false);
-                var msg = UnresolvedTeamReminder.FormatMessage(unresolved);
-                Log.Warn($"队伍识别：检测到的号位均未识别到已知角色（{msg.Replace("\n", "，")}）");
-                if (msg.Length > 0)
-                {
-                    _lastUnresolvedRemindMs = _clock.NowMs;
-                    ShowToast(msg, UnresolvedToastMs);
-                }
-
+                Log.Warn("队伍识别：当前画面未识别到任何已知角色（可能未显示队伍栏），保持原配置且不弹出未识别提示");
                 return;
             }
 
@@ -513,7 +505,7 @@ internal sealed partial class Host
         }
     }
 
-    /// <summary>更新当前队伍未识别号位状态，用于每 30 分钟一次的定期提醒。</summary>
+    /// <summary>更新当前队伍未识别号位状态，用于每 30 分钟一次的定期提醒（仅在存在已识别角色时调用）。</summary>
     private void UpdateUnresolvedState(IReadOnlyList<UnresolvedSlot> unresolved, bool showNowIfChanged)
     {
         _unresolvedSlots = unresolved;
@@ -528,7 +520,9 @@ internal sealed partial class Host
         var changed = sig != _unresolvedSignature;
         _unresolvedSignature = sig;
 
-        if (showNowIfChanged && changed && S.UnresolvedTeamRemind)
+        // 即使未识别列表因 OCR 单字波动发生变化，也必须遵守 30 分钟冷却，避免下方频繁弹窗打扰
+        if (showNowIfChanged && changed && S.UnresolvedTeamRemind
+            && _clock.NowMs - _lastUnresolvedRemindMs >= UnresolvedTeamReminder.IntervalMs)
         {
             var msg = UnresolvedTeamReminder.FormatMessage(unresolved);
             if (msg.Length > 0)
