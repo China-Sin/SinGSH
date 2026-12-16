@@ -34,7 +34,7 @@ internal sealed partial class SkillTimeEditor
             importedSaved = true;
             Log.Info("导入的角色数据已整份保存并生效");
 
-            if (_picked is null && _who.CommittedOrSoleMatch() is null)
+            if (_picked is null)
             {
                 Reread();
                 Changed?.Invoke();
@@ -43,33 +43,29 @@ internal sealed partial class SkillTimeEditor
             }
         }
 
-        // 先把**用户真正输入的样子**记下来：下面 `Reread()` 会把框重填成保存后的值，
-        // 日志里再读 _cd.Text 就只剩"结果"，分不清"输入没进框"和"进了但被判成没改"
-        // （2026-10-18 排查"改成 116 保存后回到 16"时就被这行日志误导过一次）。
-        var typedCd = OverrideValues.Normalize(_cd.Text);
-        var typedDur = OverrideValues.Normalize(_dur.Text);
+        // 先把用户真正输入的样子记下来，便于日志定位
+        var typedCd = EffectiveText(_cd);
+        var typedDur = EffectiveText(_dur);
 
         var name = Pick();
         var key = name is null ? "" : CharacterNames.Resolve(name);
 
         if (name is null || !_table.Characters.TryGetValue(key, out var skills))
         {
-            Ui.SetHint(_error, "先把角色选出来（下拉里点一个，或输入后按回车），不然不知道要改谁。");
+            Ui.SetHint(_error, "先在左侧列表选中一个角色，再保存。");
             return;
         }
 
         if (!skills.TryGetValue(Skill(), out var entry))
         {
-            Ui.SetHint(_error, $"{name} 的数值表里没有 {Skill()} 这一档：先切到「技能」下拉里他有的那一档，或者去跑取数脚本补 {Skill()}。");
+            Ui.SetHint(_error, $"{name} 的数值表里没有 {Skill()} 这一档。");
             return;
         }
 
-        // 防呆三件事：① 先归一化（全角数字、全角小数点、夹的空格都吃得下）；② 空着不许保存；
-        // ③ 既不是数字也不是「无」就当场报错并说明该填什么，绝不带着脏值往下写盘。
+        // 留空或填 0 表示「无」；其余输入必须是有效数字
         var boxes = new List<(string Label, TextBox Box)> { ("点按 CD", _cd), ("点按 DUR（持续时间）", _dur) };
 
-        // 长按行在 E 档始终显示；两格可能各自是「无」，不能再用某一个框的 IsEnabled 判断要不要校验。
-        if (Skill() == "E")
+        if (Skill() == "E" && _holdEnabled)
         {
             boxes.Add(("长按 CD", _cdHold));
             boxes.Add(("长按 DUR（持续时间）", _durHold));
@@ -78,19 +74,26 @@ internal sealed partial class SkillTimeEditor
         foreach (var (label, box) in boxes)
         {
             var text = OverrideValues.Normalize(box.Text);
+
+            if (text.Length == 0 || text == OverrideValues.None)
+            {
+                box.Text = "";
+                continue;
+            }
+
+            if (!OverrideValues.LooksNumeric(text))
+            {
+                Ui.SetHint(_error, $"{label} 写成「{text}」不行：只收秒数（支持 1.2 这种小数），留空或填 0 表示无。");
+                return;
+            }
+
+            if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var num) && num <= 0)
+            {
+                box.Text = "";
+                continue;
+            }
+
             box.Text = text;
-
-            if (text.Length == 0)
-            {
-                Ui.SetHint(_error, $"{label} 是空的，不保存：填秒数（支持 1.2 这种小数），或点旁边的「无冷却 / 无持续时间」表示这条不要。");
-                return;
-            }
-
-            if (text != OverrideValues.None && !OverrideValues.LooksNumeric(text))
-            {
-                Ui.SetHint(_error, $"{label} 写成「{text}」不行：只收数字（支持 1.2 这种小数）或「无」。");
-                return;
-            }
         }
 
         var note = _note.Text.Trim();
@@ -98,19 +101,13 @@ internal sealed partial class SkillTimeEditor
         var wrote = 0;
         var removedHold = false;
 
-        // E 档两行永远显示：没有 BWIKI 长按数据的角色，两格都「无」= 不加长按。
-        // 如果之前加过（覆盖层里有 E/hold），保存时在这里收回 —— 不需要再点「收回」按钮。
         var rawHold = _original.Characters.TryGetValue(key, out var rawSkills)
                       && rawSkills.TryGetValue(skill, out var rawEntry) ? rawEntry.Hold : null;
-        var holdNone = _noneOn.Contains(_cdHold) && _noneOn.Contains(_durHold);
+        var holdCdEff = _holdEnabled ? EffectiveText(_cdHold) : OverrideValues.None;
+        var holdDurEff = _holdEnabled ? EffectiveText(_durHold) : OverrideValues.None;
+        var holdNone = !_holdEnabled || (holdCdEff == OverrideValues.None && holdDurEff == OverrideValues.None);
 
-        // 两格都置为「已无」时，如果框里还留着用户填过的非零数值（例如长按 CD 的 11），
-        // 不能把整条 hold 覆盖删掉，否则重开/恢复只剩 0。保留一条 "无 + cdLast/durLast" 的条目。
-        var holdLastCd = _noneOn.Contains(_cdHold) ? OverrideValues.Normalize(_cdHold.Text) : null;
-        var holdLastDur = _noneOn.Contains(_durHold) ? OverrideValues.Normalize(_durHold.Text) : null;
-        var keepHoldLast = holdNone && (NonZero(holdLastCd) || NonZero(holdLastDur));
-
-        if (skill == "E" && rawHold is null && holdNone && entry.Hold is not null && !keepHoldLast)
+        if (skill == "E" && rawHold is null && holdNone && entry.Hold is not null)
         {
             Ui.SetHint(_error, "");
             RemoveSlot(key, $"{skill}/hold");
@@ -121,7 +118,7 @@ internal sealed partial class SkillTimeEditor
             }
 
             removedHold = true;
-            Log.Info($"已收回 {key} {skill}/hold（两格都是无，保存时写盘）");
+            Log.Info($"已收回 {key} {skill}/hold（长按已移除或留空）");
         }
 
         foreach (var (slot, variant) in new[] { ($"{skill}/tap", entry.Tap), ($"{skill}/hold", entry.Hold) })
@@ -133,43 +130,25 @@ internal sealed partial class SkillTimeEditor
                 continue;
             }
 
-            if (!tap && rawHold is null && holdNone && !keepHoldLast)
+            if (!tap && rawHold is null && holdNone)
             {
                 continue;
             }
 
-            var cd = tap ? _cd : _cdHold;
-            var dur = tap ? _dur : _durHold;
-            var newCd = Diff(cd, variant?.Cd);
-            var newDur = Diff(dur, variant?.Dur);
+            var cdEff = tap ? EffectiveText(_cd) : holdCdEff;
+            var durEff = tap ? EffectiveText(_dur) : holdDurEff;
+            var newCd = Diff(cdEff, variant?.Cd);
+            var newDur = Diff(durEff, variant?.Dur);
             var wasPress = variant?.DurFrom == "press";
-            var wantPress = skill == "E" && (tap ? _fromPress : _fromPressHold).IsChecked == true;
+            var wantPress = skill == "E" && (tap ? _fromPress.IsChecked == true : (_holdEnabled && _fromPressHold.IsChecked == true));
             var newFrom = skill == "E" && wantPress != wasPress ? (wantPress ? "press" : "release") : null;
 
             if (newCd is null && newDur is null && newFrom is null && note.Length == 0)
             {
-                // 这一档**没有任何改动** ⇒ 什么都不做。
-                //
-                // 这里原来有一句"顺手删掉已有覆盖"，是个陷阱（2026-10-18 用户实测）：
-                // 他点了「回滚上次」，框里显示的就是已有的覆盖值（CD=116），他直接点保存 ——
-                // `Diff` 把 116 和"当前生效值 116"判成没改，于是走进这个分支，
-                // 把 116 那条覆盖删掉，界面跳回 BWIKI 原值 16。用户的感受就是"改了却存不住"。
-                //
-                // **"没改"必须理解成"别动"，绝不能理解成"删掉"。** 要回默认请点「恢复默认」，
-                // 那是显式操作、按钮名字也写得明明白白。
                 continue;
             }
 
-            // 设成「无」时把框里最后显示的数字一起写进 cdLast/durLast，
-            // 否则保存后再打开只能退回 BWIKI 原值，用户自己改的 11 会丢。
-            var lastCd = tap
-                ? (_noneOn.Contains(_cd) ? OverrideValues.Normalize(_cd.Text) : null)
-                : (_noneOn.Contains(_cdHold) ? OverrideValues.Normalize(_cdHold.Text) : null);
-            var lastDur = tap
-                ? (_noneOn.Contains(_dur) ? OverrideValues.Normalize(_dur.Text) : null)
-                : (_noneOn.Contains(_durHold) ? OverrideValues.Normalize(_durHold.Text) : null);
-
-            var r = ConfigWriter.WriteOverrideFile(_configPath, key, slot, newCd, newDur, newFrom, note, lastCd, lastDur);
+            var r = ConfigWriter.WriteOverrideFile(_configPath, key, slot, newCd, newDur, newFrom, note);
 
             if (!r.Ok)
             {
@@ -180,8 +159,7 @@ internal sealed partial class SkillTimeEditor
             wrote++;
         }
 
-        // 「这个人跟 E 还是 Q」也归这颗按钮：下拉里挑了 Q 并保存 = 以后只记元素爆发（按 E 不放条）。
-        // 只在真的变了时写盘：每保存一次就重刷一遍文件会把 .bak 顶掉，还什么都没改。
+        // 切换跟 E 还是跟 Q
         var was = _table.SkillOf(key);
         var switched = removedHold ? $"　{name} 收回长按档" : "";
 
@@ -198,17 +176,15 @@ internal sealed partial class SkillTimeEditor
             switched = $"　{name} 改为只记 {skill}（按 {(skill == "Q" ? "E" : "Q")} 不放条）";
             Log.Info($"改记录技能：{key} {was} → {skill}");
 
-            // 之前是记 Q 的角色改成 E 后就不再属于「仅监听 Q」的筛选范围；继续勾着会把刚改的人
-            // 从列表里筛掉（看起来像保存后角色消失）。这里自动取消勾选，回到全部角色。
-            if (was == "Q" && skill != "Q" && _onlyBurst.IsChecked == true)
+            if (was == "Q" && skill != "Q" && _filterMode == RoleFilter.BurstOnly)
             {
-                _onlyBurst.IsChecked = false;
-                OnScopeToggled();
-                Log.Info("角色改为只记 E，自动取消「仅展示当前监听 Q 技能的角色」筛选");
+                _filterMode = RoleFilter.All;
+                RefreshFilterVisuals();
+                Log.Info("角色改为只记 E，自动切回「全部」角色列表");
             }
         }
 
-        // 「按下触发 CD」只在长按两格都是「无」时可用（有长按数据时置灰，不该写这个偏好）。
+        // 「按下触发 CD」仅在 E 技能且无长按档时显示并生效
         if (_pressCd.Visibility == Visibility.Visible && _pressCd.IsEnabled)
         {
             var holdInputNow = _pressCd.IsChecked != true;
@@ -231,23 +207,41 @@ internal sealed partial class SkillTimeEditor
 
         Reread();
         Changed?.Invoke();
+        var shownCd = _cd.Text.Length == 0 ? "无" : _cd.Text;
+        var shownDur = _dur.Text.Length == 0 ? "无" : _dur.Text;
         Log.Info($"数值覆盖已保存：{key} {skill} 改了 {wrote} 档；"
             + $"输入 CD=[{typedCd}] DUR=[{typedDur}] 蓝条={(_fromPress.IsChecked == true ? "按下触发" : "松手触发")}"
-            + $"，保存后框里 CD=[{_cd.Text}] DUR=[{_dur.Text}]");
-        // 文案要能回答"那我填的这个值到底算不算数"（2026-10-18 用户看到"没有需要改的项"以为没保存）：
-        // wrote==0 不代表失败，而是"框里这个值已经是当前生效值"，把生效值念出来他就能对上。
+            + $"，保存后框里 CD=[{shownCd}] DUR=[{shownDur}]");
         Say(importedSaved && wrote == 0 && switched.Length == 0
             ? "已把导入的角色数据保存并生效。"
             : wrote == 0 && switched.Length == 0
-                ? $"当前生效值就是 CD={_cd.Text} / DUR={_dur.Text}，这一档已经是这个数，文件不用改。"
+                ? $"当前生效值就是 CD={shownCd} / DUR={shownDur}，这一档没有变化。"
                 : $"已保存并重载，画面立刻生效。（{name} {skill}）{switched}", warn: true);
     }
 
-    /// <summary>填回原值＝不覆盖这一项；处于「已无」的框一律按配置里的「无」写。</summary>
-    private string? Diff(TextBox box, double? original)
+    private static string EffectiveText(TextBox box)
     {
-        var text = _noneOn.Contains(box) ? OverrideValues.None : box.Text.Trim();
-        return text.Length == 0 || text == OverrideValues.Format(original) ? null : text;
+        var text = OverrideValues.Normalize(box.Text);
+        if (text.Length == 0 || text == OverrideValues.None)
+        {
+            return OverrideValues.None;
+        }
+
+        if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var num) && num <= 0)
+        {
+            return OverrideValues.None;
+        }
+
+        return text;
+    }
+
+    /// <summary>与当前生效值相同返回 null（不写覆盖）；否则返回新值（含「无」）。</summary>
+    private static string? Diff(string effectiveValue, double? current)
+    {
+        var curText = current.HasValue && current.Value > 0
+            ? OverrideValues.Format(current)
+            : OverrideValues.None;
+        return effectiveValue == curText ? null : effectiveValue;
     }
 
     private void RemoveSlot(string key, string slot)
@@ -328,7 +322,6 @@ internal sealed partial class SkillTimeEditor
         {
             _importPending = false;
             Reread();
-            _who.ReplaceNames(_table.Characters.Keys.Select(CharacterNames.Display));
             Log.Info("已放弃未保存的导入数据，回到导入前的配置");
             Say("已撤回刚才导入的数据，恢复为未导入前的配置。");
             return;
@@ -343,7 +336,6 @@ internal sealed partial class SkillTimeEditor
         }
 
         Reread();
-        _who.ReplaceNames(_table.Characters.Keys.Select(CharacterNames.Display));
         Changed?.Invoke();
         Log.Info("已用 characters.json.bak 回滚到上一次保存之前");
         Say("已回到上一次保存之前的状态。");
@@ -361,7 +353,7 @@ internal sealed partial class SkillTimeEditor
             Ui.SetHint(_error, "重载配置文件失败：" + e.Message);
         }
 
-        Reload();
+        RefreshRoleList(_picked);
     }
 
     /// <summary>备份目录：软件根目录下的 backup 文件夹（和 characters.json 同级）。</summary>
@@ -478,16 +470,13 @@ internal sealed partial class SkillTimeEditor
         _table = validated.Config;
         _original = originalImport;
 
-        _who.ReplaceNames(_table.Characters.Keys.Select(CharacterNames.Display));
-
-        // 导入后名单变了，「仅展示记 Q」的筛选可能指不到人，回到全部角色。
-        if (_onlyBurst.IsChecked == true)
+        if (_filterMode != RoleFilter.All)
         {
-            _onlyBurst.IsChecked = false;
-            OnScopeToggled();
+            _filterMode = RoleFilter.All;
+            RefreshFilterVisuals();
         }
 
-        Reload();
+        RefreshRoleList(_picked);
         _importPending = true;
 
         Log.Info($"角色数据从 {dialog.FileName} 导入内存（未写盘）：{_table.Characters.Count} 个角色，{validated.Warnings.Count} 条提示");
@@ -659,8 +648,6 @@ internal sealed partial class SkillTimeEditor
             return;
         }
 
-        _who.ReplaceNames(_table.Characters.Keys.Select(CharacterNames.Display));
-
         if (_table.Characters.ContainsKey(name))
         {
             // 已经存在的自建角色可以补/改元素；已知角色以静态表为准，不覆盖。
@@ -674,17 +661,14 @@ internal sealed partial class SkillTimeEditor
                 {
                     _table = ConfigLoader.Load(_configPath).Config;
                     _original = ConfigLoader.LoadOriginal(_configPath);
-                    _who.ReplaceNames(_table.Characters.Keys.Select(CharacterNames.Display));
-                    _who.Select(display);
-                    Reload();
+                    SelectCharacter(display);
                     Changed?.Invoke();
                     Say($"已给「{display}」补上元素 {chosenElement}。");
                     return;
                 }
             }
 
-            _who.Select(display);
-            Reload();
+            SelectCharacter(display);
             Say($"「{display}」已经在表里了，直接选中。");
             return;
         }
@@ -700,15 +684,7 @@ internal sealed partial class SkillTimeEditor
         _table = ConfigLoader.Load(_configPath).Config;
         _original = ConfigLoader.LoadOriginal(_configPath);
 
-        if (_onlyBurst.IsChecked == true)
-        {
-            _onlyBurst.IsChecked = false;
-            OnScopeToggled();
-        }
-
-        _who.ReplaceNames(_table.Characters.Keys.Select(CharacterNames.Display));
-        _who.Select(display);
-        Reload();
+        SelectCharacter(display);
         Changed?.Invoke();
         Say($"已添加角色「{display}」，填好 E/Q 数值后点「保存并生效」。");
     }
@@ -764,38 +740,11 @@ internal sealed partial class SkillTimeEditor
         _table = ConfigLoader.Load(_configPath).Config;
         _original = ConfigLoader.LoadOriginal(_configPath);
         _picked = null;
-        _who.ReplaceNames(_table.Characters.Keys.Select(CharacterNames.Display));
-
-        if (_who.Names.Count > 0)
-        {
-            _who.Select(_who.Names[0]);
-        }
-
-        Reload();
+        RefreshRoleList(null);
         Changed?.Invoke();
         Say($"已删除手动角色「{display}」。");
     }
 
-
-    private static TextBox Field()
-    {
-        var b = new TextBox
-        {
-            FontSize = 14,
-            Width = 62,
-            MinHeight = 34,
-            Margin = new Thickness(0, 0, 9, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-            TextAlignment = TextAlignment.Center,
-        };
-
-        if (Theme.Style("Box.Number") is { } num)
-        {
-            b.Style = num;
-        }
-
-        return b;
-    }
 
     private static TextBlock Note(Brush brush, string text = "") => new()
     {
