@@ -184,27 +184,6 @@ internal sealed partial class SkillTimeEditor
             }
         }
 
-        // 「按下触发 CD」仅在 E 技能且无长按档时显示并生效
-        if (_pressCd.Visibility == Visibility.Visible && _pressCd.IsEnabled)
-        {
-            var holdInputNow = _pressCd.IsChecked != true;
-            var configured = HoldInput.Resolve(_table.Settings.HoldInputCharacters);
-
-            if (holdInputNow != configured.Contains(key))
-            {
-                var h = ConfigWriter.WriteHoldInputFile(_configPath, key, holdInputNow);
-
-                if (!h.Ok)
-                {
-                    Ui.SetHint(_error, h.Error ?? "CD 起算方式写入失败");
-                    return;
-                }
-
-                switched += $"　{name} 的 CD 改为{(holdInputNow ? "松手" : "按下")}起算";
-                Log.Info($"CD 起算方式：{key} -> {(holdInputNow ? "松手" : "按下")}");
-            }
-        }
-
         Reread();
         Changed?.Invoke();
         var shownCd = _cd.Text.Length == 0 ? "无" : _cd.Text;

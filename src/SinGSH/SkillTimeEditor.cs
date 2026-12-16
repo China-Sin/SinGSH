@@ -63,7 +63,6 @@ internal sealed partial class SkillTimeEditor : Window
 
     private readonly CheckBox _fromPress = Press("按下触发 DUR");
     private readonly CheckBox _fromPressHold = Press("按下触发 DUR");
-    private readonly CheckBox _pressCd = Press("按下触发 CD");
     private readonly Button _addHoldBtn;
     private readonly Button _removeHoldBtn;
     private readonly Border _holdCard = new();
@@ -315,12 +314,9 @@ internal sealed partial class SkillTimeEditor : Window
         Grid.SetColumn(tapTitleRow, 0);
         tapTop.Children.Add(tapTitleRow);
 
-        // E 技能专属选项：右上角统一放「按下触发 CD（无长按时显示）」与「按下触发 DUR」
+        // E 技能专属选项：右上角与长按卡片对称放「按下触发 DUR」（点按 CD 默认按下即触发）
         _eOptionsRow.Orientation = Orientation.Horizontal;
         _eOptionsRow.VerticalAlignment = VerticalAlignment.Center;
-        _pressCd.Margin = new Thickness(0, 0, 14, 0);
-        _pressCd.ToolTip = "勾选：按下 E 立刻开始计时；取消：等松手再开始计时（如安柏/北斗长按瞄准）";
-        _eOptionsRow.Children.Add(_pressCd);
         _eOptionsRow.Children.Add(_fromPress);
         Grid.SetColumn(_eOptionsRow, 1);
         tapTop.Children.Add(_eOptionsRow);

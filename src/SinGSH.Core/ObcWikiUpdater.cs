@@ -603,9 +603,11 @@ public static partial class ObcWikiUpdater
     public static bool IsWildCollectibleFood(IReadOnlyList<string> filterTags)
         => filterTags.Any(t => string.Equals(t, "食物星级/其他", StringComparison.Ordinal));
 
-    /// <summary>判断动物词条是否为可捕获生物（是否可捕获/是）。</summary>
+    /// <summary>判断动物词条是否为可拾取/可捕获生物（是否可捕获/是 或 动物类型/其他，含固晶甲虫、蓝蛙、黄金蟹等）。</summary>
     public static bool IsCapturableAnimal(IReadOnlyList<string> filterTags)
-        => filterTags.Any(t => string.Equals(t, "是否可捕获/是", StringComparison.Ordinal));
+        => filterTags.Any(t =>
+            string.Equals(t, "是否可捕获/是", StringComparison.Ordinal)
+            || string.Equals(t, "动物类型/其他", StringComparison.Ordinal));
 
     /// <summary>去掉动物词条末尾的「【动物】」展示后缀。</summary>
     public static string NormalizeAnimalName(string? raw)

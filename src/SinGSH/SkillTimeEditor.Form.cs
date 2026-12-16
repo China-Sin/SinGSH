@@ -310,8 +310,6 @@ internal sealed partial class SkillTimeEditor
         _eOptionsRow.Visibility = isE ? Visibility.Visible : Visibility.Collapsed;
         _holdCard.Visibility = isE && _holdEnabled ? Visibility.Visible : Visibility.Collapsed;
 
-        // 启用长按后隐藏「按下触发 CD」与「＋ 添加长按」；无长按时才显示
-        _pressCd.Visibility = isE && !_holdEnabled ? Visibility.Visible : Visibility.Collapsed;
         _addHoldBtn.Visibility = isE && !_holdEnabled ? Visibility.Visible : Visibility.Collapsed;
         _removeHoldBtn.Visibility = isE && _holdEnabled ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -377,9 +375,6 @@ internal sealed partial class SkillTimeEditor
 
         // 是否有长按档（仅 E 技能）
         _holdEnabled = skill == "E" && (hold?.Cd.HasValue == true || hold?.Dur.HasValue == true);
-
-        var holdSet = HoldInput.Resolve(_table.Settings.HoldInputCharacters);
-        _pressCd.IsChecked = !holdSet.Contains(key);
 
         ApplyHoldAndTriggerVisibility();
 
