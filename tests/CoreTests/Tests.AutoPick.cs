@@ -741,7 +741,7 @@ internal static partial class Program
         var none = new SkillVariant { Cd = null };
         var zero = new SkillVariant { Cd = 0 };
 
-        Equal(1.3, CooldownWindup.For(tap, PressKind.Tap) ?? -1, "点按要加 0.3 秒前摇（用户实测 0.5 太久，收到 0.3）");
+        Equal(1.2, CooldownWindup.For(tap, PressKind.Tap) ?? -1, "点按要加 0.2 秒前摇");
         Equal(1, CooldownWindup.For(hold, PressKind.Hold) ?? -1, "长按不该加：松手才起算，那一刻 CD 已经在走");
         Equal(null, CooldownWindup.For(none, PressKind.Tap), "没冷却值的档位不该被凭空造出一条");
         Equal(0, CooldownWindup.For(zero, PressKind.Tap) ?? -1, "cd=0（明确不画冷却）不许被加成 0.3");
@@ -757,7 +757,7 @@ internal static partial class Program
         table.Overrides[key] = new Dictionary<string, SkillOverride> { ["E/tap"] = new SkillOverride { Cd = "7" } };
         table.ApplyOverrides();
         Equal(7, table.Characters[key]["E"].Tap!.Cd ?? -1, "覆盖值本身写进去了");
-        Equal(7.3, CooldownWindup.For(table.Characters[key]["E"].Tap, PressKind.Tap) ?? -1, "覆盖之后仍然再加 0.3 秒前摇");
+        Equal(7.2, CooldownWindup.For(table.Characters[key]["E"].Tap, PressKind.Tap) ?? -1, "覆盖之后仍然再加 0.2 秒前摇");
     }
 
     private static void Hold_Tap_Still_Goes_Straight_To_Cd()

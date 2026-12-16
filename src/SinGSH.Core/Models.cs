@@ -120,7 +120,7 @@ public sealed class SkillEntry
 /// </summary>
 public static class CooldownWindup
 {
-    public const double Seconds = 0.3;
+    public const double Seconds = 0.2;
 
     /// <summary>
     /// 这一档红条该走多少秒：**先按共鸣缩（双风 0.95），点按再加前摇**。

@@ -653,9 +653,9 @@ internal static partial class Program
         var tap = new SkillVariant { Cd = 32 };
         var hold = new SkillVariant { Cd = 32 };
 
-        Equal(30.7, CooldownWindup.For(tap, PressKind.Tap, 0.95) ?? -1, "32 × 0.95 + 0.3 = 30.7（芭芭拉双风点按）");
+        Equal(30.6, CooldownWindup.For(tap, PressKind.Tap, 0.95) ?? -1, "32 × 0.95 + 0.2 = 30.6（芭芭拉双风点按）");
         Equal(30.4, CooldownWindup.For(hold, PressKind.Hold, 0.95) ?? -1, "长按吃共鸣缩、不吃前摇");
-        Equal(32.3, CooldownWindup.For(tap, PressKind.Tap, 1.0) ?? -1, "没触发共鸣时就是表值 + 前摇");
+        Equal(32.2, CooldownWindup.For(tap, PressKind.Tap, 1.0) ?? -1, "没触发共鸣时就是表值 + 前摇");
         Equal(32.0, CooldownWindup.For(hold, PressKind.Hold, 1.0) ?? -1, "没共鸣、长按 ⇒ 原样");
         Equal(null, CooldownWindup.For(new SkillVariant { Cd = null }, PressKind.Tap, 0.95), "没冷却值不该被共鸣造出一条");
         Equal(0.0, CooldownWindup.For(new SkillVariant { Cd = 0 }, PressKind.Tap, 0.95) ?? -99, "cd=0（明确不画）不该被加成 0.3");

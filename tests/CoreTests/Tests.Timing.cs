@@ -637,7 +637,7 @@ internal static partial class Program
         var again = engine.Cast("E", PressKind.Tap, 2000);
 
         Equal(CastOutcome.SuppressedByCooldown, again.Outcome, "冷却期内再按（哪怕又换了一段）不重置");
-        Equal(17.3, Remaining(engine, 2000, BarKind.Cooldown), "红条 18×1+0.3 从按下那一刻（1000ms）起算：2000ms 时已走 1 秒剩 17.3");
+        Equal(17.2, Remaining(engine, 2000, BarKind.Cooldown), "红条 18×1+0.2 从按下那一刻（1000ms）起算：2000ms 时已走 1 秒剩 17.2");
     }
 
     private static void Stage_Policy_Only_For_Listed_Characters()
