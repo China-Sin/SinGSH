@@ -290,50 +290,150 @@ internal sealed partial class ControlCenterWindow
 
     // ── F 点击坐标内嵌管理逻辑 ────────────────────────────────────────────────
 
+    private UIElement BuildAnchorRow(int index, FClickAnchor a)
+    {
+        var isUnlocked = index == _unlockedAnchorIndex;
+        var row = new Grid { Margin = new Thickness(4, 3, 4, 3) };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        left.Children.Add(new TextBlock
+        {
+            Text = a.Name,
+            Foreground = Text,
+            FontSize = 13,
+            FontWeight = isUnlocked ? FontWeights.SemiBold : FontWeights.Normal,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+
+        if (isUnlocked)
+        {
+            left.Children.Add(new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(0x28, 0x5B, 0x8D, 0xEF)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(0x70, 0x5B, 0x8D, 0xEF)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(5, 1, 5, 1),
+                Margin = new Thickness(8, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock
+                {
+                    Text = "可拖拽",
+                    Foreground = Good,
+                    FontSize = 10.5,
+                    FontWeight = FontWeights.SemiBold,
+                },
+            });
+        }
+
+        Grid.SetColumn(left, 0);
+        row.Children.Add(left);
+
+        var coordText = new TextBlock
+        {
+            Text = string.Format(CultureInfo.InvariantCulture, "X={0:0.0000}  Y={1:0.0000}", a.X, a.Y),
+            FontFamily = new FontFamily("Consolas, Courier New, Microsoft YaHei UI"),
+            FontSize = 12,
+            Foreground = Hint,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(10, 0, 12, 0),
+        };
+        Grid.SetColumn(coordText, 1);
+        row.Children.Add(coordText);
+
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var idx = index;
+
+        Button RowBtn(string text, Action onClick, Brush? fg = null)
+        {
+            var b = new Button
+            {
+                Content = text,
+                FontSize = 11.5,
+                Height = 24,
+                Padding = new Thickness(7, 0, 7, 0),
+                Margin = new Thickness(4, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            if (Theme.Ghost is { } g) b.Style = g;
+            if (fg is not null) b.Foreground = fg;
+            b.Click += (_, e) =>
+            {
+                e.Handled = true;
+                _anchorList.SelectedIndex = idx;
+                onClick();
+            };
+            return b;
+        }
+
+        actions.Children.Add(RowBtn("改名", RenameSelectedAnchor));
+        actions.Children.Add(RowBtn("删除", DeleteSelectedAnchor, Bad));
+        Grid.SetColumn(actions, 2);
+        row.Children.Add(actions);
+
+        return row;
+    }
+
     private void RefreshAnchorList(int selected)
     {
+        if (_unlockedAnchorIndex >= _anchors.Count)
+        {
+            _unlockedAnchorIndex = -1;
+        }
+
         _anchorList.Items.Clear();
         for (var i = 0; i < _anchors.Count; i++)
         {
-            var a = _anchors[i];
-            _anchorList.Items.Add(string.Format(CultureInfo.InvariantCulture,
-                "{0,-14}  X={1,7:0.0000}  Y={2,7:0.0000}", a.Name, a.X, a.Y));
+            _anchorList.Items.Add(BuildAnchorRow(i, _anchors[i]));
         }
+
         _anchorList.SelectedIndex = selected >= 0 && selected < _anchorList.Items.Count ? selected : -1;
+        UpdateUnlockBanner();
         UpdateAnchorPreview();
+    }
+
+    private void UpdateUnlockBanner()
+    {
+        if (_unlockedAnchorIndex >= 0 && _unlockedAnchorIndex < _anchors.Count)
+        {
+            _unlockBannerText.Text = $"正在拖拽「{_anchors[_unlockedAnchorIndex].Name}」";
+            _unlockBanner.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            _unlockBanner.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void UpdateAnchorPreview()
     {
         var show = _anchorPreview.IsChecked == true;
+        var focused = _unlockedAnchorIndex >= 0 ? _unlockedAnchorIndex : _anchorList.SelectedIndex;
         OverlayPinRequested?.Invoke(show);
-        _overlay.SetDeveloperAnchors(show ? _anchors : null);
+        _overlay.SetDeveloperAnchors(show ? _anchors : null, focusedIndex: focused);
     }
 
     private void CleanupAnchorPreview()
     {
-        _dragOn = false;
+        _unlockedAnchorIndex = -1;
+        UpdateUnlockBanner();
         _overlay.SetDeveloperDrag(false);
         _overlay.SetDeveloperAnchors(null);
         OverlayPinRequested?.Invoke(false);
     }
 
-    private void ToggleDrag()
+    private void UnlockAnchor(int index)
     {
-        if (_dragOn)
+        if (index < 0 || index >= _anchors.Count)
         {
-            LockDrag();
-            SayAnchor("已锁定坐标位置。");
             return;
         }
 
-        _dragOn = true;
-        if (_dragBtn is not null)
-        {
-            _dragBtn.Content = "已解锁（拖圈微调）";
-            if (Theme.Active is { } active) _dragBtn.Style = active;
-        }
-
+        _unlockedAnchorIndex = index;
         if (_anchorPreview.IsChecked != true)
         {
             _anchorPreview.IsChecked = true;
@@ -341,21 +441,17 @@ internal sealed partial class ControlCenterWindow
 
         Topmost = false;
         Topmost = true;
-        _overlay.SetDeveloperDrag(true, OnAnchorDragged);
-        UpdateAnchorPreview();
-        SayAnchor("直接在游戏画面拖圈，拖完点保存。");
+        _overlay.SetDeveloperDrag(true, OnAnchorDragged, onlyIndex: index);
+        RefreshAnchorList(index);
+        SayAnchor($"已单独解锁「{_anchors[index].Name}」，在游戏画面拖动蓝圈微调，松手自动保存。");
     }
 
     private void LockDrag()
     {
-        _dragOn = false;
-        if (_dragBtn is not null)
-        {
-            _dragBtn.Content = "解锁坐标位置";
-            if (Theme.Ghost is { } ghost) _dragBtn.Style = ghost;
-        }
+        var sel = _anchorList.SelectedIndex;
+        _unlockedAnchorIndex = -1;
         _overlay.SetDeveloperDrag(false);
-        UpdateAnchorPreview();
+        RefreshAnchorList(sel);
     }
 
     private void OnAnchorDragged(int index, double x, double y, bool final)
@@ -368,35 +464,26 @@ internal sealed partial class ControlCenterWindow
         if (!final || index >= _anchorList.Items.Count) return;
 
         var sel = _anchorList.SelectedIndex;
-        var a = _anchors[index];
-        _anchorList.Items[index] = string.Format(CultureInfo.InvariantCulture,
-            "{0,-14}  X={1,7:0.0000}  Y={2,7:0.0000}", a.Name, a.X, a.Y);
+        _anchorList.Items[index] = BuildAnchorRow(index, _anchors[index]);
         _anchorList.SelectedIndex = sel;
-    }
-
-    private void UndoAnchors()
-    {
-        if (_dragOn) LockDrag();
-        _anchors.Clear();
-        _anchors.AddRange(_savedAnchors.Select(a => a.Clone()));
-        RefreshAnchorList(_anchors.Count > 0 ? 0 : -1);
-        SayAnchor("已撤销未保存修改。");
+        SaveAnchorsAuto($"已更新「{_anchors[index].Name}」坐标（{x:0.###}, {y:0.###}）并自动保存。");
     }
 
     private void ResetBuiltinAnchors()
     {
         var answer = MessageBox.Show(this,
-            "使用内置 5 个初始坐标覆盖当前列表？",
-            "重置初始坐标", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            $"使用内置 {FClickAnchors.Defaults.Count} 组初始坐标覆盖当前列表？",
+            "恢复默认坐标", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (answer != MessageBoxResult.Yes) return;
 
+        if (_dragOn) LockDrag();
         _anchors.Clear();
         _anchors.AddRange(FClickAnchors.CloneDefaults());
         RefreshAnchorList(0);
-        SayAnchor("已恢复初始坐标，点保存生效。");
+        SaveAnchorsAuto($"已恢复默认 {_anchors.Count} 组初始坐标并自动保存。");
     }
 
-    private void SaveAnchors()
+    private void SaveAnchorsAuto(string successMsg)
     {
         foreach (var a in _anchors)
         {
@@ -416,7 +503,7 @@ internal sealed partial class ControlCenterWindow
 
         _savedAnchors = _anchors.Select(a => a.Clone()).ToList();
         AnchorsSaved?.Invoke();
-        SayAnchor($"已保存 {_anchors.Count} 个坐标并立即生效。");
+        SayAnchor(successMsg);
     }
 
     private void AddAnchor()
@@ -438,18 +525,32 @@ internal sealed partial class ControlCenterWindow
             MaxGold = FClickAnchors.UnifiedMaxGold,
             MaxBox = FClickAnchors.UnifiedMaxBox,
         });
-        RefreshAnchorList(_anchors.Count - 1);
-        SayAnchor($"已新增「{name}」，解锁后拖圈定位并保存。");
+
+        var newIndex = _anchors.Count - 1;
+        SaveAnchorsAuto($"已新建「{name}」并自动解锁，直接在游戏画面拖动蓝圈定位。");
+        UnlockAnchor(newIndex);
     }
 
     private void DeleteSelectedAnchor()
     {
         var idx = _anchorList.SelectedIndex;
         if (idx < 0 || idx >= _anchors.Count) return;
+
         var removed = _anchors[idx].Name;
+        if (_unlockedAnchorIndex == idx)
+        {
+            _unlockedAnchorIndex = -1;
+            _overlay.SetDeveloperDrag(false);
+        }
+        else if (_unlockedAnchorIndex > idx)
+        {
+            _unlockedAnchorIndex--;
+            _overlay.SetDeveloperDrag(true, OnAnchorDragged, onlyIndex: _unlockedAnchorIndex);
+        }
+
         _anchors.RemoveAt(idx);
         RefreshAnchorList(Math.Min(idx, _anchors.Count - 1));
-        SayAnchor($"已删除「{removed}」，点保存生效。");
+        SaveAnchorsAuto($"已删除「{removed}」并自动保存。");
     }
 
     private void RenameSelectedAnchor()
@@ -479,7 +580,7 @@ internal sealed partial class ControlCenterWindow
 
         _anchors[idx].Name = next;
         RefreshAnchorList(idx);
-        SayAnchor($"已改名为「{next}」，点保存生效。");
+        SaveAnchorsAuto($"已改名为「{next}」并自动保存。");
     }
 
     private string? PromptRename(string currentName)
@@ -573,16 +674,37 @@ internal sealed partial class ControlCenterWindow
         }
 
         var menu = new ContextMenu { Template = menuTemplate, HasDropShadow = true };
-        var addItem = MakeItem("新建", Text, (_, _) => AddAnchor());
+        var addItem = MakeItem("新建坐标", Text, (_, _) => AddAnchor());
+        var unlockItem = MakeItem("单独解锁拖拽", Good, (_, _) =>
+        {
+            var idx = _anchorList.SelectedIndex;
+            if (idx < 0 || idx >= _anchors.Count) return;
+            if (_unlockedAnchorIndex == idx)
+            {
+                LockDrag();
+                SayAnchor("已锁定坐标位置。");
+            }
+            else
+            {
+                UnlockAnchor(idx);
+            }
+        });
         var renameItem = MakeItem("重命名", Text, (_, _) => RenameSelectedAnchor());
         var delItem = MakeItem("删除", Bad, (_, _) => DeleteSelectedAnchor());
         menu.Items.Add(addItem);
+        menu.Items.Add(unlockItem);
         menu.Items.Add(renameItem);
         menu.Items.Add(delItem);
         menu.Opened += (_, _) =>
         {
-            var onItem = _rightClickedItem && _anchorList.SelectedIndex >= 0 && _anchorList.SelectedIndex < _anchors.Count;
+            var idx = _anchorList.SelectedIndex;
+            var onItem = _rightClickedItem && idx >= 0 && idx < _anchors.Count;
             addItem.Visibility = onItem ? Visibility.Collapsed : Visibility.Visible;
+            unlockItem.Visibility = onItem ? Visibility.Visible : Visibility.Collapsed;
+            if (onItem)
+            {
+                unlockItem.Header = _unlockedAnchorIndex == idx ? "锁定此坐标" : "单独解锁拖拽";
+            }
             renameItem.Visibility = onItem ? Visibility.Visible : Visibility.Collapsed;
             delItem.Visibility = onItem ? Visibility.Visible : Visibility.Collapsed;
         };

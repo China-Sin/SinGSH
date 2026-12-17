@@ -156,7 +156,7 @@ internal sealed partial class ControlCenterWindow
         return page;
     }
 
-    // ── 页面 3：F 键确认（内嵌坐标管理，默认不勾选画面显示） ─────────────────
+    // ── 页面 3：F 键确认（内嵌坐标管理：右键单独解锁拖拽、高亮聚焦、即时自动保存） ──
 
     private UIElement BuildFClickPage()
     {
@@ -166,37 +166,110 @@ internal sealed partial class ControlCenterWindow
         page.Children.Add(ActionRowCard("启用 F 键自动确认", "仅点击通过金环校验的确认按钮", _fClickBtn));
 
         var coordStack = new StackPanel();
-        var headerRow = new Grid { Margin = new Thickness(0, 0, 0, 8) };
-        headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        headerRow.Children.Add(CardTitle("F 点击坐标"));
-        var tip = new TextBlock
+        // 顶部栏：标题 + 「＋ 新建坐标」「恢复默认」
+        var headerRow = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+        headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var titleStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var cardTitle = CardTitle("F 点击坐标");
+        cardTitle.Margin = new Thickness(0, 0, 10, 0);
+        cardTitle.VerticalAlignment = VerticalAlignment.Center;
+        titleStack.Children.Add(cardTitle);
+        titleStack.Children.Add(new TextBlock
         {
-            Text = "右键列表新建 / 改名 / 删除，双击改名",
+            Text = "右键坐标可单独解锁拖拽 · 所有修改自动保存",
             Foreground = Hint,
-            FontSize = 12,
-            HorizontalAlignment = HorizontalAlignment.Right,
+            FontSize = 11.5,
             VerticalAlignment = VerticalAlignment.Center,
-        };
-        Grid.SetColumn(tip, 1);
-        headerRow.Children.Add(tip);
+        });
+        Grid.SetColumn(titleStack, 0);
+        headerRow.Children.Add(titleStack);
+
+        var topBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var addBtn = CompactBtn("＋ 新建坐标", AddAnchor, primary: true);
+        addBtn.Height = 30;
+        addBtn.Padding = new Thickness(12, 0, 12, 0);
+        addBtn.Margin = new Thickness(0, 0, 8, 0);
+        var resetBtn = CompactBtn("恢复默认", ResetBuiltinAnchors, ghost: true);
+        resetBtn.Height = 30;
+        resetBtn.Padding = new Thickness(10, 0, 10, 0);
+        topBtns.Children.Add(addBtn);
+        topBtns.Children.Add(resetBtn);
+        Grid.SetColumn(topBtns, 1);
+        headerRow.Children.Add(topBtns);
         coordStack.Children.Add(headerRow);
 
-        var body = new Grid();
-        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(216) });
+        // 第二行：预览开关 + 当前单独解锁状态胶囊
+        var controlRow = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+        controlRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        controlRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        _anchorList.Height = 236;
-        _anchorList.Margin = new Thickness(0, 0, 14, 0);
-        _anchorList.FontFamily = new FontFamily("Consolas, Microsoft YaHei UI");
-        _anchorList.FontSize = 12.5;
+        _anchorPreview.Content = new TextBlock
+        {
+            Text = "在游戏画面上显示坐标预览（选中项高亮）",
+            Foreground = Text,
+            FontSize = 12.5,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        _anchorPreview.IsChecked = false;
+        _anchorPreview.VerticalAlignment = VerticalAlignment.Center;
+        _anchorPreview.Checked += (_, _) => UpdateAnchorPreview();
+        _anchorPreview.Unchecked += (_, _) =>
+        {
+            if (_dragOn)
+            {
+                LockDrag();
+                return;
+            }
+            UpdateAnchorPreview();
+        };
+        Grid.SetColumn(_anchorPreview, 0);
+        controlRow.Children.Add(_anchorPreview);
+
+        // 单独解锁态胶囊（仅在有坐标解锁时显示）
+        var bannerRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        _unlockBannerText.Foreground = Good;
+        _unlockBannerText.FontSize = 12;
+        _unlockBannerText.FontWeight = FontWeights.SemiBold;
+        _unlockBannerText.VerticalAlignment = VerticalAlignment.Center;
+        _unlockBannerText.Margin = new Thickness(0, 0, 8, 0);
+        bannerRow.Children.Add(_unlockBannerText);
+
+        var lockBtn = CompactBtn("锁定", () =>
+        {
+            LockDrag();
+            SayAnchor("已锁定坐标位置。");
+        }, ghost: true);
+        lockBtn.Height = 24;
+        lockBtn.FontSize = 11.5;
+        lockBtn.Padding = new Thickness(8, 0, 8, 0);
+        bannerRow.Children.Add(lockBtn);
+
+        _unlockBanner.Background = new SolidColorBrush(Color.FromArgb(0x20, 0x5B, 0x8D, 0xEF));
+        _unlockBanner.BorderBrush = new SolidColorBrush(Color.FromArgb(0x66, 0x5B, 0x8D, 0xEF));
+        _unlockBanner.BorderThickness = new Thickness(1);
+        _unlockBanner.CornerRadius = new CornerRadius(6);
+        _unlockBanner.Padding = new Thickness(10, 3, 6, 3);
+        _unlockBanner.HorizontalAlignment = HorizontalAlignment.Right;
+        _unlockBanner.VerticalAlignment = VerticalAlignment.Center;
+        _unlockBanner.Visibility = Visibility.Collapsed;
+        _unlockBanner.Child = bannerRow;
+        Grid.SetColumn(_unlockBanner, 1);
+        controlRow.Children.Add(_unlockBanner);
+        coordStack.Children.Add(controlRow);
+
+        // 全宽坐标列表（带行内 改名 / 删除 与右键单独解锁拖拽）
+        _anchorList.Height = 264;
         _anchorList.Background = SidebarBg;
         _anchorList.Foreground = Text;
         _anchorList.BorderBrush = CardBorder;
         _anchorList.BorderThickness = new Thickness(1);
-        _anchorList.Padding = new Thickness(8, 6, 8, 6);
+        _anchorList.Padding = new Thickness(4);
+        _anchorList.HorizontalContentAlignment = HorizontalAlignment.Stretch;
         _anchorList.ContextMenu = BuildAnchorContextMenu();
+        _anchorList.SelectionChanged += (_, _) => UpdateAnchorPreview();
         _anchorList.PreviewMouseRightButtonDown += (_, e) =>
         {
             var dep = e.OriginalSource as DependencyObject;
@@ -222,56 +295,13 @@ internal sealed partial class ControlCenterWindow
                 RenameSelectedAnchor();
             }
         };
-        Grid.SetColumn(_anchorList, 0);
-        body.Children.Add(_anchorList);
-
-        var side = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
-
-        Button SideButton(string label, Action act, bool primary = false)
-        {
-            var b = CompactBtn(label, act, primary: primary, ghost: !primary);
-            b.HorizontalAlignment = HorizontalAlignment.Stretch;
-            b.Margin = new Thickness(0, 0, 0, 8);
-            side.Children.Add(b);
-            return b;
-        }
-
-        _dragBtn = SideButton("解锁坐标位置", ToggleDrag);
-        SideButton("撤销未存修改", UndoAnchors);
-        SideButton("重置初始坐标", ResetBuiltinAnchors);
-
-        _anchorPreview.Content = new TextBlock
-        {
-            Text = "在游戏画面上显示所有坐标",
-            Foreground = Text,
-            FontSize = 12.5,
-            TextWrapping = TextWrapping.Wrap,
-        };
-        _anchorPreview.IsChecked = false;
-        _anchorPreview.Margin = new Thickness(0, 4, 0, 10);
-        _anchorPreview.Checked += (_, _) => UpdateAnchorPreview();
-        _anchorPreview.Unchecked += (_, _) =>
-        {
-            if (_dragOn)
-            {
-                LockDrag();
-                return;
-            }
-            UpdateAnchorPreview();
-        };
-        side.Children.Add(_anchorPreview);
-
-        SideButton("保存坐标修改", SaveAnchors, primary: true);
+        coordStack.Children.Add(_anchorList);
 
         _anchorStatus.FontSize = 11.5;
         _anchorStatus.TextWrapping = TextWrapping.Wrap;
-        _anchorStatus.Margin = new Thickness(0, 2, 0, 0);
-        side.Children.Add(_anchorStatus);
+        _anchorStatus.Margin = new Thickness(0, 8, 0, 0);
+        coordStack.Children.Add(_anchorStatus);
 
-        Grid.SetColumn(side, 1);
-        body.Children.Add(side);
-
-        coordStack.Children.Add(body);
         page.Children.Add(Card(coordStack));
 
         return page;

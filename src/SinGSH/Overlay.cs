@@ -34,6 +34,8 @@ internal sealed class Overlay : Window
     private readonly Canvas _devLayer = new() { IsHitTestVisible = false };
     private readonly List<(Ellipse Circle, Ellipse Dot, Border Label, TextBlock Text)> _devMarks = new();
     private IReadOnlyList<FClickAnchor>? _devAnchors;
+    private int _devFocusedIndex = -1;
+    private int _devDragOnlyIndex = -1;
     private AutoPickScanRegion? _devScanRegion;
     private PartyScanRegion? _devPartyRegion;
     private bool _devDragOn;
@@ -208,11 +210,12 @@ internal sealed class Overlay : Window
     }
 
     /// <summary>
-    /// 开发者模式预览：把 F 坐标按游戏客户区比例画成圈。传 null 清掉；只是显示层，不拦截鼠标。
+    /// 开发者模式预览：把 F 坐标按游戏客户区比例画成圈。传 null 清掉；focusedIndex >= 0 时高亮放大该圈并淡化其余圈。
     /// </summary>
-    public void SetDeveloperAnchors(IReadOnlyList<FClickAnchor>? anchors)
+    public void SetDeveloperAnchors(IReadOnlyList<FClickAnchor>? anchors, int focusedIndex = -1)
     {
         _devAnchors = anchors;
+        _devFocusedIndex = anchors is null ? -1 : focusedIndex;
         RenderDeveloperAnchors();
     }
 
@@ -236,13 +239,15 @@ internal sealed class Overlay : Window
 
     /// <summary>
     /// 开发者模式「解锁坐标位置」：打开后这一层不再穿透鼠标，圈可以按住拖动；
+    /// onlyIndex >= 0 时仅允许拖拽该索引对应的单个坐标并高亮显示；
     /// 拖动过程中每移动一次回调 (索引, X, Y, false)，松手再回调一次 true。
     /// 关掉时恢复 WS_EX_TRANSPARENT，游戏照常能点、能按键。
     /// </summary>
-    public void SetDeveloperDrag(bool on, Action<int, double, double, bool>? moved = null)
+    public void SetDeveloperDrag(bool on, Action<int, double, double, bool>? moved = null, int onlyIndex = -1)
     {
         _devDragOn = on;
         _devDragged = moved;
+        _devDragOnlyIndex = on ? onlyIndex : -1;
         _devDragIndex = -1;
 
         if (!on && _devLayer.IsMouseCaptured)
@@ -462,63 +467,86 @@ internal sealed class Overlay : Window
         var radius = Math.Clamp(Math.Min(Width, Height) * 0.018, 14, 38);
         var stroke = Frozen(new SolidColorBrush(Color.FromRgb(0xFF, 0xD1, 0x66)));
         var fill = Frozen(new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xD1, 0x66)));
+        var activeStroke = Frozen(new SolidColorBrush(Color.FromRgb(0x5B, 0x8D, 0xEF)));
+        var activeFill = Frozen(new SolidColorBrush(Color.FromArgb(0x40, 0x5B, 0x8D, 0xEF)));
+        var focusFill = Frozen(new SolidColorBrush(Color.FromArgb(0x3A, 0xFF, 0xD1, 0x66)));
         var labelBg = Frozen(new SolidColorBrush(Color.FromArgb(0xD8, 0x12, 0x16, 0x22)));
         var labelFg = Frozen(new SolidColorBrush(Color.FromRgb(0xF2, 0xF5, 0xFF)));
+
+        var activeIndex = _devDragOn && _devDragOnlyIndex >= 0 ? _devDragOnlyIndex : _devFocusedIndex;
 
         for (var index = 0; index < _devAnchors.Count; index++)
         {
             var anchor = _devAnchors[index];
             var cx = Width * anchor.X;
             var cy = Height * anchor.Y;
+            var isHighlighted = activeIndex >= 0 && index == activeIndex;
+            var isDimmed = activeIndex >= 0 && !isHighlighted;
+            var canDrag = _devDragOn && (_devDragOnlyIndex < 0 || index == _devDragOnlyIndex);
+
+            var r = isHighlighted ? radius * 1.25 : radius;
+            var itemStroke = canDrag && isHighlighted ? activeStroke : stroke;
+            var itemFill = isHighlighted ? (canDrag ? activeFill : focusFill) : fill;
+            var opacity = isDimmed ? 0.35 : 1.0;
+            var zIndex = isHighlighted ? 10 : 1;
 
             var circle = new Ellipse
             {
-                Width = radius * 2,
-                Height = radius * 2,
-                Stroke = stroke,
-                StrokeThickness = 2.5,
-                Fill = fill,
-                IsHitTestVisible = _devDragOn,
-                Cursor = _devDragOn ? Cursors.SizeAll : null,
+                Width = r * 2,
+                Height = r * 2,
+                Stroke = itemStroke,
+                StrokeThickness = isHighlighted ? 3.2 : 2.2,
+                Fill = itemFill,
+                Opacity = opacity,
+                IsHitTestVisible = canDrag,
+                Cursor = canDrag ? Cursors.SizeAll : null,
             };
-            Canvas.SetLeft(circle, cx - radius);
-            Canvas.SetTop(circle, cy - radius);
+            Canvas.SetLeft(circle, cx - r);
+            Canvas.SetTop(circle, cy - r);
+            Panel.SetZIndex(circle, zIndex);
             _devLayer.Children.Add(circle);
 
             var dot = new Ellipse
             {
-                Width = 5,
-                Height = 5,
-                Fill = stroke,
+                Width = isHighlighted ? 6 : 5,
+                Height = isHighlighted ? 6 : 5,
+                Fill = itemStroke,
+                Opacity = opacity,
                 IsHitTestVisible = false,
             };
-            Canvas.SetLeft(dot, cx - 2.5);
-            Canvas.SetTop(dot, cy - 2.5);
+            Canvas.SetLeft(dot, cx - dot.Width / 2);
+            Canvas.SetTop(dot, cy - dot.Height / 2);
+            Panel.SetZIndex(dot, zIndex);
             _devLayer.Children.Add(dot);
 
             var text = new TextBlock
             {
                 Text = $"{anchor.Name}  ({anchor.X:0.###}, {anchor.Y:0.###})",
-                FontSize = 12,
+                FontSize = isHighlighted ? 12.5 : 12,
+                FontWeight = isHighlighted ? FontWeights.SemiBold : FontWeights.Normal,
                 Foreground = labelFg,
                 IsHitTestVisible = false,
             };
             var label = new Border
             {
                 Background = labelBg,
+                BorderBrush = isHighlighted ? itemStroke : Brushes.Transparent,
+                BorderThickness = new Thickness(isHighlighted ? 1 : 0),
                 CornerRadius = new CornerRadius(4),
                 Padding = new Thickness(6, 2, 6, 2),
+                Opacity = opacity,
                 Child = text,
                 IsHitTestVisible = false,
             };
             label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             Canvas.SetLeft(label, cx - label.DesiredSize.Width / 2);
-            Canvas.SetTop(label, cy + radius + 4);
+            Canvas.SetTop(label, cy + r + 4);
+            Panel.SetZIndex(label, zIndex);
             _devLayer.Children.Add(label);
 
             _devMarks.Add((circle, dot, label, text));
 
-            if (!_devDragOn)
+            if (!canDrag)
             {
                 continue;
             }
@@ -531,7 +559,7 @@ internal sealed class Overlay : Window
     /// <summary>按下圈：记下是这个锚点，把鼠标捕获交给画布（画布一直在，重画圈也不丢捕获）。</summary>
     private void BeginDrag(int index, MouseButtonEventArgs e)
     {
-        if (!_devDragOn)
+        if (!_devDragOn || (_devDragOnlyIndex >= 0 && index != _devDragOnlyIndex))
         {
             return;
         }
