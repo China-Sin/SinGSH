@@ -29,7 +29,14 @@ public readonly record struct UnresolvedSlot(int Slot, string OcrText, string Re
 public sealed record PartialTeamDecision(
     string[] Team,
     IReadOnlyList<UnresolvedSlot> Unresolved,
-    bool HasAnyResolved);
+    bool HasAnyResolved)
+{
+    /// <summary>成功识别到的已知角色数量。</summary>
+    public int ResolvedCount => Team.Count(n => !string.IsNullOrEmpty(n));
+
+    /// <summary>是否达到替换队伍的最低门槛（至少识别到 2 名已知角色，避免切页面瞬间只扫到 1 人误覆盖原队伍）。</summary>
+    public bool CanApply => ResolvedCount >= TeamScanPlanner.MinResolvedForApply;
+}
 
 /// <summary>
 /// 未识别角色提醒的纯逻辑：格式化提示文案 + 半小时冷却判定。
@@ -91,6 +98,9 @@ public static class UnresolvedTeamReminder
 /// </summary>
 public static class TeamScanPlanner
 {
+    /// <summary>替换队伍所需的最低已识别角色数：至少识别到 2 名已知角色才覆盖当前队伍，否则保留原队伍。</summary>
+    public const int MinResolvedForApply = 2;
+
     /// <summary>整帧四行一个汉字都没读到 —— 多半是切场景/加载那一瞬间，不该算一次重试。</summary>
     public static bool IsBlankFrame(IReadOnlyList<ScanRow> rows)
         => rows.Count > 0 && rows.All(r => !r.Ok && NameMatcher.Clean(r.Raw).Length == 0);

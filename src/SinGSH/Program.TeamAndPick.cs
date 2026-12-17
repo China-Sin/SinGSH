@@ -226,12 +226,12 @@ internal sealed partial class Host
                 PruneUnconfiguredTraveler(names, unresolved);
             });
 
-            var hasAnyResolved = names.Any(n => !string.IsNullOrEmpty(n));
+            var resolvedCount = names.Count(n => !string.IsNullOrEmpty(n));
 
-            if (!hasAnyResolved)
+            if (resolvedCount < TeamScanPlanner.MinResolvedForApply)
             {
-                // 一个已知角色都没识别到（如未显示队伍栏、打开菜单/地图/对话界面）：绝不弹窗提示，也不记录未识别提醒。
-                TeamScanFailed(snap, "检测到的号位均未识别到已知角色（可能未显示队伍栏）");
+                // 至少识别到 2 名已知角色才替换队伍（避免切页面/加载瞬间只扫到 1 个角色把原队伍冲掉）。
+                TeamScanFailed(snap, $"仅识别到 {resolvedCount} 名已知角色（需至少 {TeamScanPlanner.MinResolvedForApply} 名才替换队伍，保留原配置）");
                 return;
             }
 
@@ -388,11 +388,11 @@ internal sealed partial class Host
             ApplyTravelerKey(names);
             PruneUnconfiguredTraveler(names, unresolved);
 
-            var hasAnyResolved = names.Any(n => !string.IsNullOrEmpty(n));
+            var resolvedCount = names.Count(n => !string.IsNullOrEmpty(n));
 
-            if (!hasAnyResolved)
+            if (resolvedCount < TeamScanPlanner.MinResolvedForApply)
             {
-                Log.Warn("队伍识别：当前画面未识别到任何已知角色（可能未显示队伍栏），保持原配置且不弹出未识别提示");
+                Log.Warn($"队伍识别：仅识别到 {resolvedCount} 名已知角色（需至少 {TeamScanPlanner.MinResolvedForApply} 名才替换队伍），保持原配置");
                 return;
             }
 

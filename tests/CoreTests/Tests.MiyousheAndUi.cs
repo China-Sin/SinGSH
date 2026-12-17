@@ -1249,11 +1249,26 @@ internal static partial class Program
 
         var partial = voter.BuildPartial(4, new[] { 1, 2, 3, 4 });
         True(partial.HasAnyResolved, "3 号位迪奥娜应识别成功");
+        Equal(1, partial.ResolvedCount, "仅 1 个号位识别成功");
+        True(!partial.CanApply, "仅识别到 1 名角色时不得替换原队伍（需至少 2 名）");
         Equal("", partial.Team[0], "1 号位未识别应为空");
         Equal("", partial.Team[1], "2 号位未识别应为空");
         Equal("迪奥娜", partial.Team[2], "3 号位应写入迪奥娜");
         Equal("", partial.Team[3], "4 号位未识别应为空");
         Equal(3, partial.Unresolved.Count, "应收集 1/2/4 三个未识别号位");
+
+        // 至少识别到 2 名已知角色时才允许替换队伍
+        var voter2 = new TeamScanVoter();
+        voter2.Feed(new[]
+        {
+            new ScanRow(1, "安柏", true, 0, "", "安柏"),
+            new ScanRow(2, "达妮卡", false, -1, "表里没有"),
+            new ScanRow(3, "迪奥娜", true, 0, "", "迪奥娜"),
+            new ScanRow(4, "安娜丝塔夏", false, -1, "表里没有"),
+        });
+        var partial2 = voter2.BuildPartial(4, new[] { 1, 2, 3, 4 });
+        Equal(2, partial2.ResolvedCount, "应识别到 2 名已知角色");
+        True(partial2.CanApply, "识别到 2 名已知角色时应允许替换队伍");
 
         var msg = UnresolvedTeamReminder.FormatMessage(partial.Unresolved);
         Equal("1 号位：达妮卡未识别到角色，2 号位：米提亚未识别到角色\n4 号位：安娜丝塔夏未识别到角色", msg, "未识别提醒文案格式不对");
