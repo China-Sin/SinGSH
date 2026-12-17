@@ -192,10 +192,17 @@ internal sealed partial class ControlCenterWindow
         addBtn.Height = 30;
         addBtn.Padding = new Thickness(12, 0, 12, 0);
         addBtn.Margin = new Thickness(0, 0, 8, 0);
+        _undoAnchorBtn = CompactBtn("撤销上次", UndoLastAnchorChange, ghost: true);
+        _undoAnchorBtn.Height = 30;
+        _undoAnchorBtn.Padding = new Thickness(10, 0, 10, 0);
+        _undoAnchorBtn.Margin = new Thickness(0, 0, 8, 0);
+        _undoAnchorBtn.IsEnabled = false;
+        _undoAnchorBtn.ToolTip = "恢复到上一次拖拽、改名、删除或重置之前的坐标";
         var resetBtn = CompactBtn("恢复默认", ResetBuiltinAnchors, ghost: true);
         resetBtn.Height = 30;
         resetBtn.Padding = new Thickness(10, 0, 10, 0);
         topBtns.Children.Add(addBtn);
+        topBtns.Children.Add(_undoAnchorBtn);
         topBtns.Children.Add(resetBtn);
         Grid.SetColumn(topBtns, 1);
         headerRow.Children.Add(topBtns);

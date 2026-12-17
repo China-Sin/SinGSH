@@ -89,14 +89,16 @@ internal sealed partial class ControlCenterWindow : Window
     private readonly TextBlock _fastChainDesc = new();
     private readonly TextBlock _listsDesc = new();
 
-    // F 键确认页（内嵌坐标编辑：支持右键单独解锁拖拽、高亮聚焦与即时自动保存）
+    // F 键确认页（内嵌坐标编辑：支持右键单独解锁拖拽、高亮聚焦、即时自动保存与撤销）
     private readonly Button _fClickBtn;
     private readonly List<FClickAnchor> _anchors = new();
     private List<FClickAnchor> _savedAnchors = new();
+    private readonly Stack<List<FClickAnchor>> _anchorUndoStack = new();
     private readonly ListBox _anchorList = new();
     private readonly CheckBox _anchorPreview = new();
     private readonly Border _unlockBanner = new();
     private readonly TextBlock _unlockBannerText = new();
+    private Button? _undoAnchorBtn;
     private int _unlockedAnchorIndex = -1;
     private bool _dragOn => _unlockedAnchorIndex >= 0;
     private bool _rightClickedItem;

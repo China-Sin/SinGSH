@@ -483,7 +483,7 @@ internal sealed partial class ControlCenterWindow
         SaveAnchorsAuto($"已恢复默认 {_anchors.Count} 组初始坐标并自动保存。");
     }
 
-    private void SaveAnchorsAuto(string successMsg)
+    private void SaveAnchorsAuto(string successMsg, bool recordUndo = true)
     {
         foreach (var a in _anchors)
         {
@@ -501,9 +501,45 @@ internal sealed partial class ControlCenterWindow
             return;
         }
 
+        if (recordUndo && _savedAnchors.Count > 0 && !AnchorsEqual(_savedAnchors, _anchors))
+        {
+            _anchorUndoStack.Push(_savedAnchors.Select(a => a.Clone()).ToList());
+            UpdateUndoAnchorButton();
+        }
+
         _savedAnchors = _anchors.Select(a => a.Clone()).ToList();
         AnchorsSaved?.Invoke();
         SayAnchor(successMsg);
+    }
+
+    private void UndoLastAnchorChange()
+    {
+        if (_anchorUndoStack.Count == 0)
+        {
+            return;
+        }
+
+        var prev = _anchorUndoStack.Pop();
+        var sel = _anchorList.SelectedIndex;
+        if (_dragOn)
+        {
+            _unlockedAnchorIndex = -1;
+            _overlay.SetDeveloperDrag(false);
+        }
+
+        _anchors.Clear();
+        _anchors.AddRange(prev.Select(a => a.Clone()));
+        RefreshAnchorList(sel >= 0 && sel < _anchors.Count ? sel : (_anchors.Count > 0 ? 0 : -1));
+        UpdateUndoAnchorButton();
+        SaveAnchorsAuto("已撤销上一次修改并恢复。", recordUndo: false);
+    }
+
+    private void UpdateUndoAnchorButton()
+    {
+        if (_undoAnchorBtn is not null)
+        {
+            _undoAnchorBtn.IsEnabled = _anchorUndoStack.Count > 0;
+        }
     }
 
     private void AddAnchor()
