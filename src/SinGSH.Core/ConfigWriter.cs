@@ -736,19 +736,7 @@ public static class ConfigWriter
         var settings = root["settings"] as JsonObject ?? new JsonObject();
         if (partyScan is not null)
         {
-            var p = partyScan.Clamped();
-            settings["partyScan"] = new JsonObject
-            {
-                ["rightRatio"] = p.RightRatio,
-                ["widthRatio"] = p.WidthRatio,
-                ["firstRowRatio"] = p.FirstRowRatio,
-                ["rowStepRatio"] = p.RowStepRatio,
-                ["heightRatio"] = p.HeightRatio,
-                ["badgeOffsetXRatio"] = p.BadgeOffsetXRatio,
-                ["badgeOffsetYRatio"] = p.BadgeOffsetYRatio,
-                ["badgeWidthRatio"] = p.BadgeWidthRatio,
-                ["badgeHeightRatio"] = p.BadgeHeightRatio,
-            };
+            settings["partyScan"] = BuildPartyScanObject(partyScan);
         }
 
         if (autoPickRegion is not null)
@@ -1095,13 +1083,30 @@ public static class ConfigWriter
         return new Result(true, root.ToJsonString(Pretty), [], null);
     }
 
+    private static JsonObject BuildPartyScanObject(PartyScanRegion partyScan)
+    {
+        var p = partyScan.Clamped();
+        return new JsonObject
+        {
+            ["rightRatio"] = p.RightRatio,
+            ["widthRatio"] = p.WidthRatio,
+            ["firstRowRatio"] = p.FirstRowRatio,
+            ["rowStepRatio"] = p.RowStepRatio,
+            ["heightRatio"] = p.HeightRatio,
+            ["badgeOffsetXRatio"] = p.BadgeOffsetXRatio,
+            ["badgeOffsetYRatio"] = p.BadgeOffsetYRatio,
+            ["badgeWidthRatio"] = p.BadgeWidthRatio,
+            ["badgeHeightRatio"] = p.BadgeHeightRatio,
+        };
+    }
+
     /// <summary>
-    /// 写 overlay 段里那五个显示数值 + hideWhenGameUnfocused + colors（托盘「显示设置…」写的就是这些）。
+    /// 写 overlay 段里那五个显示数值 + hideWhenGameUnfocused + colors，以及可选的 settings.partyScan。
     /// **只改这几个键**：style / anchor / barHeight / widthRatio / 注释键 "//" 等一律原样留着，
     /// 否则一个"调字号"的操作会把用户的布局改没。
     /// </summary>
     public static Result BuildOverlayJson(string originalJson, IReadOnlyDictionary<string, double> numbers,
-        bool hideWhenGameUnfocused, OverlayColors? colors = null)
+        bool hideWhenGameUnfocused, OverlayColors? colors = null, PartyScanRegion? partyScan = null)
     {
         var (root, rootError) = ParseRoot(originalJson);
 
@@ -1162,12 +1167,22 @@ public static class ConfigWriter
             };
         }
 
+        if (partyScan is not null)
+        {
+            var p = partyScan.Clamped();
+            var settings = root["settings"] as JsonObject ?? new JsonObject();
+            settings["partyScan"] = BuildPartyScanObject(p);
+            root["settings"] = settings;
+            overlay["firstRowRatio"] = p.FirstRowRatio;
+            overlay["rowStepRatio"] = p.RowStepRatio;
+        }
+
         return new Result(true, root.ToJsonString(Pretty), [], null);
     }
 
     public static Result WriteOverlayFile(string path, IReadOnlyDictionary<string, double> numbers,
-        bool hideWhenGameUnfocused, OverlayColors? colors = null)
-        => WriteWithLock(path, json => BuildOverlayJson(json, numbers, hideWhenGameUnfocused, colors));
+        bool hideWhenGameUnfocused, OverlayColors? colors = null, PartyScanRegion? partyScan = null)
+        => WriteWithLock(path, json => BuildOverlayJson(json, numbers, hideWhenGameUnfocused, colors, partyScan));
 
     /// <summary>带时间戳的备份（每次保存自动留的 .bak 只有一份，会被下次保存覆盖）。分离存储时备份 user-config.json。</summary>
     public static FileResult BackupStamped(string path)

@@ -29,11 +29,12 @@ public static class PartyColumnLayout
     public static double ResolveScale(double areaHeight, OverlayConfig config)
         => Math.Max(0.4, areaHeight / 1080d * Math.Max(0.1, config.Scale));
 
-    public static Box Row(int slot, double areaWidth, double areaHeight, OverlayConfig config)
+    public static Box Row(int slot, double areaWidth, double areaHeight, OverlayConfig config,
+        int partySize = 4, PartyScanRegion? partyRegion = null)
     {
         var scale = ResolveScale(areaHeight, config);
         var blockHeight = (config.BarHeight * 2 + config.Gap) * scale;
-        var rowCenter = areaHeight * (config.FirstRowRatio + config.RowStepRatio * (slot - 1));
+        var rowCenter = RowCenter(slot, areaWidth, areaHeight, config, partySize, partyRegion);
         var barWidth = areaWidth * config.WidthRatio;
         var x = areaWidth * config.RightEdgeRatio - barWidth;
 
@@ -47,36 +48,60 @@ public static class PartyColumnLayout
         return (config.BarHeight * scale, config.Gap * scale);
     }
 
-    /// <summary>某号位那一行的垂直中心（DIP）。</summary>
-    public static double RowCenter(int slot, double areaHeight, OverlayConfig config)
+    /// <summary>某号位那一行的垂直中心（DIP），支持 1~4 人队自动居中对齐并与队伍识别区域（1~4 数字带）同轴。</summary>
+    public static double RowCenter(int slot, double areaWidth, double areaHeight, OverlayConfig config,
+        int partySize = 4, PartyScanRegion? partyRegion = null)
     {
         if (config.IsParty)
         {
-            return areaHeight * (config.FirstRowRatio + config.RowStepRatio * (slot - 1));
+            var clampedSize = Math.Clamp(partySize, 1, 4);
+            var rowOffset = (4 - clampedSize) * 0.5 + (slot - 1);
+
+            if (partyRegion is not null && areaWidth > 0 && areaHeight > 0)
+            {
+                var region = PartyScanRegion.Effective(partyRegion);
+                var vp = UiViewport.FromWindow(areaWidth, areaHeight);
+                return vp.OffsetY + vp.RefH * (region.FirstRowRatio + rowOffset * region.RowStepRatio);
+            }
+
+            return areaHeight * (config.FirstRowRatio + config.RowStepRatio * rowOffset);
         }
 
         var box = Stack(slot - 1, config, areaHeight);
         return box.Y + box.H / 2;
     }
 
+    /// <summary>某号位那一行的垂直中心（DIP，旧签名兼容重载，默认 4 人队）。</summary>
+    public static double RowCenter(int slot, double areaHeight, OverlayConfig config)
+        => RowCenter(slot, areaHeight * 16.0 / 9.0, areaHeight, config, 4, null);
+
     /// <summary>
     /// 数字样式：从上往下若干行（E冷却、E持续、Q冷却、Q持续），整块以头像行中心对齐。
     /// 行数多于 2 时自动缩字号，保证不压到下一个号位那行。
     /// </summary>
-    public static (double Top, double Size, double LineHeight) NumberBlock(int lineCount, int slot, double areaHeight, OverlayConfig config)
+    public static (double Top, double Size, double LineHeight) NumberBlock(int lineCount, int slot,
+        double areaWidth, double areaHeight, OverlayConfig config,
+        int partySize = 4, PartyScanRegion? partyRegion = null)
     {
         var rows = Math.Max(1, lineCount);
         var size = Math.Max(11, config.NumberSize * ResolveScale(areaHeight, config));
 
         if (config.IsParty)
         {
-            size = Math.Min(size, areaHeight * config.RowStepRatio * 0.92 / (rows * 1.08));
+            var stepHeight = partyRegion is not null && areaWidth > 0 && areaHeight > 0
+                ? UiViewport.FromWindow(areaWidth, areaHeight).RefH * PartyScanRegion.Effective(partyRegion).RowStepRatio
+                : areaHeight * config.RowStepRatio;
+            size = Math.Min(size, stepHeight * 0.92 / (rows * 1.08));
         }
 
         var lineHeight = size * 1.08;
-        var center = RowCenter(slot, areaHeight, config);
+        var center = RowCenter(slot, areaWidth, areaHeight, config, partySize, partyRegion);
         return (center - lineHeight * rows / 2, size, lineHeight);
     }
+
+    /// <summary>数字样式（旧签名兼容重载，默认 4 人队）。</summary>
+    public static (double Top, double Size, double LineHeight) NumberBlock(int lineCount, int slot, double areaHeight, OverlayConfig config)
+        => NumberBlock(lineCount, slot, areaHeight * 16.0 / 9.0, areaHeight, config, 4, null);
 
     /// <summary>两行数字的右边界（DIP）。</summary>
     public static double RightEdge(double areaWidth, OverlayConfig config)

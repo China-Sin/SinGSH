@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -28,20 +29,35 @@ internal sealed class DisplaySettingsDialog : Window
     private readonly Dictionary<string, Border> _swatches = new();
     private readonly OverlayColors _colors;
     private readonly CheckBox _hide = new() { Content = "切出游戏时收起遮罩（切回来自动恢复）", Foreground = Text, FontSize = 13.5 };
-    private readonly CheckBox _sample = new() { Content = "在屏幕上显示位置预览（示例数字/条）", Foreground = Text, FontSize = 13.5, IsChecked = true };
+    private readonly CheckBox _sample = new() { Content = "在屏幕上显示 CD 位置预览（按当前队伍人数居中）", Foreground = Text, FontSize = 13.5, IsChecked = true };
+    private readonly CheckBox _partyPreview = new() { Content = "在屏幕上显示队伍名字框（紫）与 1~4 数字带（青）", Foreground = Text, FontSize = 13.5, IsChecked = false };
+    private readonly TextBox _partyRight = PartyBox();
+    private readonly TextBox _partyWidth = PartyBox();
+    private readonly TextBox _partyHeight = PartyBox();
+    private readonly TextBox _partyFirstRow = PartyBox();
+    private readonly TextBox _partyRowStep = PartyBox();
+    private readonly TextBox _partyBadgeX = PartyBox();
+    private readonly TextBox _partyBadgeY = PartyBox();
+    private readonly TextBox _partyBadgeW = PartyBox();
+    private readonly TextBox _partyBadgeH = PartyBox();
     private readonly TextBlock _hint = new();
     private readonly List<(Button Button, FrameworkElement Page)> _tabs = new();
 
     /// <summary>预览开关：勾上时遮罩画一组示例数字/条，空闲也能看清位置和字号。</summary>
     public bool SamplePreview => _sample.IsChecked == true;
 
+    /// <summary>队伍识别框预览开关：勾上时在游戏画面上画出紫色名字框与青色 1~4 数字带。</summary>
+    public bool PartyRegionPreview => _partyPreview.IsChecked == true;
+
     public event Action<bool>? SamplePreviewChanged;
+
+    public event Action<PartyScanRegion?>? PartyRegionOverlayChanged;
 
     private bool _syncing;
     private bool _saved;
 
     /// <summary>拖了一下 ⇒ 把这组值发给外面做即时预览（**不写盘**）。非法值不会走到这里。</summary>
-    public event Action<Dictionary<string, double>, bool, OverlayColors>? Preview;
+    public event Action<Dictionary<string, double>, bool, OverlayColors, PartyScanRegion>? Preview;
 
     /// <summary>点「保存并生效」后给出的值；没保存就是 null。</summary>
     public IReadOnlyDictionary<string, double>? Chosen { get; private set; }
@@ -50,14 +66,16 @@ internal sealed class DisplaySettingsDialog : Window
 
     public OverlayColors? ChosenColors { get; private set; }
 
+    public PartyScanRegion? ChosenPartyRegion { get; private set; }
+
     /// <summary>有没有真的保存过（Host 用它决定关窗时要不要回滚预览）。</summary>
     public bool Saved => _saved;
 
-    public DisplaySettingsDialog(OverlayConfig overlay)
+    public DisplaySettingsDialog(OverlayConfig overlay, PartyScanRegion? partyRegion = null, int initialTab = 0)
     {
-        Title = "CD 状态显示设置";
-        Width = 760;
-        Height = 600;
+        Title = "CD 显示与识别区域";
+        Width = 780;
+        Height = 650;
         SizeToContent = SizeToContent.Manual;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ResizeMode = ResizeMode.NoResize;
@@ -66,6 +84,7 @@ internal sealed class DisplaySettingsDialog : Window
         Theme.Paint(this);
 
         var start = OverlayTuning.From(overlay);
+        var effectiveParty = PartyScanRegion.Effective(partyRegion);
         _colors = OverlayColor.Normalized(overlay.Colors);
 
         var root = new Grid { Margin = new Thickness(20, 16, 20, 16) };
@@ -75,8 +94,9 @@ internal sealed class DisplaySettingsDialog : Window
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         var tabStrip = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
-        _tabs.Add((TabButton("布局", 0), BuildLayoutPage(start, overlay)));
-        _tabs.Add((TabButton("颜色", 1), BuildColorsPage()));
+        _tabs.Add((TabButton("CD 布局", 0), BuildLayoutPage(start, overlay)));
+        _tabs.Add((TabButton("CD 颜色", 1), BuildColorsPage()));
+        _tabs.Add((TabButton("队伍识别区域", 2), BuildPartyRegionPage(effectiveParty)));
 
         foreach (var (button, _) in _tabs)
         {
@@ -131,7 +151,7 @@ internal sealed class DisplaySettingsDialog : Window
         Grid.SetRow(actions, 3);
         root.Children.Add(actions);
 
-        SwitchTab(0);
+        SwitchTab(Math.Clamp(initialTab, 0, _tabs.Count - 1));
         Content = root;
         Theme.AttachChrome(this);
     }
@@ -170,20 +190,32 @@ internal sealed class DisplaySettingsDialog : Window
     private FrameworkElement BuildLayoutPage(IReadOnlyDictionary<string, double> start, OverlayConfig overlay)
     {
         var stack = Page();
-        stack.Children.Add(SectionTitle("位置与字号"));
-        stack.Children.Add(Note("滑块或数字都会立刻改屏幕预览；点「保存并生效」才写盘。"));
+        stack.Children.Add(SectionTitle("CD 字号与横向位置"));
+        stack.Children.Add(Note("纵向行心与行距已与「队伍识别区域（1~4 数字带）」统一，1~4 人队自动居中对齐；拖动滑块即时预览，点「保存并生效」才写盘。"));
 
         foreach (var knob in OverlayTuning.Knobs)
         {
+            // firstRowRatio / rowStepRatio 已统一到「队伍识别区域（1~4 数字带）」，不再重复调两套纵向坐标
+            if (knob.Key is "firstRowRatio" or "rowStepRatio")
+            {
+                continue;
+            }
+
             stack.Children.Add(Row(knob, start[knob.Key]));
         }
 
-        _sample.Content = "在屏幕上显示位置预览：1/2 号位固定，3/4 号位循环倒计时";
+        _sample.Content = "在屏幕上显示 CD 位置预览（按当前队伍人数自动居中）";
         _sample.Margin = new Thickness(0, 12, 0, 4);
         _sample.Checked += (_, _) => SamplePreviewChanged?.Invoke(true);
         _sample.Unchecked += (_, _) => SamplePreviewChanged?.Invoke(false);
         stack.Children.Add(_sample);
-        stack.Children.Add(Note("循环预览只影响屏幕上的示例数字，不改真实计时，也不写盘。"));
+        stack.Children.Add(Note("示例数字只用于观察对齐与字号，不改真实计时，也不写盘。"));
+
+        _partyPreview.Margin = new Thickness(0, 6, 0, 4);
+        _partyPreview.Checked += (_, _) => PushPartyOverlay();
+        _partyPreview.Unchecked += (_, _) => PartyRegionOverlayChanged?.Invoke(null);
+        stack.Children.Add(_partyPreview);
+        stack.Children.Add(Note("同时打开两项预览时，可在游戏画面上对照 CD 数字、紫色名字框与青色 1~4 数字带是否完全齐平。"));
 
         _hide.IsChecked = overlay.HideWhenGameUnfocused;
         _hide.Margin = new Thickness(0, 10, 0, 0);
@@ -191,6 +223,228 @@ internal sealed class DisplaySettingsDialog : Window
         _hide.Unchecked += (_, _) => Push();
         stack.Children.Add(_hide);
         return stack;
+    }
+
+    private FrameworkElement BuildPartyRegionPage(PartyScanRegion startRegion)
+    {
+        var stack = Page();
+        stack.Children.Add(SectionTitle("队伍名字与右侧 1~4 数字带（同时作为 CD 纵向基准）"));
+        stack.Children.Add(Note("微调紫色框套住角色名字、青色框套住右侧 1/2/3/4 数字方块；行心与行距改动会同步驱动 CD 数字上下对齐。"));
+
+        var previewBtn = new Button
+        {
+            Content = "切换游戏画面紫色/青色区域预览",
+            Height = 34,
+            MinWidth = 220,
+            FontSize = 12.5,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0, 0, 0, 10),
+            Style = GhostTabStyle,
+        };
+        previewBtn.Click += (_, _) => _partyPreview.IsChecked = _partyPreview.IsChecked != true;
+        stack.Children.Add(previewBtn);
+
+        var grid = new Grid { Margin = new Thickness(0, 2, 0, 0) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        void AddCell(int row, int col, string label, TextBox box)
+        {
+            var cell = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+            cell.Children.Add(new TextBlock
+            {
+                Text = label,
+                FontSize = 12,
+                Foreground = Theme.Label ?? Text,
+                Margin = new Thickness(0, 0, 0, 4),
+            });
+            cell.Children.Add(box);
+            Grid.SetRow(cell, row);
+            Grid.SetColumn(cell, col * 2);
+            grid.Children.Add(cell);
+        }
+
+        AddCell(0, 0, "右沿距右缘（0.01~0.60）", _partyRight);
+        AddCell(0, 1, "识别框宽度（0.03~0.45）", _partyWidth);
+        AddCell(0, 2, "单行框高度（0.015~0.20）", _partyHeight);
+        AddCell(1, 0, "第 1 行中心 Y（0.03~0.70）", _partyFirstRow);
+        AddCell(1, 1, "相邻行距（0.02~0.25）", _partyRowStep);
+        AddCell(2, 0, "方块距名字右沿（0.01~0.25）", _partyBadgeX);
+        AddCell(2, 1, "方块垂直偏移（-0.08~0.08）", _partyBadgeY);
+        AddCell(2, 2, "方块宽度（0.008~0.08）", _partyBadgeW);
+        AddCell(3, 0, "方块高度（0.008~0.08）", _partyBadgeH);
+        stack.Children.Add(grid);
+
+        stack.Children.Add(new TextBlock
+        {
+            Text = "快捷微调（实时同步移动识别框与 CD 数字）：",
+            FontSize = 12,
+            Foreground = Theme.Label ?? Text,
+            Margin = new Thickness(0, 4, 0, 6),
+        });
+
+        var nudgeWrap = new WrapPanel();
+        void Nudge(string text, Action act)
+        {
+            var b = new Button
+            {
+                Content = text,
+                MinWidth = 68,
+                Height = 32,
+                FontSize = 12,
+                Padding = new Thickness(8, 0, 8, 0),
+                Margin = new Thickness(0, 0, 6, 6),
+                Style = GhostTabStyle,
+            };
+            b.Click += (_, _) => act();
+            nudgeWrap.Children.Add(b);
+        }
+
+        Nudge("← 左移", () => NudgeParty(_partyRight, +0.002, 0.01, 0.60));
+        Nudge("→ 右移", () => NudgeParty(_partyRight, -0.002, 0.01, 0.60));
+        Nudge("↑ 上移", () => NudgeParty(_partyFirstRow, -0.002, 0.03, 0.70));
+        Nudge("↓ 下移", () => NudgeParty(_partyFirstRow, +0.002, 0.03, 0.70));
+        Nudge("加宽", () => NudgeParty(_partyWidth, +0.003, 0.03, 0.45));
+        Nudge("缩窄", () => NudgeParty(_partyWidth, -0.003, 0.03, 0.45));
+        Nudge("加高", () => NudgeParty(_partyHeight, +0.002, 0.015, 0.20));
+        Nudge("压扁", () => NudgeParty(_partyHeight, -0.002, 0.015, 0.20));
+        Nudge("行距 +", () => NudgeParty(_partyRowStep, +0.001, 0.02, 0.25));
+        Nudge("行距 -", () => NudgeParty(_partyRowStep, -0.001, 0.02, 0.25));
+        Nudge("方块 ←", () => NudgeParty(_partyBadgeX, -0.001, 0.01, 0.25));
+        Nudge("方块 →", () => NudgeParty(_partyBadgeX, +0.001, 0.01, 0.25));
+        Nudge("方块 ↑", () => NudgeParty(_partyBadgeY, -0.001, -0.08, 0.08));
+        Nudge("方块 ↓", () => NudgeParty(_partyBadgeY, +0.001, -0.08, 0.08));
+        stack.Children.Add(nudgeWrap);
+
+        foreach (var box in new[]
+        {
+            _partyRight, _partyWidth, _partyHeight, _partyFirstRow, _partyRowStep,
+            _partyBadgeX, _partyBadgeY, _partyBadgeW, _partyBadgeH,
+        })
+        {
+            box.TextChanged += (_, _) =>
+            {
+                if (_syncing)
+                {
+                    return;
+                }
+
+                PushPartyOverlay();
+                Push();
+            };
+        }
+
+        FillPartyRegion(startRegion);
+        return stack;
+    }
+
+    private static TextBox PartyBox() => new()
+    {
+        FontSize = 13,
+        MinHeight = 32,
+        HorizontalContentAlignment = HorizontalAlignment.Right,
+        Padding = new Thickness(4, 4, 8, 4),
+    };
+
+    private void FillPartyRegion(PartyScanRegion r)
+    {
+        var was = _syncing;
+        _syncing = true;
+        try
+        {
+            _partyRight.Text = r.RightRatio.ToString("0.######", CultureInfo.InvariantCulture);
+            _partyWidth.Text = r.WidthRatio.ToString("0.######", CultureInfo.InvariantCulture);
+            _partyHeight.Text = r.HeightRatio.ToString("0.######", CultureInfo.InvariantCulture);
+            _partyFirstRow.Text = r.FirstRowRatio.ToString("0.######", CultureInfo.InvariantCulture);
+            _partyRowStep.Text = r.RowStepRatio.ToString("0.######", CultureInfo.InvariantCulture);
+            _partyBadgeX.Text = r.BadgeOffsetXRatio.ToString("0.######", CultureInfo.InvariantCulture);
+            _partyBadgeY.Text = r.BadgeOffsetYRatio.ToString("0.######", CultureInfo.InvariantCulture);
+            _partyBadgeW.Text = r.BadgeWidthRatio.ToString("0.######", CultureInfo.InvariantCulture);
+            _partyBadgeH.Text = r.BadgeHeightRatio.ToString("0.######", CultureInfo.InvariantCulture);
+        }
+        finally
+        {
+            _syncing = was;
+        }
+    }
+
+    private bool TryCollectPartyRegion(out PartyScanRegion region)
+    {
+        region = PartyScanRegion.Default;
+        if (!TryParseRange(_partyRight, 0.01, 0.60, out var right)) return false;
+        if (!TryParseRange(_partyWidth, 0.03, 0.45, out var width)) return false;
+        if (!TryParseRange(_partyHeight, 0.015, 0.20, out var height)) return false;
+        if (!TryParseRange(_partyFirstRow, 0.03, 0.70, out var firstRow)) return false;
+        if (!TryParseRange(_partyRowStep, 0.02, 0.25, out var rowStep)) return false;
+        if (!TryParseRange(_partyBadgeX, 0.01, 0.25, out var badgeX)) return false;
+        if (!TryParseRange(_partyBadgeY, -0.08, 0.08, out var badgeY)) return false;
+        if (!TryParseRange(_partyBadgeW, 0.008, 0.08, out var badgeW)) return false;
+        if (!TryParseRange(_partyBadgeH, 0.008, 0.08, out var badgeH)) return false;
+
+        region = new PartyScanRegion
+        {
+            RightRatio = right,
+            WidthRatio = width,
+            HeightRatio = height,
+            FirstRowRatio = firstRow,
+            RowStepRatio = rowStep,
+            BadgeOffsetXRatio = badgeX,
+            BadgeOffsetYRatio = badgeY,
+            BadgeWidthRatio = badgeW,
+            BadgeHeightRatio = badgeH,
+        }.Clamped();
+        return true;
+    }
+
+    private static bool TryParseRange(TextBox box, double min, double max, out double value)
+    {
+        var parsed = OverlayTuning.Parse(box.Text);
+        if (parsed is null || parsed.Value < min || parsed.Value > max)
+        {
+            value = 0;
+            return false;
+        }
+
+        value = parsed.Value;
+        return true;
+    }
+
+    private void NudgeParty(TextBox box, double delta, double min, double max)
+    {
+        if (!TryParseRange(box, min, max, out var cur))
+        {
+            return;
+        }
+
+        var next = Math.Round(Math.Clamp(cur + delta, min, max), 6);
+        box.Text = next.ToString("0.######", CultureInfo.InvariantCulture);
+        if (_partyPreview.IsChecked != true)
+        {
+            _partyPreview.IsChecked = true;
+        }
+        else
+        {
+            PushPartyOverlay();
+        }
+    }
+
+    private void PushPartyOverlay()
+    {
+        if (_partyPreview.IsChecked == true && TryCollectPartyRegion(out var region))
+        {
+            PartyRegionOverlayChanged?.Invoke(region);
+        }
+        else if (_partyPreview.IsChecked != true)
+        {
+            PartyRegionOverlayChanged?.Invoke(null);
+        }
     }
 
     private FrameworkElement BuildColorsPage()
@@ -599,25 +853,42 @@ internal sealed class DisplaySettingsDialog : Window
         return grid;
     }
 
-    /// <summary>把当前显示值发给外面做预览；有非法值就不发（免得画面跳到一半改的位置）。</summary>
+    /// <summary>把当前显示值与队伍识别区域发给外面做预览；有非法值就不发（免得画面跳到一半改的位置）。</summary>
     private void Push()
     {
-        var numbers = Collect();
+        if (!TryCollectPartyRegion(out var partyRegion))
+        {
+            return;
+        }
+
+        var numbers = Collect(partyRegion);
 
         if (numbers is null)
         {
             return;
         }
 
-        Preview?.Invoke(numbers, _hide.IsChecked == true, _colors.Clone());
+        Preview?.Invoke(numbers, _hide.IsChecked == true, _colors.Clone(), partyRegion);
     }
 
-    private Dictionary<string, double>? Collect()
+    private Dictionary<string, double>? Collect(PartyScanRegion partyRegion)
     {
         var numbers = new Dictionary<string, double>();
 
         foreach (var knob in OverlayTuning.Knobs)
         {
+            if (knob.Key == "firstRowRatio")
+            {
+                numbers[knob.Key] = partyRegion.FirstRowRatio;
+                continue;
+            }
+
+            if (knob.Key == "rowStepRatio")
+            {
+                numbers[knob.Key] = partyRegion.RowStepRatio;
+                continue;
+            }
+
             var parsed = OverlayTuning.Parse(_boxes[knob.Key].Text);
 
             if (parsed is null || parsed < knob.Min || parsed > knob.Max)
@@ -637,21 +908,34 @@ internal sealed class DisplaySettingsDialog : Window
 
         foreach (var knob in OverlayTuning.Knobs)
         {
+            if (!_boxes.ContainsKey(knob.Key))
+            {
+                continue;
+            }
+
             var v = OverlayTuning.Defaults[knob.Key];
             _boxes[knob.Key].Text = OverlayTuning.Text(v);
             _sliders[knob.Key].Value = Math.Clamp(v, knob.Min, knob.Max);
         }
 
+        FillPartyRegion(PartyScanRegion.Default);
         _syncing = false;
         _hide.IsChecked = new OverlayConfig().HideWhenGameUnfocused;
         ResetColors();
-        Ui.SetHint(_hint, "已回到出厂值（画面也跟着变了），点「保存并生效」才写进文件。");
+        PushPartyOverlay();
+        Ui.SetHint(_hint, "已回到出厂值（CD 与识别区域预览已同步更新），点「保存并生效」才写进文件。");
         Push();
     }
 
     private void Save()
     {
-        var numbers = Collect();
+        if (!TryCollectPartyRegion(out var partyRegion))
+        {
+            Ui.SetHint(_hint, "「队伍识别区域」里有数值填得不对或超出范围 —— 先改对再保存。");
+            return;
+        }
+
+        var numbers = Collect(partyRegion);
 
         if (numbers is null)
         {
@@ -670,6 +954,7 @@ internal sealed class DisplaySettingsDialog : Window
         Chosen = numbers;
         ChosenHide = _hide.IsChecked == true;
         ChosenColors = _colors.Clone();
+        ChosenPartyRegion = partyRegion;
         _saved = true;
         SavedOk?.Invoke();
         Close();

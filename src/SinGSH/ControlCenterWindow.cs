@@ -144,7 +144,6 @@ internal sealed partial class ControlCenterWindow : Window
     public event Action? EditSkillTimeRequested;
     public event Action? DisplaySettingsRequested;
     public event Action? ResetBarsRequested;
-    public event Action? PartyRegionRequested;
 
     public event Action? AutoPickToggled;
     public event Action? AutoPickFastChainToggled;

@@ -422,6 +422,8 @@ internal sealed partial class Host
 
     private bool _overlayBeforeHide;
     private OverlayColors? _overlayBeforeColors;
+    private PartyScanRegion? _partyRegionBefore;
+    private int _detectedPartySize;
 
     /// <summary>虚拟键码 → 动作 id。每次重载配置重建，改完键不用重启。</summary>
     private readonly Dictionary<int, string> _hotkeyVk = new();

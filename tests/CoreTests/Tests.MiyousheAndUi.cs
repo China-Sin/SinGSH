@@ -1341,4 +1341,40 @@ internal static partial class Program
         True(!shifted.ShouldApply, "2 人队误判为 4 人队 2/3 号位时不得覆写原队伍");
     }
 
+    private static void PartyColumnLayout_Aligns_With_PartyScanRegion_For_1To4_Party()
+    {
+        var overlay = new OverlayConfig();
+        var region = PartyScanRegion.Default;
+
+        foreach (var (w, h) in new[] { (1920.0, 1080.0), (2560.0, 1600.0), (3440.0, 1440.0) })
+        {
+            for (var partySize = 1; partySize <= 4; partySize++)
+            {
+                for (var slot = 1; slot <= partySize; slot++)
+                {
+                    var (_, sy, _, sh) = region.ResolveSlotLocal(w, h, slot, partySize);
+                    var expectedCenter = sy + sh / 2.0;
+                    var actualCenter = PartyColumnLayout.RowCenter(slot, w, h, overlay, partySize, region);
+                    True(Math.Abs(actualCenter - expectedCenter) < 0.01,
+                        $"{w}x{h} {partySize}人队 {slot}号位 CD 行心({actualCenter:F2})应与队伍识别框中心({expectedCenter:F2})同轴");
+                }
+            }
+        }
+
+        // 3 人队第 1 行比 4 人队第 1 行下移半行
+        var y4 = PartyColumnLayout.RowCenter(1, 1920, 1080, overlay, 4, region);
+        var y3 = PartyColumnLayout.RowCenter(1, 1920, 1080, overlay, 3, region);
+        var halfStep = 1080.0 * region.RowStepRatio * 0.5;
+        True(Math.Abs((y3 - y4) - halfStep) < 0.01, "3 人队第 1 行应比 4 人队第 1 行精确下移半个行距");
+
+        // 合并写盘：BuildOverlayJson 传入 PartyScanRegion 时同步写入 settings.partyScan 与 overlay 行心/行距
+        var customRegion = new PartyScanRegion { FirstRowRatio = 0.255, RowStepRatio = 0.086 };
+        var numbers = OverlayTuning.From(overlay);
+        var built = ConfigWriter.BuildOverlayJson("{\"overlay\":{},\"settings\":{}}", numbers, true, overlay.Colors, customRegion);
+        True(built.Ok, "合并保存 overlay + partyScan 应成功：" + built.Error);
+        var parsed = System.Text.Json.Nodes.JsonNode.Parse(built.Json)!;
+        True(Math.Abs((double)parsed["settings"]!["partyScan"]!["firstRowRatio"]! - 0.255) < 1e-6, "settings.partyScan.firstRowRatio 应落盘");
+        True(Math.Abs((double)parsed["overlay"]!["firstRowRatio"]! - 0.255) < 1e-6, "overlay.firstRowRatio 应同步落盘");
+    }
+
 }

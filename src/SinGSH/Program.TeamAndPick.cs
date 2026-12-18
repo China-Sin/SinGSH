@@ -356,6 +356,8 @@ internal sealed partial class Host
                 return;
             }
 
+            _detectedPartySize = Math.Clamp(barState.PartySize, 1, 4);
+
             var voter = new TeamScanVoter();
             var want = Math.Max(1, S.TeamScanAttempts);
             var frames = 0;

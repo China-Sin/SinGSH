@@ -28,9 +28,8 @@ internal sealed partial class Host
         win.SetupTravelerRequested += OpenTravelerSettings;
         win.TeamAutoIntervalPicked += SetTeamAutoInterval;
         win.EditSkillTimeRequested += OpenSkillTimeEditor;
-        win.DisplaySettingsRequested += OpenDisplaySettings;
+        win.DisplaySettingsRequested += () => OpenDisplaySettings(0);
         win.ResetBarsRequested += ResetAllBars;
-        win.PartyRegionRequested += () => OpenDeveloperSection(DeveloperSection.PartyRegion);
 
         win.AutoPickToggled += () => ApplyAutoPick(!S.AutoPick);
         win.AutoPickFastChainToggled += () => ApplyAutoPickFastChain(!S.AutoPickFastChain);
@@ -833,6 +832,12 @@ internal sealed partial class Host
     {
         var slots = Math.Max(1, S.SwitchKeys.Count);
         var state = PartyScanner.InspectPartyBar(x, y, w, h, slots);
+
+        if (state.VisibleSlots.Count > 0)
+        {
+            _detectedPartySize = Math.Clamp(state.PartySize, 1, 4);
+        }
+
         var active = state.ActiveSlot;
 
         if (active is not { } slot || slot == _engine.ActiveSlot)

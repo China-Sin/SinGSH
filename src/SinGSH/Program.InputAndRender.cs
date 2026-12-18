@@ -462,10 +462,12 @@ internal sealed partial class Host
     }
 
     /// <summary>
-    /// CD 状态显示设置：**拖一下就立刻生效**（改的是内存里那份 overlay 配置），
+    /// CD 显示与识别区域：**拖一下就立刻生效**（改的是内存里那份 overlay + partyScan 配置），
     /// 点保存才写盘；不保存就关窗 ⇒ 撤回预览，文件一个字节不动。
     /// </summary>
-    private void OpenDisplaySettings()
+    private void OpenDisplaySettings() => OpenDisplaySettings(0);
+
+    private void OpenDisplaySettings(int initialTab)
     {
         if (_displayWin is not null)
         {
@@ -477,8 +479,9 @@ internal sealed partial class Host
         _overlayBefore = OverlayTuning.From(overlay);
         _overlayBeforeHide = overlay.HideWhenGameUnfocused;
         _overlayBeforeColors = (overlay.Colors ?? new OverlayColors()).Clone();
+        _partyRegionBefore = PartyScanRegion.Effective(S.PartyScan);
 
-        var win = new DisplaySettingsDialog(overlay);
+        var win = new DisplaySettingsDialog(overlay, _partyRegionBefore, initialTab);
         AttachOwner(win);
         CenterOnGame(win);
         _displayWin = win;
@@ -496,8 +499,9 @@ internal sealed partial class Host
 
             Log.Info($"显示设置：位置预览{(on ? "开" : "关")}");
         };
+        win.PartyRegionOverlayChanged += region => _overlay.SetDeveloperPartyRegion(region);
 
-        win.Preview += (numbers, hide, colors) => ApplyTuning(numbers, hide, colors);
+        win.Preview += (numbers, hide, colors, partyRegion) => ApplyTuning(numbers, hide, colors, partyRegion);
 
         win.SavedOk += () =>
         {
@@ -506,18 +510,18 @@ internal sealed partial class Host
                 return;
             }
 
-            var written = ConfigWriter.WriteOverlayFile(_configPath, chosen, win.ChosenHide, win.ChosenColors);
+            var written = ConfigWriter.WriteOverlayFile(_configPath, chosen, win.ChosenHide, win.ChosenColors, win.ChosenPartyRegion);
 
             if (!written.Ok)
             {
-                Log.Fail($"写显示设置失败，配置未改动：{written.Error}");
+                Log.Fail($"写显示与识别区域设置失败，配置未改动：{written.Error}");
                 _tray?.Notify("没写进去", written.Error ?? "未知原因", true);
                 RollbackTuning();
                 return;
             }
 
             ReloadConfig(_clock.NowMs);
-            Log.Info($"显示设置已保存：{TuningText(chosen, win.ChosenHide)}（原配置已备份 characters.json.bak）");
+            Log.Info($"显示与识别区域已保存：{TuningText(chosen, win.ChosenHide)}（原配置已备份 characters.json.bak）");
 
             if (win.ChosenColors is { } c)
             {
@@ -530,32 +534,51 @@ internal sealed partial class Host
             _displayWin = null;
             _pinOverlay = false;
             _previewSample = false;
+            _overlay.SetDeveloperPartyRegion(null);
 
             if (!win.Saved)
             {
                 RollbackTuning();
-                Log.Info("显示设置窗被关掉，预览值已撤回，配置没动");
+                Log.Info("显示与识别区域设置窗被关掉，预览值已撤回，配置没动");
             }
         };
 
         win.Show();
-        Log.Info($"打开显示设置窗（{EntryHint("display", "时序助手「CD 状态显示设置」")}）：当前 " + TuningText(OverlayTuning.From(overlay), overlay.HideWhenGameUnfocused));
+        Log.Info($"打开显示与识别区域设置窗（{EntryHint("display", "时序助手「CD 显示与识别区域」")}）：当前 " + TuningText(OverlayTuning.From(overlay), overlay.HideWhenGameUnfocused));
     }
 
     private void ApplyTuning(IReadOnlyDictionary<string, double> numbers, bool hideWhenGameUnfocused,
-        OverlayColors colors)
+        OverlayColors colors, PartyScanRegion? partyRegion = null)
     {
         OverlayTuning.Apply(_engine.Config.Overlay, numbers);
         _engine.Config.Overlay.HideWhenGameUnfocused = hideWhenGameUnfocused;
         _engine.Config.Overlay.Colors = OverlayColor.Normalized(colors);
+
+        if (partyRegion is not null)
+        {
+            var effective = PartyScanRegion.Effective(partyRegion);
+            S.PartyScan = effective;
+            PartyScanner.ApplyRegion(effective);
+        }
     }
 
     private void RollbackTuning()
     {
         if (_overlayBefore is { } before)
         {
-            ApplyTuning(before, _overlayBeforeHide, _overlayBeforeColors ?? new OverlayColors());
+            ApplyTuning(before, _overlayBeforeHide, _overlayBeforeColors ?? new OverlayColors(), _partyRegionBefore);
         }
+    }
+
+    private int EffectivePartySize()
+    {
+        if (_detectedPartySize is >= 1 and <= 4)
+        {
+            return _detectedPartySize;
+        }
+
+        var configured = _engine.Config.Team.Count(name => !string.IsNullOrWhiteSpace(name));
+        return Math.Clamp(configured, 1, 4);
     }
 
     private static string TuningText(IReadOnlyDictionary<string, double> numbers, bool hide)
@@ -885,10 +908,12 @@ internal sealed partial class Host
             }
         }
 
+        var partySize = EffectivePartySize();
+        var partyRegion = PartyScanRegion.Effective(S.PartyScan);
         var views = _displayWin is not null && _previewSample
-            ? OverlayPreview.Build(now, _previewStartMs)
+            ? OverlayPreview.Build(now, _previewStartMs, partySize)
             : _engine.ViewAll(now);
-        _overlay.Apply(views, _engine.Config.Overlay, toast);
+        _overlay.Apply(views, _engine.Config.Overlay, toast, partySize, partyRegion);
 
         // 有数字/提示时才需要 60fps；空闲时降到 30fps，采样开着时也 30fps（采样线程本身 30ms 一帧）。
         // 以前固定 16ms：即使一个条都没有，也每秒 62 次去判前台、算布局。

@@ -9,21 +9,34 @@ namespace SinGSH;
 /// </summary>
 internal static class OverlayPreview
 {
-    public static IReadOnlyList<SlotView> Build(long nowMs, long startMs)
+    public static IReadOnlyList<SlotView> Build(long nowMs, long startMs, int partySize = 4)
     {
+        var count = Math.Clamp(partySize, 1, 4);
         var seconds = Math.Max(0, nowMs - startMs) / 1000.0;
         var views = new List<SlotView>
         {
             new(1, "示例", true, true,
                 [new BarView(BarKind.Cooldown, "E", 12, 8.4, 0.70),
                  new BarView(BarKind.Duration, "E", 10, 6.5, 0.65)], null),
-            new(2, "示例", true, false,
-                [new BarView(BarKind.Cooldown, "Q", 15, 11.2, 0.75),
-                 new BarView(BarKind.Duration, "Q", 8, 3.2, 0.40)], null),
         };
 
-        AddDemoSlot(views, 3, "E", seconds, 6.0, 4.0, 8.0);
-        AddDemoSlot(views, 4, "Q", seconds, 5.0, 3.5, 7.0);
+        if (count >= 2)
+        {
+            views.Add(new(2, "示例", true, false,
+                [new BarView(BarKind.Cooldown, "Q", 15, 11.2, 0.75),
+                 new BarView(BarKind.Duration, "Q", 8, 3.2, 0.40)], null));
+        }
+
+        if (count >= 3)
+        {
+            AddDemoSlot(views, 3, "E", seconds, 6.0, 4.0, 8.0);
+        }
+
+        if (count >= 4)
+        {
+            AddDemoSlot(views, 4, "Q", seconds, 5.0, 3.5, 7.0);
+        }
+
         return views;
     }
 

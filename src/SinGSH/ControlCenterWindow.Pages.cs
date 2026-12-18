@@ -119,19 +119,16 @@ internal sealed partial class ControlCenterWindow
         teamStack.Children.Add(actionBar);
         page.Children.Add(Card(teamStack));
 
-        // 第 2 行（同行双列）：修改技能时间  |  CD 状态显示设置
+        // 第 2 行（同行双列）：修改技能时间  |  CD 显示与识别区域（已合并原 CD 状态显示设置与队伍识别区域）
         page.Children.Add(TwoColumnRow(
             ActionRowCard("修改技能时间", "冷却覆盖、记 Q 与备份",
                 CompactBtn("打开设置", () => EditSkillTimeRequested?.Invoke(), ghost: true)),
-            ActionRowCard("CD 状态显示设置", "字号、位置与配色",
+            ActionRowCard("CD 显示与识别区域", "字号配色、1~4 数字带与识别框",
                 CompactBtn("打开设置", () => DisplaySettingsRequested?.Invoke(), ghost: true))));
 
-        // 第 3 行（同行双列）：重置 CD 计数  |  队伍识别区域
-        page.Children.Add(TwoColumnRow(
-            ActionRowCard("重置 CD 计数", "清空当前倒计时条",
-                CompactBtn("立即清空", () => ResetBarsRequested?.Invoke(), ghost: true)),
-            ActionRowCard("队伍识别区域", "右侧 4 行名字识别框",
-                CompactBtn("调整区域", () => PartyRegionRequested?.Invoke(), ghost: true))));
+        // 第 3 行：重置 CD 计数
+        page.Children.Add(ActionRowCard("重置 CD 计数", "清空当前倒计时条",
+            CompactBtn("立即清空", () => ResetBarsRequested?.Invoke(), ghost: true)));
 
         return page;
     }

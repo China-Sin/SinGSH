@@ -624,7 +624,8 @@ internal sealed class Overlay : Window
         }
     }
 
-    public void Apply(IReadOnlyList<SlotView> views, OverlayConfig config, string? toast = null)
+    public void Apply(IReadOnlyList<SlotView> views, OverlayConfig config, string? toast = null,
+        int partySize = 4, PartyScanRegion? partyRegion = null)
     {
         var numbers = !string.Equals(config.Style, "bars", StringComparison.OrdinalIgnoreCase);
         var colors = config.Colors ?? DefaultColors;
@@ -646,14 +647,15 @@ internal sealed class Overlay : Window
 
             if (numbers)
             {
-                var (top, size, lineHeight) = PartyColumnLayout.NumberBlock(bars.Count, slot, Height, config);
+                var (top, size, lineHeight) = PartyColumnLayout.NumberBlock(
+                    bars.Count, slot, Width, Height, config, partySize, partyRegion);
                 _blocks[i].ShowNumbers(PartyColumnLayout.RightEdge(Width, config), top, size, lineHeight,
                     bars, view.Warning, colors);
             }
             else
             {
                 var box = config.IsParty
-                    ? PartyColumnLayout.Row(slot, Width, Height, config)
+                    ? PartyColumnLayout.Row(slot, Width, Height, config, partySize, partyRegion)
                     : PartyColumnLayout.Stack(slot - 1, config, Height);
                 var (barHeight, gap) = PartyColumnLayout.BarMetrics(Height, config);
                 _blocks[i].ShowBars(box, barHeight, gap, !config.IsParty || view.IsCurrent, config, bars, colors);
