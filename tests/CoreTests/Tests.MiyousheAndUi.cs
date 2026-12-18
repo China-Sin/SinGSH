@@ -1329,6 +1329,16 @@ internal static partial class Program
 
         var realSwitch = TeamScanPlanner.MergeWithCurrent(cur4, ["安柏", "迪奥娜", "", ""], 4);
         True(realSwitch.ShouldApply, "新队伍识别到 2 名以上已知角色应允许切换");
+
+        // 纯白/纯灰背景（暗笔画像素=0）必须被 IsBadgeVisible 拒绝，真实数字章（约 22% 暗像素）放行
+        True(!PartyBarVisibility.IsBadgeVisible(0, 728, 728, 36), "纯白加载屏/亮天空不得误判为数字方块");
+        True(!PartyBarVisibility.IsBadgeVisible(718, 10, 728, 36), "纯灰墙面/菜单底不得误判为数字方块");
+        True(PartyBarVisibility.IsBadgeVisible(21, 522, 728, 36), "真实白底数字章应放行");
+        True(PartyBarVisibility.IsBadgeVisible(542, 0, 728, 36), "真实灰底当前号位章应放行");
+
+        // 2 人队整体错位成 4 人队 2/3 号位时不得来回覆写弹窗
+        var shifted = TeamScanPlanner.MergeWithCurrent(["冰主", "安娜丝塔夏", "", ""], ["", "冰主", "安娜丝塔夏", ""], 4);
+        True(!shifted.ShouldApply, "2 人队误判为 4 人队 2/3 号位时不得覆写原队伍");
     }
 
 }

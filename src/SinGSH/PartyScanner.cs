@@ -475,7 +475,7 @@ internal static class PartyScanner
             var minBright = PartyBarVisibility.MinBrightPixels(rw, rh);
             var stat = CountBandInBuffer(raw, stride, rx, ry, rw, rh);
             halfStats[hs] = stat;
-            halfVisible[hs] = PartyBarVisibility.IsRowVisible(stat.Grey, stat.White, minBright);
+            halfVisible[hs] = PartyBarVisibility.IsBadgeVisible(stat.Grey, stat.White, stat.Total, minBright);
         }
 
         var (partySize, layoutSlots) = PartyBarVisibility.InferPartyLayout(halfVisible);
@@ -533,7 +533,7 @@ internal static class PartyScanner
         => InspectPartyBar(winX, winY, winW, winH, slots).ActiveSlot;
 
     /// <summary>一块区域里的亮暗分布。当前号位判据看的就是这个分布。</summary>
-    public readonly record struct BandStat(int Grey, int White, int Dark, double Avg);
+    public readonly record struct BandStat(int Grey, int White, int Dark, double Avg, int Total = 0);
 
     private static bool CaptureRegionBgra(int x, int y, int w, int h, out byte[] raw, out int stride, out string? error)
     {
@@ -614,7 +614,7 @@ internal static class PartyScanner
             }
         }
 
-        return new BandStat(grey, white, dark, n == 0 ? 0 : (double)sum / n);
+        return new BandStat(grey, white, dark, n == 0 ? 0 : (double)sum / n, n);
     }
 
     private static async Task<Row> ReadRow(OcrEngine engine, Box box, byte[] pixels, IReadOnlyList<string> known, int slot, int upscale)

@@ -192,6 +192,18 @@ public static class TeamScanPlanner
         }
 
         // 情况 B：真正换队（有号位变成新角色）或首次无队状态
+        // 防护：2 人队（[A, B, "", ""]）若某帧上下背景误触导致按 4 人布局扫出 ["", A, B, ""]（完全相同的角色整体下移 1 格且 1/4 号位均为空），
+        // 属于 2 人队布局误判，绝不能覆盖原队伍导致反复来回弹窗。
+        if (curCount > 0 && cur[0].Length > 0 && scan[0].Length == 0)
+        {
+            var curSeq = cur.Where(n => n.Length > 0).ToArray();
+            var scanSeq = scan.Where(n => n.Length > 0).ToArray();
+            if (curSeq.SequenceEqual(scanSeq))
+            {
+                return new TeamMergeResult(false, cur, "识别结果与当前队伍角色完全一致但整体错位（首号位为空），忽略布局抖动保留原队伍");
+            }
+        }
+
         var minRequired = partySize == 1 ? 1 : MinResolvedForApply;
         if (scanCount < minRequired)
         {

@@ -22,6 +22,22 @@ public static class PartyBarVisibility
     public static bool IsRowVisible(int grey, int white, int minBrightPixels)
         => grey + white >= minBrightPixels;
 
+    /// <summary>
+    /// 竖条数字带单格判定：除了灰/白底像素达标外，还必须存在一定比例的暗笔画/边缘像素（luma &lt; 140，真实数字章约 20%~26%），
+    /// 用于滤掉纯白天空/加载白屏（暗像素 0%）与纯灰墙面/菜单底色（暗像素 0%），避免 2 人队被背景误判成 4 人队。
+    /// </summary>
+    public static bool IsBadgeVisible(int grey, int white, int totalSamples, int minBrightPixels)
+    {
+        if (grey + white < minBrightPixels || totalSamples <= 0)
+        {
+            return false;
+        }
+
+        var nonBright = totalSamples - grey - white;
+        var minContrast = Math.Max(4, totalSamples / 20); // 至少 5% 暗笔画/边界像素
+        return nonBright >= minContrast;
+    }
+
     /// <summary>四行都画出来了才算队伍栏这一帧可用。空列表按"不可用"处理。</summary>
     public static bool IsBarVisible(IReadOnlyList<(int Grey, int White)> rows, int minBrightPixels)
     {
