@@ -150,6 +150,7 @@ internal static partial class Program
         Case("软件版本更新检测：版本号归一化与新旧比对", AppUpdateChecker_Version_Comparison);
         Case("21:9 / 16:10 视口自适应映射与抓屏模式写盘", UiViewport_And_CaptureMode_Tests);
         Case("CD 显示与 1~4 数字带纵向同轴（1~4 人队自动居中 + 合并写盘）", PartyColumnLayout_Aligns_With_PartyScanRegion_For_1To4_Party);
+        Case("全量回归：拾取参数不覆盖队伍框 / 备注可清空 / 队伍一致标记 IsUnchanged", Audit_Regression_Tests);
         Case("一键在线更新：zip 资产匹配、用户数据保护与解压校验", AppUpdateInstaller_Package_And_Protection_Tests);
 
         Say(string.Empty);

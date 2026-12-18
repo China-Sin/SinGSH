@@ -29,6 +29,8 @@ internal sealed class DeveloperModeDialog : Window
 
     private readonly string _configPath;
     private readonly Overlay _overlay;
+    private readonly DeveloperSection _section;
+    private readonly int _fastPollIntervalMs;
 
     private readonly List<FClickAnchor> _anchors;
     private List<FClickAnchor> _savedSnapshot;
@@ -85,13 +87,15 @@ internal sealed class DeveloperModeDialog : Window
     {
         _configPath = configPath;
         _overlay = overlay;
+        _section = section;
+        _fastPollIntervalMs = settings.AutoPickFastPollIntervalMs;
         _anchors = FClickAnchors.Effective(settings.FClickAnchors);
         _savedSnapshot = _anchors.Select(a => a.Clone()).ToList();
 
         var (winTitle, subTitle, initHeight, minHeight) = section switch
         {
             DeveloperSection.AutoPickParams => ("自动拾取参数与识别区域", "底层拾取节拍、防误触保护与画面识别范围 · 保存即生效", 670d, 560d),
-            DeveloperSection.PartyRegion => ("队伍识别区域设置", "右侧 4 行角色名字框 + 1~4 号位数字方块区（相对窗口高度） · 保存即生效", 500d, 560d),
+            DeveloperSection.PartyRegion => ("队伍识别区域设置", "右侧 4 行角色名字框 + 1~4 号位数字方块区（相对窗口高度） · 保存即生效", 580d, 560d),
             _ => ("F 点击坐标设置", "右键列表新建/改名/删除，解锁后可在游戏画面直接拖圈微调", 510d, 440d),
         };
 
@@ -1186,6 +1190,7 @@ internal sealed class DeveloperModeDialog : Window
             PpSuppressAfterPressMs = ppSuppress,
             IdleIntervalMs = idle,
             ActiveIntervalMs = active,
+            FastPollIntervalMs = _fastPollIntervalMs,
             FHoldMs = fHold,
             KeycapLostActiveMs = keycapLost,
             SamePosRetryMs = samePos,
@@ -1195,19 +1200,6 @@ internal sealed class DeveloperModeDialog : Window
             FastCount = fastCount,
         };
 
-        var partyScan = new PartyScanRegion
-        {
-            RightRatio = partyRight,
-            WidthRatio = partyWidth,
-            HeightRatio = partyHeight,
-            FirstRowRatio = partyFirstRow,
-            RowStepRatio = partyRowStep,
-            BadgeOffsetXRatio = partyBadgeX,
-            BadgeOffsetYRatio = partyBadgeY,
-            BadgeWidthRatio = partyBadgeW,
-            BadgeHeightRatio = partyBadgeH,
-        }.Clamped();
-
         var autoPickRegion = new AutoPickScanRegion
         {
             LeftRatio = scanLeft,
@@ -1216,8 +1208,30 @@ internal sealed class DeveloperModeDialog : Window
             HeightRatio = scanHeight,
         }.Clamped();
 
-        var result = ConfigWriter.WriteDeveloperFile(_configPath, tuning, _anchors,
-            _clickConfirm.IsChecked == true, partyScan, autoPickRegion);
+        ConfigWriter.Result result;
+        if (_section == DeveloperSection.AutoPickParams)
+        {
+            // 仅写自动拾取参数与区域，避免用旧快照覆盖同时在「CD 显示与识别区域」或 F 确认页改动过的配置
+            result = ConfigWriter.WriteAutoPickParamsFile(_configPath, tuning, autoPickRegion);
+        }
+        else
+        {
+            var partyScan = new PartyScanRegion
+            {
+                RightRatio = partyRight,
+                WidthRatio = partyWidth,
+                HeightRatio = partyHeight,
+                FirstRowRatio = partyFirstRow,
+                RowStepRatio = partyRowStep,
+                BadgeOffsetXRatio = partyBadgeX,
+                BadgeOffsetYRatio = partyBadgeY,
+                BadgeWidthRatio = partyBadgeW,
+                BadgeHeightRatio = partyBadgeH,
+            }.Clamped();
+
+            result = ConfigWriter.WriteDeveloperFile(_configPath, tuning, _anchors,
+                _clickConfirm.IsChecked == true, partyScan, autoPickRegion);
+        }
 
         if (!result.Ok)
         {
@@ -1227,7 +1241,9 @@ internal sealed class DeveloperModeDialog : Window
 
         Saved?.Invoke();
         _savedSnapshot = _anchors.Select(a => a.Clone()).ToList();
-        Say($"已保存并立即应用：14 项拾取参数 + 队伍识别区域 + {_anchors.Count} 个坐标。");
+        Say(_section == DeveloperSection.AutoPickParams
+            ? "已保存并立即应用：自动拾取参数与识别区域。"
+            : $"已保存并立即应用：14 项拾取参数 + 队伍识别区域 + {_anchors.Count} 个坐标。");
     }
 
     private bool TryInt(TextBox box, string label, int min, int max, out int value)

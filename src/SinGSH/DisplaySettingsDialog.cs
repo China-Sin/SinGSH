@@ -826,10 +826,12 @@ internal sealed class DisplaySettingsDialog : Window
                 return;
             }
 
+            var clamped = false;
             if (parsed < knob.Min || parsed > knob.Max)
             {
                 Ui.SetHint(_hint, $"「{knob.Label}」只能在 {OverlayTuning.Text(knob.Min)}~{OverlayTuning.Text(knob.Max)} 之间，先按这个范围夹住了。");
                 parsed = Math.Clamp(parsed.Value, knob.Min, knob.Max);
+                clamped = true;
             }
             else
             {
@@ -838,10 +840,33 @@ internal sealed class DisplaySettingsDialog : Window
 
             _syncing = true;
             slider.Value = parsed.Value;
-            box.Text = OverlayTuning.Text(parsed.Value);
-            box.CaretIndex = box.Text.Length;
+            if (clamped)
+            {
+                box.Text = OverlayTuning.Text(parsed.Value);
+                box.CaretIndex = box.Text.Length;
+            }
             _syncing = false;
             Push();
+        };
+
+        box.LostFocus += (_, _) =>
+        {
+            if (_syncing)
+            {
+                return;
+            }
+
+            var parsed = OverlayTuning.Parse(box.Text);
+            if (parsed is null)
+            {
+                return;
+            }
+
+            var clamped = Math.Clamp(parsed.Value, knob.Min, knob.Max);
+            _syncing = true;
+            box.Text = OverlayTuning.Text(clamped);
+            slider.Value = clamped;
+            _syncing = false;
         };
 
         Grid.SetColumn(label, 0);

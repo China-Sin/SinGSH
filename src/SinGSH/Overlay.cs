@@ -38,6 +38,7 @@ internal sealed class Overlay : Window
     private int _devDragOnlyIndex = -1;
     private AutoPickScanRegion? _devScanRegion;
     private PartyScanRegion? _devPartyRegion;
+    private int _devPartySize = 4;
     private bool _devDragOn;
     private Action<int, double, double, bool>? _devDragged;
     private int _devDragIndex = -1;
@@ -231,9 +232,10 @@ internal sealed class Overlay : Window
     /// <summary>
     /// 开发者模式预览：在游戏画面上实时画出右侧 4 个队伍名字识别框。传 null 清掉。
     /// </summary>
-    public void SetDeveloperPartyRegion(PartyScanRegion? region)
+    public void SetDeveloperPartyRegion(PartyScanRegion? region, int partySize = 4)
     {
         _devPartyRegion = region?.Clamped();
+        _devPartySize = Math.Clamp(partySize, 1, 4);
         RenderDeveloperAnchors();
     }
 
@@ -362,9 +364,10 @@ internal sealed class Overlay : Window
         var badgeFill = Frozen(new SolidColorBrush(Color.FromArgb(0x28, 0x94, 0xE2, 0xD5)));
         var badgeFg = Frozen(new SolidColorBrush(Color.FromRgb(0x94, 0xE2, 0xD5)));
 
-        for (var slot = 1; slot <= 4; slot++)
+        var previewCount = Math.Clamp(_devPartySize, 1, 4);
+        for (var slot = 1; slot <= previewCount; slot++)
         {
-            var (x, rawY, stripW, rawH) = r.ResolveSlotLocal(Width, Height, slot);
+            var (x, rawY, stripW, rawH) = r.ResolveSlotLocal(Width, Height, slot, previewCount);
             var stripH = Math.Max(14, rawH);
             var y = rawY + (rawH - stripH) / 2.0;
 
@@ -740,6 +743,11 @@ internal sealed class Overlay : Window
             return brush;
         }
 
+        if (ColorBrushes.Count > 256)
+        {
+            ColorBrushes.Clear();
+        }
+
         OverlayColor.TryParse(text, out var r, out var g, out var b);
         brush = Frozen(new SolidColorBrush(Color.FromArgb(a, r, g, b)));
         ColorBrushes[key] = brush;
@@ -1018,6 +1026,11 @@ internal sealed class Overlay : Window
                 return pen;
             }
 
+            if (PenCache.Count > 256)
+            {
+                PenCache.Clear();
+            }
+
             pen = new Pen(OutlineFor(fillAlpha), strokeKey / 100.0) { LineJoin = PenLineJoin.Round };
             pen.Freeze();
             PenCache[key] = pen;
@@ -1031,6 +1044,11 @@ internal sealed class Overlay : Window
             if (OutlineCache.TryGetValue(a, out var brush))
             {
                 return brush;
+            }
+
+            if (OutlineCache.Count > 256)
+            {
+                OutlineCache.Clear();
             }
 
             brush = Frozen(new SolidColorBrush(Color.FromArgb(a, 0, 0, 0)));

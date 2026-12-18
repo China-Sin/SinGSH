@@ -356,8 +356,7 @@ internal sealed partial class Host
                 return;
             }
 
-            _detectedPartySize = Math.Clamp(barState.PartySize, 1, 4);
-
+            var detectedSize = Math.Clamp(barState.PartySize, 1, slots.Count);
             var voter = new TeamScanVoter();
             var want = Math.Max(1, S.TeamScanAttempts);
             var frames = 0;
@@ -409,23 +408,25 @@ internal sealed partial class Host
             PruneUnconfiguredTraveler(scannedNames, unresolved);
 
             var currentTeam = _engine.Config.Team.ToArray();
-            var merged = TeamScanPlanner.MergeWithCurrent(currentTeam, scannedNames, Math.Clamp(barState.PartySize, 1, slots.Count));
+            var merged = TeamScanPlanner.MergeWithCurrent(currentTeam, scannedNames, detectedSize);
+
+            if (merged.IsUnchanged)
+            {
+                _detectedPartySize = Math.Clamp(currentTeam.Count(n => !string.IsNullOrWhiteSpace(n)), 1, 4);
+                Log.Info($"队伍识别：与当前配置一致 {FormatTeamForLog(currentTeam)}，不动文件");
+                AdoptDetectedActiveSlot(x, y, w, h);
+                ShowTeamToast(currentTeam);
+                return;
+            }
 
             if (!merged.ShouldApply)
             {
                 Log.Warn($"队伍识别：{merged.Reason}");
+                ShowToast($"队伍识别跳过：{merged.Reason}");
                 return;
             }
 
             var names = merged.Team;
-
-            if (names.SequenceEqual(_engine.Config.Team))
-            {
-                Log.Info($"队伍识别：与当前配置一致 {FormatTeamForLog(names)}，不动文件");
-                AdoptDetectedActiveSlot(x, y, w, h);
-                ShowTeamToast(names);
-                return;
-            }
 
             var written = ConfigWriter.WriteTeamFile(_configPath, names, _engine.Config.Characters.Keys.ToList());
 
@@ -440,6 +441,7 @@ internal sealed partial class Host
                 + (unresolved.Count > 0 ? $"；未识别：{UnresolvedTeamReminder.FormatMessage(unresolved).Replace("\n", "，")}" : "")
                 + "（原配置已备份 characters.json.bak）");
             ReloadConfig(_clock.NowMs);
+            _detectedPartySize = Math.Clamp(names.Count(n => !string.IsNullOrWhiteSpace(n)), 1, 4);
             AdoptDetectedActiveSlot(x, y, w, h);
             ShowTeamToast(names);
         }

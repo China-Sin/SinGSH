@@ -1377,4 +1377,40 @@ internal static partial class Program
         True(Math.Abs((double)parsed["overlay"]!["firstRowRatio"]! - 0.255) < 1e-6, "overlay.firstRowRatio 应同步落盘");
     }
 
+    private static void Audit_Regression_Tests()
+    {
+        // 1) BuildAutoPickParamsJson 只写拾取参数与 autoPickRegion，绝不覆盖已有 partyScan / fClickConfirm
+        var seed = """
+        {
+          "settings": {
+            "fClickConfirm": false,
+            "partyScan": { "firstRowRatio": 0.261, "rowStepRatio": 0.088 }
+          }
+        }
+        """;
+        var tune = new AutoPickTuning { PressCooldownMs = 150, FastPollIntervalMs = 7 };
+        var pickRes = ConfigWriter.BuildAutoPickParamsJson(seed, tune, new AutoPickScanRegion { LeftRatio = 0.52 });
+        True(pickRes.Ok, "BuildAutoPickParamsJson 应成功：" + pickRes.Error);
+        var pNode = System.Text.Json.Nodes.JsonNode.Parse(pickRes.Json)!;
+        True((bool)pNode["settings"]!["fClickConfirm"]! == false, "不得覆盖 fClickConfirm");
+        True(Math.Abs((double)pNode["settings"]!["partyScan"]!["firstRowRatio"]! - 0.261) < 1e-6, "不得覆盖 partyScan");
+        Equal(7, (int)pNode["settings"]!["autoPickFastPollIntervalMs"]!, "应保留 FastPollIntervalMs");
+
+        // 2) BuildOverrideJson：note="" 清空备注，note=null 保留备注
+        var ovSeed = """{"characters":{"安柏":{"E":{"tap":{"cd":15}}}},"overrides":{"安柏":{"E/tap":{"cd":"12","note":"旧备注"}}}}""";
+        var kept = ConfigWriter.BuildOverrideJson(ovSeed, "安柏", "E/tap", "13", null, null, null);
+        True(kept.Ok, "note=null 应成功");
+        var kNode = System.Text.Json.Nodes.JsonNode.Parse(kept.Json)!;
+        Equal("旧备注", (string)kNode["overrides"]!["安柏"]!["E/tap"]!["note"]!, "note=null 应保留原备注");
+
+        var cleared = ConfigWriter.BuildOverrideJson(kept.Json, "安柏", "E/tap", null, null, null, "");
+        True(cleared.Ok, "note=\"\" 应成功");
+        var cNode = System.Text.Json.Nodes.JsonNode.Parse(cleared.Json)!;
+        True(cNode["overrides"]!["安柏"]!["E/tap"]!["note"] is null, "note=\"\" 应删除旧备注");
+
+        // 3) 队伍一致时 IsUnchanged = true
+        var unchanged = TeamScanPlanner.MergeWithCurrent(["安柏", "香菱", "七七", ""], ["安柏", "香菱", "七七", ""], 3);
+        True(!unchanged.ShouldApply && unchanged.IsUnchanged, "队伍完全一致时应标记 IsUnchanged=true");
+    }
+
 }

@@ -131,12 +131,18 @@ internal sealed partial class Host
         _tray?.SetLightTheme(Theme.IsLight);
         Log.Info($"设置界面主题已切换为：{(Theme.IsLight ? "白色模式（Pro Light）" : "深色模式（Pro Dark）")}");
 
-        // 原地无缝重建控制中心并保留位置与当前页签，实现即时换肤
+        // 原地无缝重建控制中心并保留位置与当前页签，实现即时换肤（先解绑 Owned 子窗，避免关旧主窗把未保存编辑一起关掉）
         if (_controlCenter is { } oldWin)
         {
             var prevLeft = oldWin.Left;
             var prevTop = oldWin.Top;
             var prevPage = oldWin.CurrentPageKey;
+            var ownedChildren = oldWin.OwnedWindows.Cast<Window>().ToList();
+            foreach (var child in ownedChildren)
+            {
+                child.Owner = null;
+            }
+
             oldWin.Close();
             OpenControlCenter();
             if (_controlCenter is { } newWin)
@@ -145,6 +151,13 @@ internal sealed partial class Host
                 newWin.Left = prevLeft;
                 newWin.Top = prevTop;
                 newWin.SelectPage(prevPage);
+                foreach (var child in ownedChildren)
+                {
+                    if (child.IsLoaded && child.IsVisible)
+                    {
+                        child.Owner = newWin;
+                    }
+                }
             }
         }
     }
@@ -757,8 +770,14 @@ internal sealed partial class Host
         finally
         {
             _pinOverlay = wasPinned;
-            _overlay.SetDeveloperScanRegion(null);
-            _overlay.SetDeveloperPartyRegion(null);
+            if (section == DeveloperSection.AutoPickParams)
+            {
+                _overlay.SetDeveloperScanRegion(null);
+            }
+            else if (section == DeveloperSection.PartyRegion)
+            {
+                _overlay.SetDeveloperPartyRegion(null);
+            }
         }
     }
 
@@ -833,7 +852,7 @@ internal sealed partial class Host
         var slots = Math.Max(1, S.SwitchKeys.Count);
         var state = PartyScanner.InspectPartyBar(x, y, w, h, slots);
 
-        if (state.VisibleSlots.Count > 0)
+        if (state.VisibleSlots.Count > 0 && state.VisibleSlots.Count == state.PartySize)
         {
             _detectedPartySize = Math.Clamp(state.PartySize, 1, 4);
         }

@@ -10,7 +10,7 @@ namespace SinGSH;
 /// 在两个已知区域里找金环的实际中心（允许几十像素的布局偏移），各截 64×64 跑同一套门闸
 /// （金环/暗心/深色底），都过才点。开放世界捡材料连按 F 不会误触；不做全屏搜索，也不恢复鼠标位置。
 /// </summary>
-internal sealed class QuickConfirm
+internal sealed class QuickConfirm : IDisposable
 {
     // 内置锚点在 SinGSH.Core.FClickAnchors.Defaults；开发者模式可以把整份列表写进配置。
     public static IReadOnlyList<FClickAnchor> Anchors => FClickAnchors.Defaults;
@@ -64,8 +64,9 @@ internal sealed class QuickConfirm
             {
                 if (_window.Width < side || _window.Height < side)
                 {
+                    var next = new Bitmap(side, side, PixelFormat.Format32bppArgb);
                     _window.Dispose();
-                    _window = new Bitmap(side, side, PixelFormat.Format32bppArgb);
+                    _window = next;
                 }
 
                 using (var g = Graphics.FromImage(_window))
@@ -169,5 +170,10 @@ internal sealed class QuickConfirm
         }
 
         return (false, string.Join("；", misses));
+    }
+
+    public void Dispose()
+    {
+        _window.Dispose();
     }
 }

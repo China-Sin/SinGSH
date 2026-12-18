@@ -45,31 +45,56 @@ internal static class PromptScanner
     /// 「768×1339×4 ≈ 4.1MB 的 Bitmap + 同尺寸 byte[]」会直接把 LOH 当垃圾桶。
     /// 单缓冲 + busy 标志：同一时刻只借给一个调用方；真有并发就退化成私有分配。
     /// </summary>
+    private sealed class CaptureSlot
+    {
+        public Bitmap? Bitmap;
+        public byte[]? Pixels;
+        public bool Busy;
+    }
+
     private static readonly object CaptureGate = new();
-    private static Bitmap? _sharedBitmap;
-    private static byte[]? _sharedPixels;
-    private static bool _sharedBusy;
+    private static readonly CaptureSlot[] SharedSlots = [new(), new()];
 
     /// <summary>抓一块屏幕到 BGRA 字节。返回的缓冲要在用完后调用 <see cref="ReturnCapture"/>。</summary>
-    private static (byte[] Pixels, int Stride, bool Shared) CaptureBgra(int x, int y, int w, int h)
+    private static (byte[] Pixels, int Stride, int SlotIndex) CaptureBgra(int x, int y, int w, int h)
     {
         Bitmap? bitmap = null;
-        var shared = false;
+        byte[]? sharedPixels = null;
+        var slotIndex = -1;
 
         lock (CaptureGate)
         {
-            if (!_sharedBusy)
+            // 优先匹配已有相同尺寸的空闲槽（键帽竖带与单行文字条尺寸不同，2 槽可完全消除每轮 Dispose/重分配）
+            for (var i = 0; i < SharedSlots.Length; i++)
             {
-                if (_sharedBitmap is null || _sharedBitmap.Width != w || _sharedBitmap.Height != h)
+                var s = SharedSlots[i];
+                if (!s.Busy && s.Bitmap is not null && s.Bitmap.Width == w && s.Bitmap.Height == h)
                 {
-                    _sharedBitmap?.Dispose();
-                    _sharedBitmap = new Bitmap(w, h, PixelFormat.Format32bppArgb);
-                    _sharedPixels = new byte[w * h * 4];
+                    s.Busy = true;
+                    bitmap = s.Bitmap;
+                    sharedPixels = s.Pixels;
+                    slotIndex = i;
+                    break;
                 }
+            }
 
-                _sharedBusy = true;
-                bitmap = _sharedBitmap;
-                shared = true;
+            if (slotIndex < 0)
+            {
+                for (var i = 0; i < SharedSlots.Length; i++)
+                {
+                    var s = SharedSlots[i];
+                    if (!s.Busy)
+                    {
+                        s.Bitmap?.Dispose();
+                        s.Bitmap = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+                        s.Pixels = new byte[w * h * 4];
+                        s.Busy = true;
+                        bitmap = s.Bitmap;
+                        sharedPixels = s.Pixels;
+                        slotIndex = i;
+                        break;
+                    }
+                }
             }
         }
 
@@ -79,12 +104,12 @@ internal static class PromptScanner
         {
             var fastStride = w * 4;
             var fastNeed = fastStride * h;
-            var fastPixels = shared && _sharedPixels is not null && _sharedPixels.Length >= fastNeed
-                ? _sharedPixels
+            var fastPixels = sharedPixels is not null && sharedPixels.Length >= fastNeed
+                ? sharedPixels
                 : new byte[fastNeed];
             if (ScreenCapture.TryCopyRegionBgra(x, y, w, h, fastPixels, fastStride))
             {
-                return (fastPixels, fastStride, shared);
+                return (fastPixels, fastStride, slotIndex);
             }
 
             using (var g = Graphics.FromImage(bitmap))
@@ -98,11 +123,11 @@ internal static class PromptScanner
             {
                 var stride = Math.Abs(data.Stride);
                 var need = stride * h;
-                var pixels = shared && _sharedPixels is not null && _sharedPixels.Length >= need
-                    ? _sharedPixels
+                var pixels = sharedPixels is not null && sharedPixels.Length >= need
+                    ? sharedPixels
                     : new byte[need];
                 Marshal.Copy(data.Scan0, pixels, 0, need);
-                return (pixels, stride, shared);
+                return (pixels, stride, slotIndex);
             }
             finally
             {
@@ -111,35 +136,28 @@ internal static class PromptScanner
         }
         catch
         {
-            if (shared)
-            {
-                lock (CaptureGate)
-                {
-                    _sharedBusy = false;
-                }
-            }
-
+            ReturnCapture(slotIndex);
             throw;
         }
         finally
         {
-            if (!shared)
+            if (slotIndex < 0)
             {
                 bitmap.Dispose();
             }
         }
     }
 
-    private static void ReturnCapture(bool shared)
+    private static void ReturnCapture(int slotIndex)
     {
-        if (!shared)
+        if (slotIndex < 0 || slotIndex >= SharedSlots.Length)
         {
             return;
         }
 
         lock (CaptureGate)
         {
-            _sharedBusy = false;
+            SharedSlots[slotIndex].Busy = false;
         }
     }
 

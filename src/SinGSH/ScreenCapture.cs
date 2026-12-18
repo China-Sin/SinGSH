@@ -48,6 +48,8 @@ internal static class ScreenCapture
     private const int SlowFrameThresholdMs = 120;
     private const int MaxConsecutiveSlowBeforeFallback = 3;
 
+    public static bool IsWgcEnabled => string.Equals(_mode, "wgc", StringComparison.OrdinalIgnoreCase) && !_wgcFailedPermanently;
+
     public static string Mode
     {
         get
@@ -237,6 +239,7 @@ internal static class ScreenCapture
             if (hr < 0 || dxgiDevicePtr == IntPtr.Zero)
             {
                 Log.Warn($"WGC 获取 IDXGIDevice 失败（HRESULT=0x{hr:X8}），已自动回退 BitBlt");
+                ReleaseD3DDeviceLocked();
                 _wgcFailedPermanently = true;
                 return false;
             }
@@ -247,6 +250,7 @@ internal static class ScreenCapture
                 if (hr < 0 || inspectablePtr == IntPtr.Zero)
                 {
                     Log.Warn($"WGC 创建 WinRT Direct3DDevice 失败（HRESULT=0x{hr:X8}），已自动回退 BitBlt");
+                    ReleaseD3DDeviceLocked();
                     _wgcFailedPermanently = true;
                     return false;
                 }
@@ -265,13 +269,35 @@ internal static class ScreenCapture
                 Marshal.Release(dxgiDevicePtr);
             }
 
-            return _winrtDevice is not null;
+            if (_winrtDevice is null)
+            {
+                ReleaseD3DDeviceLocked();
+                return false;
+            }
+
+            return true;
         }
         catch (Exception e)
         {
             Log.Warn($"WGC 初始化异常（自动回退 BitBlt）：{e.Message}");
+            ReleaseD3DDeviceLocked();
             _wgcFailedPermanently = true;
             return false;
+        }
+    }
+
+    private static void ReleaseD3DDeviceLocked()
+    {
+        if (_d3dContextPtr != IntPtr.Zero)
+        {
+            Marshal.Release(_d3dContextPtr);
+            _d3dContextPtr = IntPtr.Zero;
+        }
+
+        if (_d3dDevicePtr != IntPtr.Zero)
+        {
+            Marshal.Release(_d3dDevicePtr);
+            _d3dDevicePtr = IntPtr.Zero;
         }
     }
 
@@ -282,6 +308,9 @@ internal static class ScreenCapture
             return false;
         }
 
+        Direct3D11CaptureFramePool? pool = null;
+        GraphicsCaptureSession? session = null;
+
         try
         {
             var item = CreateItemForWindow(hwnd);
@@ -290,12 +319,12 @@ internal static class ScreenCapture
                 return false;
             }
 
-            var pool = Direct3D11CaptureFramePool.CreateFreeThreaded(
+            pool = Direct3D11CaptureFramePool.CreateFreeThreaded(
                 _winrtDevice,
                 DirectXPixelFormat.B8G8R8A8UIntNormalized,
                 1,
                 item.Size);
-            var session = pool.CreateCaptureSession(item);
+            session = pool.CreateCaptureSession(item);
 
             try
             {
@@ -317,6 +346,8 @@ internal static class ScreenCapture
             _item = item;
             _framePool = pool;
             _session = session;
+            pool = null;
+            session = null;
             _poolSize = item.Size;
             Log.Info($"WGC 硬件抓屏会话已启动（{_poolSize.Width}×{_poolSize.Height}）");
             return true;
@@ -324,6 +355,8 @@ internal static class ScreenCapture
         catch (Exception e)
         {
             Log.Warn($"启动 WGC 抓屏会话失败（回退 BitBlt）：{e.Message}");
+            try { session?.Dispose(); } catch { }
+            try { pool?.Dispose(); } catch { }
             DisposeSessionLocked();
             return false;
         }
@@ -374,6 +407,25 @@ internal static class ScreenCapture
             var copyTask = SoftwareBitmap.CreateCopyFromSurfaceAsync(latest.Surface).AsTask();
             if (!copyTask.Wait(CopySurfaceTimeoutMs))
             {
+                // 超时后把帧所有权转交给后台延续释放，避免操作悬空 Surface 或泄漏 SoftwareBitmap
+                var deferredFrame = latest;
+                latest = null;
+                _ = copyTask.ContinueWith(t =>
+                {
+                    try
+                    {
+                        if (t.Status == TaskStatus.RanToCompletion)
+                        {
+                            t.Result?.Dispose();
+                        }
+                    }
+                    catch { }
+                    finally
+                    {
+                        try { deferredFrame?.Dispose(); } catch { }
+                    }
+                }, TaskScheduler.Default);
+
                 RecordWgcSlowOrTimeout($"WGC 拷帧超时（>{CopySurfaceTimeoutMs}ms）");
                 return false;
             }
@@ -405,11 +457,13 @@ internal static class ScreenCapture
 
             softwareBitmap.CopyToBuffer(_framePixels.AsBuffer(0, need));
 
-            if (TryGetVisibleWindowOrigin(_targetHwnd, out var winLeft, out var winTop))
+            if (!TryGetVisibleWindowOrigin(_targetHwnd, out var winLeft, out var winTop))
             {
-                _frameWinLeft = winLeft;
-                _frameWinTop = winTop;
+                return false;
             }
+
+            _frameWinLeft = winLeft;
+            _frameWinTop = winTop;
 
             _frameWidth = w;
             _frameHeight = h;

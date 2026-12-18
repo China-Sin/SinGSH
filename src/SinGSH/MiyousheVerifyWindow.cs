@@ -465,6 +465,7 @@ internal sealed class MiyousheVerifyWindow : Window
         if (_closed) return;
         _closed = true;
         _cts.Cancel();
+        _cts.Dispose();
 
         try { _web.CoreWebView2?.CookieManager.DeleteAllCookies(); } catch { }
         try { _web.Dispose(); } catch { }

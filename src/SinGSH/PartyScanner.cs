@@ -163,7 +163,7 @@ internal static class PartyScanner
         var x = winX + (int)Math.Round(lx);
         var y = winY + (int)Math.Round(ly + (lh - stripH) / 2.0);
 
-        if (x < 0 || y < winY || stripW < 10 || x + stripW > winX + winW || y + stripH > winY + winH)
+        if (x < winX || y < winY || stripW < 10 || x + stripW > winX + winW || y + stripH > winY + winH)
         {
             Log.Warn($"队伍栏第 {slot} 行的裁剪框越界（{x},{y} {stripW}x{stripH}），不动配置");
             return null;
@@ -237,21 +237,24 @@ internal static class PartyScanner
     /// <summary>统一走 ScreenCapture（支持 WGC 硬件抓帧与 BitBlt 自动回退）将屏幕局部区域写入 Bitmap。</summary>
     private static void CopyScreenToBitmap(int screenX, int screenY, SD.Bitmap target)
     {
-        var rect = new SD.Rectangle(0, 0, target.Width, target.Height);
-        var data = target.LockBits(rect, SD.Imaging.ImageLockMode.WriteOnly, SD.Imaging.PixelFormat.Format32bppArgb);
-        try
+        if (ScreenCapture.IsWgcEnabled)
         {
-            var stride = Math.Abs(data.Stride);
-            var buf = new byte[stride * target.Height];
-            if (ScreenCapture.TryCopyRegionBgra(screenX, screenY, target.Width, target.Height, buf, stride))
+            var rect = new SD.Rectangle(0, 0, target.Width, target.Height);
+            var data = target.LockBits(rect, SD.Imaging.ImageLockMode.WriteOnly, SD.Imaging.PixelFormat.Format32bppArgb);
+            try
             {
-                System.Runtime.InteropServices.Marshal.Copy(buf, 0, data.Scan0, buf.Length);
-                return;
+                var stride = Math.Abs(data.Stride);
+                var buf = new byte[stride * target.Height];
+                if (ScreenCapture.TryCopyRegionBgra(screenX, screenY, target.Width, target.Height, buf, stride))
+                {
+                    System.Runtime.InteropServices.Marshal.Copy(buf, 0, data.Scan0, buf.Length);
+                    return;
+                }
             }
-        }
-        finally
-        {
-            target.UnlockBits(data);
+            finally
+            {
+                target.UnlockBits(data);
+            }
         }
 
         using var g = SD.Graphics.FromImage(target);

@@ -170,7 +170,11 @@ internal sealed class IconSampler : IDisposable
         // 显式要探针 = 显式要采样，不管配置里 iconCalibration 是真是假
         Enabled = true;
 
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var dir = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(dir))
+        {
+            Directory.CreateDirectory(dir);
+        }
         _probe = new StreamWriter(path, false, new UTF8Encoding(false)) { AutoFlush = true };
         _probe.WriteLine("atMs,numWhite,numMean,ringMean,hudWhite,phase,health");
         Log.Info($"图标采样写入 {path}");
@@ -575,9 +579,13 @@ internal sealed class IconSampler : IDisposable
     {
         _running = false;
         _wake?.Set();
-        _thread?.Join(500);
+        var joined = _thread is null || _thread.Join(500);
+        _wake?.Dispose();
         _probe?.Dispose();
-        _gfx?.Dispose();
-        _bmp?.Dispose();
+        if (joined)
+        {
+            _gfx?.Dispose();
+            _bmp?.Dispose();
+        }
     }
 }

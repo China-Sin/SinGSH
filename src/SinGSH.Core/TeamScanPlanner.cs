@@ -96,7 +96,7 @@ public static class UnresolvedTeamReminder
 /// 封闭集合里永远没有它。但认不出的一行不一定是主角 —— 也可能是别的角色被读糊了，
 /// 所以 AskUser 的弹框要两条路都给（是主角 / 是其他角色），不能默认扣到主角头上。
 /// </summary>
-public sealed record TeamMergeResult(bool ShouldApply, string[] Team, string Reason);
+public sealed record TeamMergeResult(bool ShouldApply, string[] Team, string Reason, bool IsUnchanged = false);
 
 public static class TeamScanPlanner
 {
@@ -185,7 +185,7 @@ public static class TeamScanPlanner
 
             if (filled == 0 && !shrunk)
             {
-                return new TeamMergeResult(false, cur, "已识别角色与当前队伍一致且无新增空位，不降级保留原队伍");
+                return new TeamMergeResult(false, cur, "已识别角色与当前队伍一致且无新增空位，不降级保留原队伍", IsUnchanged: true);
             }
 
             return new TeamMergeResult(true, merged, shrunk ? $"队伍人数变为 {partySize} 人" : $"同队按位补全 {filled} 个空位");

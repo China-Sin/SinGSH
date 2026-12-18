@@ -142,13 +142,15 @@ internal sealed partial class SkillTimeEditor
             var wasPress = variant?.DurFrom == "press";
             var wantPress = skill == "E" && (tap ? _fromPress.IsChecked == true : (_holdEnabled && _fromPressHold.IsChecked == true));
             var newFrom = skill == "E" && wantPress != wasPress ? (wantPress ? "press" : "release") : null;
+            var oldNote = (variant?.Note ?? string.Empty).Trim();
+            var noteChanged = (tap || oldNote.Length > 0) && note != oldNote;
 
-            if (newCd is null && newDur is null && newFrom is null && note.Length == 0)
+            if (newCd is null && newDur is null && newFrom is null && !noteChanged)
             {
                 continue;
             }
 
-            var r = ConfigWriter.WriteOverrideFile(_configPath, key, slot, newCd, newDur, newFrom, note);
+            var r = ConfigWriter.WriteOverrideFile(_configPath, key, slot, newCd, newDur, newFrom, noteChanged ? note : null);
 
             if (!r.Ok)
             {

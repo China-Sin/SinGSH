@@ -324,15 +324,30 @@ internal sealed class AutoPicker
             var preKeycap = default((int x, int y, int w, int h));
             var matchThreshold = Volatile.Read(ref _fMatchThreshold);
 
-            if (!_testOnly && !PromptScanner.QuickKeycap(rect.x, rect.y, rect.w, rect.h,
-                    matchThreshold, out preKeycap))
+            if (!_testOnly)
             {
-                // 按下 F 后键帽常消失一下；60ms 内仍用 5ms 活跃扫描，抓到下一件更快，
-                // 60ms 后确实没有才回 30ms 空闲。
-                var lostGraceMs = _fastChain ? 60 : _keycapLostActiveMs;
-                _sawPrompt = _lastKeycapSeenMs != 0
-                             && _clock.NowMs - _lastKeycapSeenMs <= lostGraceMs;
-                continue;
+                bool hasKeycap;
+                try
+                {
+                    hasKeycap = PromptScanner.QuickKeycap(rect.x, rect.y, rect.w, rect.h,
+                        matchThreshold, out preKeycap);
+                }
+                catch (Exception e)
+                {
+                    LogOnce("quick-keycap-error", $"自动拾取键帽预检异常（已跳过本帧）：{e.Message}", 5000);
+                    _sawPrompt = false;
+                    continue;
+                }
+
+                if (!hasKeycap)
+                {
+                    // 按下 F 后键帽常消失一下；60ms 内仍用 5ms 活跃扫描，抓到下一件更快，
+                    // 60ms 后确实没有才回 30ms 空闲。
+                    var lostGraceMs = _fastChain ? 60 : _keycapLostActiveMs;
+                    _sawPrompt = _lastKeycapSeenMs != 0
+                                 && _clock.NowMs - _lastKeycapSeenMs <= lostGraceMs;
+                    continue;
+                }
             }
 
             _lastKeycapSeenMs = _clock.NowMs;
@@ -639,6 +654,8 @@ internal sealed class AutoPicker
         return false;
     }
 
+    private long _fGeneration;
+
     /// <summary>
     /// 发一次 F：只发“按下”，holdMs 后由线程池补“抬起”，主循环不再 Sleep 等按键保持。
     /// 上一键还没抬起时返回 false，保证按下/抬起严格配对，不会让 F 一直按着。
@@ -657,13 +674,22 @@ internal sealed class AutoPicker
         }
 
         _lastPressMs = _clock.NowMs;
+        var gen = Interlocked.Increment(ref _fGeneration);
         Interlocked.Exchange(ref _fUpAtMs, _lastPressMs + clampedHold);
 
         ThreadPool.QueueUserWorkItem(_ =>
         {
             Thread.Sleep(clampedHold);
+            if (Volatile.Read(ref _fGeneration) != gen)
+            {
+                return;
+            }
+
             Win32.SendScanCodeUp(0x46);
-            Interlocked.Exchange(ref _fUpAtMs, 0);
+            if (Volatile.Read(ref _fGeneration) == gen)
+            {
+                Interlocked.Exchange(ref _fUpAtMs, 0);
+            }
         });
 
         return true;
@@ -672,6 +698,7 @@ internal sealed class AutoPicker
     /// <summary>停循环时把还按着的 F 松开，别把键留在按下状态。</summary>
     private void ReleaseF()
     {
+        Interlocked.Increment(ref _fGeneration);
         if (Interlocked.Read(ref _fUpAtMs) == 0)
         {
             return;

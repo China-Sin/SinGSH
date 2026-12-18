@@ -208,6 +208,7 @@ internal sealed partial class Host
                 else if (status.NeedLogin)
                 {
                     Log.Warn($"米游社登录已失效（{reason}）：{status.Message}");
+                    ClearMiyousheNoteCache();
                     NotifyMiyousheExpired();
                     UpdateMiyousheTray();
                     return;
@@ -228,7 +229,9 @@ internal sealed partial class Host
             if (result.NeedLogin)
             {
                 Log.Warn("米游社登录已失效：请在时序助手「系统设置 → 米游社」重新登录");
+                ClearMiyousheNoteCache();
                 NotifyMiyousheExpired();
+                UpdateMiyousheTray();
             }
         }
         catch (Exception e)
@@ -239,5 +242,14 @@ internal sealed partial class Host
         {
             Interlocked.Exchange(ref _miyousheBusy, 0);
         }
+    }
+
+    private void ClearMiyousheNoteCache()
+    {
+        _dailyNote = null;
+        _dailyNoteNeedVerify = false;
+        _tray?.SetTooltipStatus(null);
+        _tray?.SetAlertBadge(false);
+        RefreshControlCenter();
     }
 }

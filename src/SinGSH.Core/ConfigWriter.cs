@@ -320,9 +320,17 @@ public static class ConfigWriter
             entry["durFrom"] = durFrom.Trim();
         }
 
-        if (!string.IsNullOrWhiteSpace(note))
+        if (note is not null)
         {
-            entry["note"] = note.Trim();
+            var trimmedNote = note.Trim();
+            if (trimmedNote.Length > 0)
+            {
+                entry["note"] = trimmedNote;
+            }
+            else
+            {
+                entry.Remove("note");
+            }
         }
 
         // 设成「无」时顺手记下最后显示的数字；写成普通数值时这两个键就不再需要。
@@ -720,6 +728,49 @@ public static class ConfigWriter
     public static Result WriteDeveloperFile(string path, AutoPickTuning tuning, IReadOnlyList<FClickAnchor> anchors,
         bool fClickConfirm, PartyScanRegion? partyScan = null, AutoPickScanRegion? autoPickRegion = null)
         => WriteWithLock(path, json => BuildDeveloperJson(json, tuning, anchors, fClickConfirm, partyScan, autoPickRegion));
+
+    /// <summary>仅写入自动拾取参数与识别区域，绝不覆盖 partyScan / fClickAnchors / fClickConfirm。</summary>
+    public static Result WriteAutoPickParamsFile(string path, AutoPickTuning tuning, AutoPickScanRegion autoPickRegion)
+        => WriteWithLock(path, json => BuildAutoPickParamsJson(json, tuning, autoPickRegion));
+
+    public static Result BuildAutoPickParamsJson(string originalJson, AutoPickTuning tuning, AutoPickScanRegion autoPickRegion)
+    {
+        var (root, rootError) = ParseRoot(originalJson);
+
+        if (root is null)
+        {
+            return new Result(false, originalJson, [], rootError);
+        }
+
+        var t = (tuning ?? new AutoPickTuning()).Clamped();
+        var a = (autoPickRegion ?? AutoPickScanRegion.Default).Clamped();
+        var settings = root["settings"] as JsonObject ?? new JsonObject();
+        settings["autoPickRegion"] = new JsonObject
+        {
+            ["leftRatio"] = a.LeftRatio,
+            ["topRatio"] = a.TopRatio,
+            ["widthRatio"] = a.WidthRatio,
+            ["heightRatio"] = a.HeightRatio,
+        };
+        settings["autoPickPressCooldownMs"] = t.PressCooldownMs;
+        settings["autoPickFMatchThreshold"] = t.MatchThreshold;
+        settings["autoPickSameNameGuardMs"] = t.SameNameGuardMs;
+        settings["autoPickYDecreaseGuardMs"] = t.YDecreaseGuardMs;
+        settings["autoPickPpSuppressAfterPressMs"] = t.PpSuppressAfterPressMs;
+        settings["autoPickIdleIntervalMs"] = t.IdleIntervalMs;
+        settings["autoPickActiveIntervalMs"] = t.ActiveIntervalMs;
+        settings["autoPickFastPollIntervalMs"] = t.FastPollIntervalMs;
+        settings["autoPickFHoldMs"] = t.FHoldMs;
+        settings["autoPickKeycapLostActiveMs"] = t.KeycapLostActiveMs;
+        settings["autoPickSamePosRetryMs"] = t.SamePosRetryMs;
+        settings["autoPickKeycapMoveThresholdPx"] = t.KeycapMoveThresholdPx;
+        settings["autoPickFastIntervalMs"] = t.FastIntervalMs;
+        settings["autoPickFastHoldMs"] = t.FastHoldMs;
+        settings["autoPickFastCount"] = t.FastCount;
+        root["settings"] = settings;
+
+        return new Result(true, root.ToJsonString(Pretty), [], null);
+    }
 
     public static Result BuildDeveloperJson(string originalJson, AutoPickTuning tuning,
         IReadOnlyList<FClickAnchor> anchors, bool fClickConfirm,

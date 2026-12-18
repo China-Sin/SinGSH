@@ -499,7 +499,7 @@ internal sealed partial class Host
 
             Log.Info($"显示设置：位置预览{(on ? "开" : "关")}");
         };
-        win.PartyRegionOverlayChanged += region => _overlay.SetDeveloperPartyRegion(region);
+        win.PartyRegionOverlayChanged += region => _overlay.SetDeveloperPartyRegion(region, EffectivePartySize());
 
         win.Preview += (numbers, hide, colors, partyRegion) => ApplyTuning(numbers, hide, colors, partyRegion);
 
@@ -644,6 +644,7 @@ internal sealed partial class Host
         {
             var loaded = ConfigLoader.Load(_configPath);
             _engine.Reload(loaded.Config);
+            _detectedPartySize = 0; // 配置变更后清除旧缓存人数，按最新队伍人数立即居中对齐
             ApplySettings(loaded.Config.Settings);
 
             foreach (var warning in loaded.Warnings)
