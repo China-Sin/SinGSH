@@ -303,6 +303,7 @@ public static class ConfigWriter
         // 「改 DUR 保存 → 再改 CD 保存 → DUR 又变回默认值」，勾「按下触发」也会把别的项抹掉。
         // 窗口只把**改动过的**字段传进来（没改的传 null），所以 null 必须理解成"这一项不动"；
         // 要整条退回原值请走「恢复默认」（BuildRemoveOverrideJson）。
+        var hadExistingEntry = slots.ContainsKey(slot);
         var entry = slots[slot] as JsonObject ?? new JsonObject();
 
         if (!string.IsNullOrWhiteSpace(cd))
@@ -352,8 +353,29 @@ public static class ConfigWriter
             entry.Remove("durLast");
         }
 
+        var clearedNote = note is not null && note.Trim().Length == 0;
         if (entry.Count == 0)
         {
+            if (hadExistingEntry && clearedNote)
+            {
+                slots.Remove(slot);
+                if (slots.Count == 0)
+                {
+                    overrides.Remove(character);
+                }
+
+                if (overrides.Count == 0)
+                {
+                    root.Remove("overrides");
+                }
+                else
+                {
+                    root["overrides"] = overrides;
+                }
+
+                return new Result(true, root.ToJsonString(Pretty), [], null);
+            }
+
             return new Result(false, originalJson, [], "三项都是「保持原值」，没有要改的东西");
         }
 

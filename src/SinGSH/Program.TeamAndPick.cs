@@ -158,7 +158,10 @@ internal sealed partial class Host
             // 识别到哪些号位的数字方块，后续就只识别那些号位左侧的文字区域。
             var barState = await _app.Dispatcher.InvokeAsync(() => AdoptDetectedActiveSlot(x, y, w, h));
 
-            var snap = PartyScanner.Snapshot(x, y, w, h, slots.Count);
+            var snapPartySize = barState.Visible && barState.VisibleSlots.Count > 0
+                ? Math.Clamp(barState.PartySize, 1, slots.Count)
+                : slots.Count;
+            var snap = PartyScanner.Snapshot(x, y, w, h, snapPartySize, snapPartySize);
 
             if (snap is null)
             {

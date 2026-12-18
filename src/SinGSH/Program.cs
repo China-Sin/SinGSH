@@ -776,6 +776,8 @@ internal sealed partial class Host
         _miyousheTimer?.Stop();
         _dataUpdateTimer?.Stop();
         _autoPick?.Stop();
+        _quickConfirm.Dispose();
+        ScreenCapture.Shutdown();
         _sampler.Dispose();
         _tray.Dispose();
         _hook.Dispose();

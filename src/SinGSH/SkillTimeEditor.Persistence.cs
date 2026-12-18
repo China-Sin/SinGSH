@@ -142,7 +142,10 @@ internal sealed partial class SkillTimeEditor
             var wasPress = variant?.DurFrom == "press";
             var wantPress = skill == "E" && (tap ? _fromPress.IsChecked == true : (_holdEnabled && _fromPressHold.IsChecked == true));
             var newFrom = skill == "E" && wantPress != wasPress ? (wantPress ? "press" : "release") : null;
-            var oldNote = (variant?.Note ?? string.Empty).Trim();
+            var oldNote = (_table.Overrides.TryGetValue(key, out var ovMap)
+                           && ovMap.TryGetValue(slot, out var ovEntry)
+                ? ovEntry.Note
+                : null)?.Trim() ?? string.Empty;
             var noteChanged = (tap || oldNote.Length > 0) && note != oldNote;
 
             if (newCd is null && newDur is null && newFrom is null && !noteChanged)

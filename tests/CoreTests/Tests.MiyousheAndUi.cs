@@ -1408,6 +1408,13 @@ internal static partial class Program
         var cNode = System.Text.Json.Nodes.JsonNode.Parse(cleared.Json)!;
         True(cNode["overrides"]!["安柏"]!["E/tap"]!["note"] is null, "note=\"\" 应删除旧备注");
 
+        // 2b) 纯备注覆盖清空后应自动删除空槽位与空 overrides，返回 Ok=true
+        var noteOnlySeed = """{"characters":{"安柏":{"E":{"tap":{"cd":15}}}},"overrides":{"安柏":{"E/tap":{"note":"仅备注"}}}}""";
+        var noteOnlyCleared = ConfigWriter.BuildOverrideJson(noteOnlySeed, "安柏", "E/tap", null, null, null, "");
+        True(noteOnlyCleared.Ok, "纯备注覆盖清空应成功：" + noteOnlyCleared.Error);
+        var ncNode = System.Text.Json.Nodes.JsonNode.Parse(noteOnlyCleared.Json)!;
+        True(ncNode["overrides"] is null, "纯备注覆盖清空后空 overrides 节点应一并清理");
+
         // 3) 队伍一致时 IsUnchanged = true
         var unchanged = TeamScanPlanner.MergeWithCurrent(["安柏", "香菱", "七七", ""], ["安柏", "香菱", "七七", ""], 3);
         True(!unchanged.ShouldApply && unchanged.IsUnchanged, "队伍完全一致时应标记 IsUnchanged=true");

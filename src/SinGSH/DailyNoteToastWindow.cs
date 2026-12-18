@@ -120,9 +120,13 @@ internal sealed class DailyNoteToastWindow : Window
         _closeTimer.Tick += (_, _) =>
         {
             _closeTimer.Stop();
-            Hide();
+            if (IsLoaded)
+            {
+                Hide();
+            }
         };
 
+        Closed += (_, _) => _closeTimer.Stop();
         SizeChanged += (_, _) => PositionBottomRight();
     }
 

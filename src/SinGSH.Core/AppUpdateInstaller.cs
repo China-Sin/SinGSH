@@ -162,12 +162,12 @@ public static class AppUpdateInstaller
         sb.AppendLine("    Start-Sleep -Milliseconds 500");
         sb.AppendLine("  }");
         sb.AppendLine("  Start-Sleep -Milliseconds 400");
-        sb.AppendLine("  $files = Get-ChildItem -Path $src -Recurse -File");
+        sb.AppendLine("  $files = Get-ChildItem -LiteralPath $src -Recurse -File");
         sb.AppendLine("  foreach ($f in $files) {");
         sb.AppendLine("    $rel = $f.FullName.Substring($src.Length).TrimStart('\\', '/')");
         sb.AppendLine("    $out = Join-Path $dst $rel");
         sb.AppendLine("    $outDir = Split-Path -Parent $out");
-        sb.AppendLine("    if ($outDir -and -not (Test-Path $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }");
+        sb.AppendLine("    if ($outDir -and -not (Test-Path -LiteralPath $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }");
         sb.AppendLine("    $copied = $false");
         sb.AppendLine("    for ($try = 0; $try -lt 5; $try++) {");
         sb.AppendLine("      try {");
@@ -183,7 +183,7 @@ public static class AppUpdateInstaller
         sb.AppendLine("} catch {");
         sb.AppendLine("  \"$(Get-Date -Format s) 更新失败：$($_.Exception.Message)\" | Out-File -FilePath $errLog -Encoding utf8 -Append");
         sb.AppendLine("} finally {");
-        sb.AppendLine("  if (Test-Path $exe) { Start-Process -FilePath $exe -WorkingDirectory $dst }");
+        sb.AppendLine("  if (Test-Path -LiteralPath $exe) { Start-Process -FilePath $exe -WorkingDirectory $dst }");
         sb.AppendLine("  Start-Sleep -Seconds 2");
         sb.AppendLine("  Remove-Item -LiteralPath $cleanup -Recurse -Force -ErrorAction SilentlyContinue");
         sb.AppendLine("}");

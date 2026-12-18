@@ -327,13 +327,15 @@ internal static class PartyScanner
     /// 指纹只要抓屏 + 缩放（约 10ms，比 OCR 便宜一到两个数量级），先过一遍，
     /// 没变就直接回去 —— 这样即使设成"每 1 秒检查"也几乎不占资源。
     /// </summary>
-    public static byte[]? Snapshot(int winX, int winY, int winW, int winH, int slots)
+    public static byte[]? Snapshot(int winX, int winY, int winW, int winH, int slots, int partySize = 4)
     {
-        var all = new List<byte>(slots * 40 * 20);
+        var count = Math.Clamp(slots, 1, 4);
+        var effectivePartySize = Math.Clamp(partySize, 1, 4);
+        var all = new List<byte>(count * 40 * 20);
 
-        for (var slot = 1; slot <= slots; slot++)
+        for (var slot = 1; slot <= count; slot++)
         {
-            if (BoxOf(winX, winY, winW, winH, slot) is not { } box)
+            if (BoxOf(winX, winY, winW, winH, slot, effectivePartySize) is not { } box)
             {
                 return null;
             }
