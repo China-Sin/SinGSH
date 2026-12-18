@@ -1289,6 +1289,46 @@ internal static partial class Program
         True(built.Ok, "写 unresolvedTeamRemind 开关失败：" + built.Error);
         var parsed = ConfigLoader.ParseText(built.Json);
         True(!parsed.Settings.UnresolvedTeamRemind, "读回 unresolvedTeamRemind 应为 false");
+
+        // 右侧竖条数字带：1/2/3/4 人垂直居中布局推断
+        var (p4, s4) = PartyBarVisibility.InferPartyLayout([true, false, true, false, true, false, true]);
+        Equal(4, p4, "4 人队应推断为 4 人布局");
+        Equal(4, s4.Count, "4 人队应检出 4 个可见号位");
+
+        var (p3, s3) = PartyBarVisibility.InferPartyLayout([false, true, false, true, false, true, false]);
+        Equal(3, p3, "3 人队（半步长居中）应推断为 3 人布局");
+        Equal(3, s3.Count, "3 人队应检出 1/2/3 号位");
+        Equal(1, s3[0].Slot, "3 人队首行应映射为 1 号位");
+
+        var (p2, s2) = PartyBarVisibility.InferPartyLayout([false, false, true, false, true, false, false]);
+        Equal(2, p2, "2 人队应推断为 2 人布局");
+        Equal(2, s2.Count, "2 人队应检出 1/2 号位");
+        Equal(1, s2[0].Slot, "2 人队首行应映射为 1 号位而非 2 号位");
+
+        var (p1, s1) = PartyBarVisibility.InferPartyLayout([false, false, false, true, false, false, false]);
+        Equal(1, p1, "1 人队应推断为 1 人布局");
+        Equal(1, s1.Count, "1 人队应检出 1 号位");
+
+        // 同队不降级 + 按位补全 + 缩队 + 真换队保护
+        var cur4 = new[] { "沃雅妮莎", "安娜丝塔夏", "琳妮特", "薇斯纳" };
+        var subset = TeamScanPlanner.MergeWithCurrent(cur4, ["", "安娜丝塔夏", "琳妮特", ""], 4);
+        True(!subset.ShouldApply, "同队漏读 2 人（其余角色/位置未变）绝不降级抹空");
+
+        var fill = TeamScanPlanner.MergeWithCurrent(["沃雅妮莎", "安娜丝塔夏", "", "薇斯纳"], ["沃雅妮莎", "", "琳妮特", "薇斯纳"], 4);
+        True(fill.ShouldApply, "同队新补出空位应合并生效");
+        Equal("安娜丝塔夏", fill.Team[1], "按位补全时不得抹掉原有 2 号位");
+        Equal("琳妮特", fill.Team[2], "按位补全应填入新认出的 3 号位");
+
+        var shrink2 = TeamScanPlanner.MergeWithCurrent(cur4, ["沃雅妮莎", "安娜丝塔夏", "", ""], 2);
+        True(shrink2.ShouldApply, "检测到 2 人队且 2/2 全认出时应正常缩为 2 人队");
+        Equal("", shrink2.Team[2], "2 人队 3 号位应清空");
+        Equal("", shrink2.Team[3], "2 人队 4 号位应清空");
+
+        var badSwitch = TeamScanPlanner.MergeWithCurrent(cur4, ["", "迪奥娜", "", ""], 4);
+        True(!badSwitch.ShouldApply, "4 人队里仅 1 个冲突角色不得覆盖原队伍");
+
+        var realSwitch = TeamScanPlanner.MergeWithCurrent(cur4, ["安柏", "迪奥娜", "", ""], 4);
+        True(realSwitch.ShouldApply, "新队伍识别到 2 名以上已知角色应允许切换");
     }
 
 }

@@ -400,43 +400,43 @@ internal sealed class Overlay : Window
             Canvas.SetLeft(tag, Math.Max(2, x - tag.DesiredSize.Width - 6));
             Canvas.SetTop(tag, y + (stripH - tag.DesiredSize.Height) / 2.0);
             _devLayer.Children.Add(tag);
-
-            // 右侧 1/2/3/4 数字方块检测区域预览框
-            var (bx, by, bw, bh) = r.ResolveBadgeLocal(Width, Height, slot);
-            var badgeRect = new Rectangle
-            {
-                Width = Math.Max(8, bw),
-                Height = Math.Max(8, bh),
-                Stroke = badgeStroke,
-                StrokeThickness = 2,
-                Fill = badgeFill,
-                IsHitTestVisible = false,
-            };
-            Canvas.SetLeft(badgeRect, bx);
-            Canvas.SetTop(badgeRect, by);
-            _devLayer.Children.Add(badgeRect);
-
-            var badgeLabel = new TextBlock
-            {
-                Text = $"{slot}",
-                FontSize = 10.5,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = badgeFg,
-                IsHitTestVisible = false,
-            };
-            var badgeTag = new Border
-            {
-                Background = labelBg,
-                CornerRadius = new CornerRadius(3),
-                Padding = new Thickness(4, 1, 4, 1),
-                Child = badgeLabel,
-                IsHitTestVisible = false,
-            };
-            badgeTag.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            Canvas.SetLeft(badgeTag, Math.Min(Width - badgeTag.DesiredSize.Width - 2, bx + bw + 4));
-            Canvas.SetTop(badgeTag, by + (bh - badgeTag.DesiredSize.Height) / 2.0);
-            _devLayer.Children.Add(badgeTag);
         }
+
+        // 右侧整条 1~4 竖长方形数字检测带预览框（自动适配 1/2/3/4 人垂直居中队列）
+        var (sx, sy, sw, sh) = r.ResolveBadgeStripLocal(Width, Height);
+        var stripRect = new Rectangle
+        {
+            Width = Math.Max(10, sw),
+            Height = Math.Max(20, sh),
+            Stroke = badgeStroke,
+            StrokeThickness = 2,
+            Fill = badgeFill,
+            IsHitTestVisible = false,
+        };
+        Canvas.SetLeft(stripRect, sx);
+        Canvas.SetTop(stripRect, sy);
+        _devLayer.Children.Add(stripRect);
+
+        var stripLabel = new TextBlock
+        {
+            Text = "1~4 数字带",
+            FontSize = 10.5,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = badgeFg,
+            IsHitTestVisible = false,
+        };
+        var stripTag = new Border
+        {
+            Background = labelBg,
+            CornerRadius = new CornerRadius(3),
+            Padding = new Thickness(5, 2, 5, 2),
+            Child = stripLabel,
+            IsHitTestVisible = false,
+        };
+        stripTag.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Canvas.SetLeft(stripTag, Math.Min(Width - stripTag.DesiredSize.Width - 2, sx + (sw - stripTag.DesiredSize.Width) / 2.0));
+        Canvas.SetTop(stripTag, Math.Max(2, sy - stripTag.DesiredSize.Height - 4));
+        _devLayer.Children.Add(stripTag);
     }
 
     private void RenderDeveloperAnchors()

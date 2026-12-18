@@ -96,14 +96,110 @@ public static class UnresolvedTeamReminder
 /// 封闭集合里永远没有它。但认不出的一行不一定是主角 —— 也可能是别的角色被读糊了，
 /// 所以 AskUser 的弹框要两条路都给（是主角 / 是其他角色），不能默认扣到主角头上。
 /// </summary>
+public sealed record TeamMergeResult(bool ShouldApply, string[] Team, string Reason);
+
 public static class TeamScanPlanner
 {
     /// <summary>替换队伍所需的最低已识别角色数：至少识别到 2 名已知角色才覆盖当前队伍，否则保留原队伍。</summary>
     public const int MinResolvedForApply = 2;
 
+    /// <summary>单轮自动识别出现漏读/模糊时，最多补扫的帧数（总计最多 1 + 2 = 3 帧），防止无限补扫。</summary>
+    public const int MaxRetryFrames = 2;
+
     /// <summary>整帧四行一个汉字都没读到 —— 多半是切场景/加载那一瞬间，不该算一次重试。</summary>
     public static bool IsBlankFrame(IReadOnlyList<ScanRow> rows)
         => rows.Count > 0 && rows.All(r => !r.Ok && NameMatcher.Clean(r.Raw).Length == 0);
+
+    /// <summary>
+    /// 结合当前队伍与本轮扫描结果做「不降级 + 按位补全 + 切页兜底」合并决策：
+    /// 1. 同队无冲突（已识别号位全部与原队伍一致）：绝不把原队伍已有角色抹空；若原队伍有空位且本轮新认出则按位补全；
+    ///    仅当右侧检测到的队伍人数变少（如 1/2/3 人队）且所有可见号位全部识别成功时，才清理多出来的空号位。
+    /// 2. 出现新角色冲突（真正换队）：需至少识别到 2 名已知角色（或 1 人队识别到 1 名）才替换为新队伍，否则保留原队伍。
+    /// </summary>
+    public static TeamMergeResult MergeWithCurrent(
+        IReadOnlyList<string> currentTeam,
+        IReadOnlyList<string> scannedTeam,
+        int detectedPartySize)
+    {
+        var count = Math.Max(currentTeam.Count, scannedTeam.Count);
+        if (count == 0)
+        {
+            return new TeamMergeResult(false, Array.Empty<string>(), "无号位");
+        }
+
+        var cur = new string[count];
+        var scan = new string[count];
+        for (var i = 0; i < count; i++)
+        {
+            cur[i] = i < currentTeam.Count ? (currentTeam[i] ?? "") : "";
+            scan[i] = i < scannedTeam.Count ? (scannedTeam[i] ?? "") : "";
+        }
+
+        var curCount = cur.Count(n => n.Length > 0);
+        var scanCount = scan.Count(n => n.Length > 0);
+        var partySize = Math.Clamp(detectedPartySize, 0, count);
+
+        if (scanCount == 0)
+        {
+            return new TeamMergeResult(false, cur, "未识别到已知角色，保留原队伍");
+        }
+
+        var hasConflict = false;
+        for (var i = 0; i < count; i++)
+        {
+            if (cur[i].Length > 0 && scan[i].Length > 0 && !string.Equals(cur[i], scan[i], StringComparison.Ordinal))
+            {
+                hasConflict = true;
+                break;
+            }
+        }
+
+        // 情况 A：当前已有队伍，且本轮识别到的非空角色全部与原队伍对应号位一致（同队未换人）
+        if (curCount > 0 && !hasConflict)
+        {
+            var merged = cur.ToArray();
+            var filled = 0;
+
+            for (var i = 0; i < count; i++)
+            {
+                if (merged[i].Length == 0 && scan[i].Length > 0)
+                {
+                    merged[i] = scan[i];
+                    filled++;
+                }
+            }
+
+            // 仅当右侧竖条明确检测到更小人数队（1/2/3 人队）且该队伍所有号位都 100% 识别成功时，才清掉多出来的尾号位
+            var shrunk = false;
+            if (partySize > 0 && partySize < count && scanCount == partySize)
+            {
+                for (var i = partySize; i < count; i++)
+                {
+                    if (merged[i].Length > 0)
+                    {
+                        merged[i] = "";
+                        shrunk = true;
+                    }
+                }
+            }
+
+            if (filled == 0 && !shrunk)
+            {
+                return new TeamMergeResult(false, cur, "已识别角色与当前队伍一致且无新增空位，不降级保留原队伍");
+            }
+
+            return new TeamMergeResult(true, merged, shrunk ? $"队伍人数变为 {partySize} 人" : $"同队按位补全 {filled} 个空位");
+        }
+
+        // 情况 B：真正换队（有号位变成新角色）或首次无队状态
+        var minRequired = partySize == 1 ? 1 : MinResolvedForApply;
+        if (scanCount < minRequired)
+        {
+            return new TeamMergeResult(false, cur, $"仅识别到 {scanCount} 名已知角色（需至少 {minRequired} 名才替换队伍，保留原配置）");
+        }
+
+        return new TeamMergeResult(true, scan, "识别到新队伍");
+    }
 }
 
 /// <summary>

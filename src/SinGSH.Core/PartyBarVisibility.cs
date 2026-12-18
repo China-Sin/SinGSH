@@ -40,4 +40,82 @@ public static class PartyBarVisibility
 
         return true;
     }
+
+    /// <summary>
+    /// 从右侧竖长方形数字带的 7 个半步长采样位（0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0 行）推断当前队伍人数布局（1/2/3/4 人队）
+    /// 以及每个可见数字方块对应的真实号位（1..partySize）与半步长索引。
+    /// </summary>
+    public static (int PartySize, IReadOnlyList<(int Slot, int HalfStepIndex)> VisibleSlots) InferPartyLayout(
+        IReadOnlyList<bool> halfStepVisible)
+    {
+        if (halfStepVisible.Count < 7)
+        {
+            return (0, Array.Empty<(int, int)>());
+        }
+
+        // 原神 1~4 人队均垂直居中：4人={0,2,4,6}、3人={1,3,5}、2人={2,4}、1人={3}
+        var layouts = new (int PartySize, int[] Indices)[]
+        {
+            (4, [0, 2, 4, 6]),
+            (3, [1, 3, 5]),
+            (2, [2, 4]),
+            (1, [3]),
+        };
+
+        var totalVisible = 0;
+        for (var i = 0; i < 7; i++)
+        {
+            if (halfStepVisible[i]) totalVisible++;
+        }
+
+        if (totalVisible == 0)
+        {
+            return (0, Array.Empty<(int, int)>());
+        }
+
+        var bestSize = 0;
+        var bestScore = int.MinValue;
+        int[]? bestIndices = null;
+
+        foreach (var (partySize, indices) in layouts)
+        {
+            var hits = 0;
+            foreach (var idx in indices)
+            {
+                if (halfStepVisible[idx]) hits++;
+            }
+
+            if (hits == 0)
+            {
+                continue;
+            }
+
+            var misses = indices.Length - hits;
+            var outside = totalVisible - hits;
+            var score = hits * 3 - misses * 2 - outside * 2;
+
+            if (score > bestScore)
+            {
+                bestScore = score;
+                bestSize = partySize;
+                bestIndices = indices;
+            }
+        }
+
+        if (bestIndices is null || bestSize == 0)
+        {
+            return (0, Array.Empty<(int, int)>());
+        }
+
+        var result = new List<(int Slot, int HalfStepIndex)>(bestIndices.Length);
+        for (var i = 0; i < bestIndices.Length; i++)
+        {
+            if (halfStepVisible[bestIndices[i]])
+            {
+                result.Add((i + 1, bestIndices[i]));
+            }
+        }
+
+        return (bestSize, result);
+    }
 }

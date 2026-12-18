@@ -84,9 +84,9 @@ internal static class PartyScanner
     private static string _lastInspectLogKey = "";
     private static long _lastInspectLogMs;
 
-    /// <summary>扫一次队伍栏，返回各目标号位读数。targetSlots 不传时默认扫 1..SwitchKeys.Count；传入时只扫识别到右侧 1/2/3/4 方块的号位。</summary>
+    /// <summary>扫一次队伍栏，返回各目标号位读数。targetSlots 不传时默认扫 1..partySize；partySize 支持 1~4 人队自动居中对齐。</summary>
     public static async Task<ScanResult> Scan(RootConfig config, int winX, int winY, int winW, int winH,
-        SD.Bitmap? frame = null, IReadOnlyCollection<int>? targetSlots = null)
+        SD.Bitmap? frame = null, IReadOnlyCollection<int>? targetSlots = null, int partySize = 4)
     {
         UnavailableReason = "";
 
@@ -113,15 +113,16 @@ internal static class PartyScanner
         }
 
         var maxSlots = Math.Max(1, config.Settings.SwitchKeys.Count);
+        var effectivePartySize = Math.Clamp(partySize, 1, maxSlots);
         var scanSlots = targetSlots is null
-            ? Enumerable.Range(1, maxSlots).ToList()
-            : targetSlots.Where(s => s >= 1 && s <= maxSlots).Distinct().OrderBy(s => s).ToList();
+            ? Enumerable.Range(1, effectivePartySize).ToList()
+            : targetSlots.Where(s => s >= 1 && s <= effectivePartySize).Distinct().OrderBy(s => s).ToList();
 
         var rows = new List<Row>();
 
         foreach (var slot in scanSlots)
         {
-            if (BoxOf(winX, winY, winW, winH, slot) is not { } box)
+            if (BoxOf(winX, winY, winW, winH, slot, effectivePartySize) is not { } box)
             {
                 rows.Add(new Row(slot, "", "", new NameMatch(null, "", "", -1, null, "裁剪框跑到窗口外")));
                 continue;
@@ -154,9 +155,9 @@ internal static class PartyScanner
 
     private readonly record struct Box(int X, int Y, int Width, int Height);
 
-    private static Box? BoxOf(int winX, int winY, int winW, int winH, int slot)
+    private static Box? BoxOf(int winX, int winY, int winW, int winH, int slot, int partySize = 4)
     {
-        var (lx, ly, lw, lh) = _region.ResolveSlotLocal(winW, winH, slot);
+        var (lx, ly, lw, lh) = _region.ResolveSlotLocal(winW, winH, slot, partySize);
         var stripW = (int)Math.Round(lw);
         var stripH = Math.Max(18, (int)Math.Round(lh));
         var x = winX + (int)Math.Round(lx);
@@ -434,63 +435,78 @@ internal static class PartyScanner
     /// 做法：在每行的章位置取一块，数其中"灰"像素（luma 140~225）的个数，
     /// 最多的那一行就是当前。纯白（>225）是白底章，不算；深色背景（<140）也不算。
     /// </summary>
-    /// <summary>队伍栏这一帧的状态：哪些号位识别到了右侧 1/2/3/4 方块 + 当前操控是几号位。</summary>
-    public readonly record struct PartyBarState(bool Visible, int? ActiveSlot, string Detail, IReadOnlyList<int> VisibleSlots);
+    /// <summary>队伍栏这一帧的状态：检出的队伍人数（1~4）、可见号位列表 + 当前操控是几号位。</summary>
+    public readonly record struct PartyBarState(bool Visible, int? ActiveSlot, string Detail, IReadOnlyList<int> VisibleSlots, int PartySize = 4);
 
     /// <summary>
-    /// 一次看全队伍栏：逐行检查右侧 1/2/3/4 数字方块是否存在，并按灰底像素判定当前操控号位。
-    /// 识别到哪个号位的数字方块，后续就只识别该号位左侧的文字区域。
+    /// 一次截取右侧整条 1~4 竖长方形数字检测带，扫描 7 个半步长候选题位（覆盖 1/2/3/4 人垂直居中布局），
+    /// 自动推断当前队伍人数、可见号位与当前操控号位。
     /// </summary>
     public static PartyBarState InspectPartyBar(int winX, int winY, int winW, int winH, int slots)
     {
+        var (slx, sly, slw, slh) = _region.ResolveBadgeStripLocal(winW, winH);
+        var stripX = winX + (int)Math.Round(slx);
+        var stripY = winY + (int)Math.Round(sly);
+        var stripW = Math.Max(20, (int)Math.Round(slw));
+        var stripH = Math.Max(20, (int)Math.Round(slh));
+
+        if (stripX < winX || stripY < winY || stripX + stripW > winX + winW || stripY + stripH > winY + winH)
+        {
+            return new(false, null, "数字检测带越界", Array.Empty<int>(), 0);
+        }
+
+        if (!CaptureRegionBgra(stripX, stripY, stripW, stripH, out var raw, out var stride, out var err))
+        {
+            Log.Warn($"右侧数字检测带抓屏失败：{err}");
+            return new(false, null, $"抓屏失败:{err}", Array.Empty<int>(), 0);
+        }
+
+        var halfStats = new BandStat[7];
+        var halfVisible = new bool[7];
+
+        for (var hs = 0; hs < 7; hs++)
+        {
+            var (blx, bly, blw, blh) = _region.ResolveHalfStepBadgeLocal(winW, winH, hs);
+            var rx = Math.Clamp((int)Math.Round(blx - slx), 0, Math.Max(0, stripW - 1));
+            var ry = Math.Clamp((int)Math.Round(bly - sly), 0, Math.Max(0, stripH - 1));
+            var rw = Math.Clamp((int)Math.Round(blw), 1, stripW - rx);
+            var rh = Math.Clamp((int)Math.Round(blh), 1, stripH - ry);
+
+            var minBright = PartyBarVisibility.MinBrightPixels(rw, rh);
+            var stat = CountBandInBuffer(raw, stride, rx, ry, rw, rh);
+            halfStats[hs] = stat;
+            halfVisible[hs] = PartyBarVisibility.IsRowVisible(stat.Grey, stat.White, minBright);
+        }
+
+        var (partySize, layoutSlots) = PartyBarVisibility.InferPartyLayout(halfVisible);
         var best = 0;
         var bestScore = 0;
         var detail = new List<string>();
         var visibleSlots = new List<int>();
 
-        for (var slot = 1; slot <= slots; slot++)
+        foreach (var (slot, hs) in layoutSlots)
         {
-            var (blx, bly, blw, blh) = _region.ResolveBadgeLocal(winW, winH, slot);
-            var badgeW = Math.Max(20, (int)Math.Round(blw));
-            var badgeH = Math.Max(16, (int)Math.Round(blh));
-            var x = winX + (int)Math.Round(blx);
-            var y = winY + (int)Math.Round(bly);
-
-            if (x < winX || y < winY || x + badgeW > winX + winW || y + badgeH > winY + winH)
+            if (slot > slots)
             {
-                detail.Add($"{slot}:越界");
                 continue;
             }
 
-            var minBright = PartyBarVisibility.MinBrightPixels(badgeW, badgeH);
-            var stat = CountBand(x, y, badgeW, badgeH, out var err);
+            var stat = halfStats[hs];
+            visibleSlots.Add(slot);
+            detail.Add($"{slot}:灰{stat.Grey}/白{stat.White}/均{(int)stat.Avg}");
 
-            if (err is not null)
+            if (stat.Grey > bestScore)
             {
-                Log.Warn($"当前号位判定：{slot} 号抓屏失败 {err}");
-                return new(false, null, string.Join(" / ", detail), Array.Empty<int>());
-            }
-
-            var rowVisible = PartyBarVisibility.IsRowVisible(stat.Grey, stat.White, minBright);
-            detail.Add($"{slot}:灰{stat.Grey}/白{stat.White}/均{(int)stat.Avg}{(rowVisible ? "" : "(无块)")}");
-
-            if (rowVisible)
-            {
-                visibleSlots.Add(slot);
-
-                if (stat.Grey > bestScore)
-                {
-                    bestScore = stat.Grey;
-                    best = slot;
-                }
+                bestScore = stat.Grey;
+                best = slot;
             }
         }
 
-        var visible = visibleSlots.Count > 0;
+        var visible = visibleSlots.Count > 0 && partySize > 0;
         var active = visible && bestScore >= 12 ? best : (int?)null;
 
-        // 判定没变就只每 5 分钟留一条心跳；变了（换号位/可见方块变化）立刻记。
-        var key = $"{string.Join(",", visibleSlots)}|{active}";
+        // 判定没变就只每 5 分钟留一条心跳；变了（换号位/可见方块或人数布局变化）立刻记。
+        var key = $"{partySize}|{string.Join(",", visibleSlots)}|{active}";
         var shouldLog = false;
 
         lock (InspectLogGate)
@@ -507,10 +523,10 @@ internal static class PartyScanner
 
         if (shouldLog)
         {
-            Log.Info($"右侧号位方块检测 {string.Join(" / ", detail)} → 可见=[{string.Join(",", visibleSlots)}] 当前={active?.ToString() ?? "无"}（灰 {bestScore}）");
+            Log.Info($"右侧竖条数字带检测（{partySize}人布局）{string.Join(" / ", detail)} → 可见=[{string.Join(",", visibleSlots)}] 当前={active?.ToString() ?? "无"}（灰 {bestScore}）");
         }
 
-        return new(visible, active, string.Join(" / ", detail), visibleSlots);
+        return new(visible, active, string.Join(" / ", detail), visibleSlots, partySize);
     }
 
     public static int? DetectActiveSlot(int winX, int winY, int winW, int winH, int slots)
@@ -519,77 +535,86 @@ internal static class PartyScanner
     /// <summary>一块区域里的亮暗分布。当前号位判据看的就是这个分布。</summary>
     public readonly record struct BandStat(int Grey, int White, int Dark, double Avg);
 
-    /// <summary>数一条带子里"灰/白/暗"像素的分布 —— 当前号位判据用。</summary>
-    private static BandStat CountBand(int x, int y, int w, int h, out string? error)
+    private static bool CaptureRegionBgra(int x, int y, int w, int h, out byte[] raw, out int stride, out string? error)
     {
         error = null;
+        stride = w * 4;
+        raw = new byte[stride * h];
 
         try
         {
-            var stride = w * 4;
-            var raw = new byte[stride * h];
-            if (!ScreenCapture.TryCopyRegionBgra(x, y, w, h, raw, stride))
+            if (ScreenCapture.TryCopyRegionBgra(x, y, w, h, raw, stride))
             {
-                using var shot = new SD.Bitmap(w, h, SD.Imaging.PixelFormat.Format32bppArgb);
-                using (var g = SD.Graphics.FromImage(shot))
-                {
-                    g.CopyFromScreen(x, y, 0, 0, new SD.Size(w, h), SD.CopyPixelOperation.SourceCopy);
-                }
-
-                var rect = new SD.Rectangle(0, 0, w, h);
-                var data = shot.LockBits(rect, SD.Imaging.ImageLockMode.ReadOnly, SD.Imaging.PixelFormat.Format32bppArgb);
-                try
-                {
-                    stride = Math.Abs(data.Stride);
-                    raw = new byte[stride * h];
-                    System.Runtime.InteropServices.Marshal.Copy(data.Scan0, raw, 0, raw.Length);
-                }
-                finally
-                {
-                    shot.UnlockBits(data);
-                }
+                return true;
             }
 
-            var grey = 0;
-            var white = 0;
-            var dark = 0;
-            long sum = 0;
-            var n = 0;
-
-            for (var py = 0; py < h; py += 2)
+            using var shot = new SD.Bitmap(w, h, SD.Imaging.PixelFormat.Format32bppArgb);
+            using (var g = SD.Graphics.FromImage(shot))
             {
-                var row = py * stride;
-
-                for (var px = 0; px < w; px += 2)
-                {
-                    var p = row + px * 4;
-                    var luma = (raw[p + 2] * 299 + raw[p + 1] * 587 + raw[p] * 114) / 1000;
-
-                    sum += luma;
-                    n++;
-
-                    if (luma is >= 140 and <= 225)
-                    {
-                        grey++;
-                    }
-                    else if (luma > 225)
-                    {
-                        white++;
-                    }
-                    else if (luma < 90)
-                    {
-                        dark++;
-                    }
-                }
+                g.CopyFromScreen(x, y, 0, 0, new SD.Size(w, h), SD.CopyPixelOperation.SourceCopy);
             }
 
-            return new BandStat(grey, white, dark, n == 0 ? 0 : (double)sum / n);
+            var rect = new SD.Rectangle(0, 0, w, h);
+            var data = shot.LockBits(rect, SD.Imaging.ImageLockMode.ReadOnly, SD.Imaging.PixelFormat.Format32bppArgb);
+            try
+            {
+                stride = Math.Abs(data.Stride);
+                raw = new byte[stride * h];
+                System.Runtime.InteropServices.Marshal.Copy(data.Scan0, raw, 0, raw.Length);
+                return true;
+            }
+            finally
+            {
+                shot.UnlockBits(data);
+            }
         }
         catch (Exception e)
         {
             error = e.Message;
-            return new BandStat(0, 0, 0, 0);
+            return false;
         }
+    }
+
+    /// <summary>在已抓取的 BGRA 缓冲区内统计子矩形的灰/白/暗像素分布。</summary>
+    private static BandStat CountBandInBuffer(byte[] raw, int stride, int rx, int ry, int rw, int rh)
+    {
+        var grey = 0;
+        var white = 0;
+        var dark = 0;
+        long sum = 0;
+        var n = 0;
+
+        var endY = ry + rh;
+        var endX = rx + rw;
+
+        for (var py = ry; py < endY; py += 2)
+        {
+            var row = py * stride;
+
+            for (var px = rx; px < endX; px += 2)
+            {
+                var p = row + px * 4;
+                var luma = (raw[p + 2] * 299 + raw[p + 1] * 587 + raw[p] * 114) / 1000;
+
+                sum += luma;
+                n++;
+
+                if (luma is >= 140 and <= 225)
+                {
+                    grey++;
+                }
+                else if (luma > 225)
+                {
+                    white++;
+                }
+                else if (luma < 90)
+                {
+                    dark++;
+                }
+            }
+        }
+
+        return new BandStat(grey, white, dark, n == 0 ? 0 : (double)sum / n);
     }
 
     private static async Task<Row> ReadRow(OcrEngine engine, Box box, byte[] pixels, IReadOnlyList<string> known, int slot, int upscale)

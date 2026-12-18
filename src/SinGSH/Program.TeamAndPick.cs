@@ -185,9 +185,11 @@ internal sealed partial class Host
                 return;
             }
 
-            Log.Info($"队伍栏画面变了，按检测到的右侧方块 [{string.Join(",", barState.VisibleSlots)}] 自动识别一次");
+            Log.Info($"队伍栏画面变了，按右侧竖条数字带（{barState.PartySize}人布局）[{string.Join(",", barState.VisibleSlots)}] 自动识别一次");
 
-            var result = await PartyScanner.Scan(_engine.Config, x, y, w, h, targetSlots: barState.VisibleSlots);
+            var partySize = Math.Clamp(barState.PartySize, 1, slots.Count);
+            var targetSlots = barState.VisibleSlots.ToList();
+            var result = await PartyScanner.Scan(_engine.Config, x, y, w, h, targetSlots: targetSlots, partySize: partySize);
 
             if (result.Rows.Count == 0)
             {
@@ -204,38 +206,54 @@ internal sealed partial class Host
                 return;
             }
 
-            // 有行是模糊命中（错/漏一两个字）时再补扫一帧确认，防止把新角色模糊误判成老角色。
-            if (rows.Any(r => r.Ok && r.Distance > 0))
+            // 有限次补扫（最多补扫 TeamScanPlanner.MaxRetryFrames = 2 帧）：
+            // 若有漏读号位或模糊命中，则仅对未确认/模糊号位补扫，全部认出立即提前结束，绝不无限补扫。
+            for (var retry = 0; retry < TeamScanPlanner.MaxRetryFrames; retry++)
             {
+                var currentResolved = voter.Resolved;
+                var retrySlots = targetSlots
+                    .Where(s => !currentResolved.ContainsKey(s)
+                                || rows.Any(r => r.Slot == s && r.Ok && r.Distance > 0))
+                    .ToList();
+
+                if (retrySlots.Count == 0)
+                {
+                    break;
+                }
+
                 await Task.Delay(Math.Max(150, S.TeamScanRetryMs));
-                var again = await PartyScanner.Scan(_engine.Config, x, y, w, h, targetSlots: barState.VisibleSlots);
+                var again = await PartyScanner.Scan(_engine.Config, x, y, w, h, targetSlots: retrySlots, partySize: partySize);
 
                 if (again.Rows.Count > 0)
                 {
-                    voter.Feed(ScanRows(again.Rows));
+                    rows = ScanRows(again.Rows);
+                    voter.Feed(rows);
                 }
             }
 
-            var partial = voter.BuildPartial(slots.Count, barState.VisibleSlots);
-            var names = partial.Team;
+            var partial = voter.BuildPartial(slots.Count, targetSlots);
+            var scannedNames = partial.Team;
             var unresolved = partial.Unresolved.ToList();
 
             await _app.Dispatcher.InvokeAsync(() =>
             {
-                ApplyTravelerKey(names);
-                PruneUnconfiguredTraveler(names, unresolved);
+                ApplyTravelerKey(scannedNames);
+                PruneUnconfiguredTraveler(scannedNames, unresolved);
             });
 
-            var resolvedCount = names.Count(n => !string.IsNullOrEmpty(n));
+            var current = await _app.Dispatcher.InvokeAsync(() => _engine.Config.Team.ToArray());
+            var merged = TeamScanPlanner.MergeWithCurrent(current, scannedNames, partySize);
 
-            if (resolvedCount < TeamScanPlanner.MinResolvedForApply)
+            if (!merged.ShouldApply)
             {
-                // 至少识别到 2 名已知角色才替换队伍（避免切页面/加载瞬间只扫到 1 个角色把原队伍冲掉）。
-                TeamScanFailed(snap, $"仅识别到 {resolvedCount} 名已知角色（需至少 {TeamScanPlanner.MinResolvedForApply} 名才替换队伍，保留原配置）");
+                // 同队漏读不降级或残帧兜底：提交当前指纹，避免静态画面反复空扫占 CPU。
+                _teamFingerprint = snap;
+                _teamFingerprintFailures = 0;
+                Log.Info($"队伍自动检查跳过替换：{merged.Reason}（当前={FormatTeamForLog(current)}，本轮={FormatTeamForLog(scannedNames)}）");
                 return;
             }
 
-            var current = await _app.Dispatcher.InvokeAsync(() => _engine.Config.Team.ToArray());
+            var names = merged.Team;
 
             if (names.SequenceEqual(current))
             {
@@ -344,7 +362,7 @@ internal sealed partial class Host
 
             for (var spin = 0; spin < want * 4 && frames < want; spin++)
             {
-                var result = await PartyScanner.Scan(_engine.Config, x, y, w, h, targetSlots: targetSlots);
+                var result = await PartyScanner.Scan(_engine.Config, x, y, w, h, targetSlots: targetSlots, partySize: Math.Clamp(barState.PartySize, 1, slots.Count));
 
                 if (result.Rows.Count == 0)
                 {
@@ -382,19 +400,22 @@ internal sealed partial class Host
             }
 
             var partial = voter.BuildPartial(slots.Count, targetSlots);
-            var names = partial.Team;
+            var scannedNames = partial.Team;
             var unresolved = partial.Unresolved.ToList();
 
-            ApplyTravelerKey(names);
-            PruneUnconfiguredTraveler(names, unresolved);
+            ApplyTravelerKey(scannedNames);
+            PruneUnconfiguredTraveler(scannedNames, unresolved);
 
-            var resolvedCount = names.Count(n => !string.IsNullOrEmpty(n));
+            var currentTeam = _engine.Config.Team.ToArray();
+            var merged = TeamScanPlanner.MergeWithCurrent(currentTeam, scannedNames, Math.Clamp(barState.PartySize, 1, slots.Count));
 
-            if (resolvedCount < TeamScanPlanner.MinResolvedForApply)
+            if (!merged.ShouldApply)
             {
-                Log.Warn($"队伍识别：仅识别到 {resolvedCount} 名已知角色（需至少 {TeamScanPlanner.MinResolvedForApply} 名才替换队伍），保持原配置");
+                Log.Warn($"队伍识别：{merged.Reason}");
                 return;
             }
+
+            var names = merged.Team;
 
             if (names.SequenceEqual(_engine.Config.Team))
             {
