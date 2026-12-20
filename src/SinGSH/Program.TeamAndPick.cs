@@ -188,6 +188,16 @@ internal sealed partial class Host
                 return;
             }
 
+            if (barState.VisibleSlots.Count < slots.Count)
+            {
+                barState = PartyScanner.ConfirmPartyBarWithDigits(x, y, w, h, slots.Count, barState);
+                if (!barState.Visible || barState.VisibleSlots.Count == 0)
+                {
+                    TeamScanFailed(snap, "右侧数字方块 OCR 二次确认未通过（缺 1 或无有效 1~4 数字），保留原配置");
+                    return;
+                }
+            }
+
             Log.Info($"队伍栏画面变了，按右侧竖条数字带（{barState.PartySize}人布局）[{string.Join(",", barState.VisibleSlots)}] 自动识别一次");
 
             var partySize = Math.Clamp(barState.PartySize, 1, slots.Count);
@@ -350,6 +360,11 @@ internal sealed partial class Host
             // 任一帧认出过就算数。整帧一个汉字都没有（切场景/加载那一瞬）不算一次重试，但总次数要封顶。
             var slots = Enumerable.Range(1, Math.Max(1, S.SwitchKeys.Count)).ToList();
             var barState = PartyScanner.InspectPartyBar(x, y, w, h, slots.Count);
+            if (barState.Visible && barState.VisibleSlots.Count < slots.Count)
+            {
+                barState = PartyScanner.ConfirmPartyBarWithDigits(x, y, w, h, slots.Count, barState);
+            }
+
             var targetSlots = barState.VisibleSlots.Count > 0 ? barState.VisibleSlots : (IReadOnlyList<int>)slots;
 
             if (barState.VisibleSlots.Count == 0)

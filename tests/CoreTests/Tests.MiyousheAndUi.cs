@@ -1339,6 +1339,27 @@ internal static partial class Program
         // 2 人队整体错位成 4 人队 2/3 号位时不得来回覆写弹窗
         var shifted = TeamScanPlanner.MergeWithCurrent(["冰主", "安娜丝塔夏", "", ""], ["", "冰主", "安娜丝塔夏", ""], 4);
         True(!shifted.ShouldApply, "2 人队误判为 4 人队 2/3 号位时不得覆写原队伍");
+
+        // 数字方块 OCR 二次确认：没有 1 就没有 2、3；确认是 4 人队时直接扫描全部 4 个号位
+        var (ok4From23, sz4From23, slots4From23) = PartyBarVisibility.ResolveLayoutFromDigits([(2, 2), (4, 3)]);
+        True(ok4From23, "中间两格读出 2、3 应确认为 4 人队");
+        Equal(4, sz4From23, "中间两格读出 2、3 应判定为 4 人布局");
+        Equal(4, slots4From23.Count, "确认 4 人队后应精准扫描全部 4 个号位");
+
+        var (ok2Real, sz2Real, slots2Real) = PartyBarVisibility.ResolveLayoutFromDigits([(2, 1), (4, 2)]);
+        True(ok2Real, "中间两格读出 1、2 应确认为 2 人队");
+        Equal(2, sz2Real, "中间两格读出 1、2 应判定为 2 人布局");
+        Equal(2, slots2Real.Count, "2 人队应扫描 1、2 号位");
+
+        var (ok3Real, sz3Real, _) = PartyBarVisibility.ResolveLayoutFromDigits([(1, 1), (3, 2), (5, 3)]);
+        True(ok3Real, "半步长读出 1、2、3 应确认为 3 人队");
+        Equal(3, sz3Real, "应判定为 3 人布局");
+
+        var (okNo1, _, _) = PartyBarVisibility.ResolveLayoutFromDigits([(3, 2), (5, 3)]);
+        True(!okNo1, "3 人队未读到数字 1 时不得通过（没有 1 就没有 2、3）");
+
+        var (okNo21, _, _) = PartyBarVisibility.ResolveLayoutFromDigits([(4, 2)]);
+        True(!okNo21, "2 人队仅读到数字 2、未读到 1 时不得通过");
     }
 
     private static void PartyColumnLayout_Aligns_With_PartyScanRegion_For_1To4_Party()

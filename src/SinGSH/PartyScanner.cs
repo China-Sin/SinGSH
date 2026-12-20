@@ -440,8 +440,14 @@ internal static class PartyScanner
     /// 做法：在每行的章位置取一块，数其中"灰"像素（luma 140~225）的个数，
     /// 最多的那一行就是当前。纯白（>225）是白底章，不算；深色背景（<140）也不算。
     /// </summary>
-    /// <summary>队伍栏这一帧的状态：检出的队伍人数（1~4）、可见号位列表 + 当前操控是几号位。</summary>
-    public readonly record struct PartyBarState(bool Visible, int? ActiveSlot, string Detail, IReadOnlyList<int> VisibleSlots, int PartySize = 4);
+    /// <summary>队伍栏这一帧的状态：检出的队伍人数（1~4）、可见号位列表、当前操控号位与检出的半步长索引。</summary>
+    public readonly record struct PartyBarState(
+        bool Visible,
+        int? ActiveSlot,
+        string Detail,
+        IReadOnlyList<int> VisibleSlots,
+        int PartySize = 4,
+        IReadOnlyList<int>? VisibleHalfSteps = null);
 
     /// <summary>
     /// 一次截取右侧整条 1~4 竖长方形数字检测带，扫描 7 个半步长候选题位（覆盖 1/2/3/4 人垂直居中布局），
@@ -531,7 +537,111 @@ internal static class PartyScanner
             Log.Info($"右侧竖条数字带检测（{partySize}人布局）{string.Join(" / ", detail)} → 可见=[{string.Join(",", visibleSlots)}] 当前={active?.ToString() ?? "无"}（灰 {bestScore}）");
         }
 
-        return new(visible, active, string.Join(" / ", detail), visibleSlots, partySize);
+        var visibleHalfSteps = new List<int>(7);
+        for (var hs = 0; hs < 7; hs++)
+        {
+            if (halfVisible[hs])
+            {
+                visibleHalfSteps.Add(hs);
+            }
+        }
+
+        return new(visible, active, string.Join(" / ", detail), visibleSlots, partySize, visibleHalfSteps);
+    }
+
+    /// <summary>
+    /// 当右侧竖条只检出 1~3 个方块（队伍不全或可能是 1~3 人队）时，对检出的方块真正做一次数字 OCR（1/2/3/4）：
+    /// - 确认是 4 人队（如中间读出 2、3 或读出 4）→ 直接按 4 人布局精准扫描 [1,2,3,4]；
+    /// - 确认是 1~3 人队（且包含 1，「没有 1 就没有 2、3」）→ 按对应人数正常识别；
+    /// - 未读出有效数字或缺 1 → 判为无效帧，跳过不覆盖原队伍。
+    /// </summary>
+    public static PartyBarState ConfirmPartyBarWithDigits(int winX, int winY, int winW, int winH, int slots, PartyBarState initial)
+    {
+        if (!initial.Visible || initial.VisibleSlots.Count >= slots || !PpOcr.Available)
+        {
+            return initial;
+        }
+
+        var (slx, sly, slw, slh) = _region.ResolveBadgeStripLocal(winW, winH);
+        var stripX = winX + (int)Math.Round(slx);
+        var stripY = winY + (int)Math.Round(sly);
+        var stripW = Math.Max(20, (int)Math.Round(slw));
+        var stripH = Math.Max(20, (int)Math.Round(slh));
+
+        if (stripX < winX || stripY < winY || stripX + stripW > winX + winW || stripY + stripH > winY + winH)
+        {
+            return initial;
+        }
+
+        if (!CaptureRegionBgra(stripX, stripY, stripW, stripH, out var raw, out var stride, out _))
+        {
+            return initial;
+        }
+
+        var candidates = initial.VisibleHalfSteps is { Count: > 0 } hsList
+            ? hsList
+            : Enumerable.Range(0, 7).ToList();
+
+        var reads = new List<(int HalfStepIndex, int? Digit)>(candidates.Count);
+        var logParts = new List<string>(candidates.Count);
+
+        foreach (var hs in candidates)
+        {
+            var (blx, bly, blw, blh) = _region.ResolveHalfStepBadgeLocal(winW, winH, hs);
+            var rx = Math.Clamp((int)Math.Round(blx - slx), 0, Math.Max(0, stripW - 1));
+            var ry = Math.Clamp((int)Math.Round(bly - sly), 0, Math.Max(0, stripH - 1));
+            var rw = Math.Clamp((int)Math.Round(blw), 1, stripW - rx);
+            var rh = Math.Clamp((int)Math.Round(blh), 1, stripH - ry);
+
+            var digit = ReadBadgeDigit(raw, stride, rx, ry, rw, rh);
+            reads.Add((hs, digit));
+            logParts.Add($"hs{hs}→{(digit.HasValue ? digit.Value.ToString() : "?")}");
+        }
+
+        var (confirmed, partySize, targetSlots) = PartyBarVisibility.ResolveLayoutFromDigits(reads);
+        Log.Info($"右侧数字方块 OCR 二次确认：{string.Join(" / ", logParts)} → {(confirmed ? $"{partySize}人布局 [{string.Join(",", targetSlots)}]" : "未通过（缺1或无有效数字）")}");
+
+        if (!confirmed)
+        {
+            return new(false, null, initial.Detail, Array.Empty<int>(), 0, initial.VisibleHalfSteps);
+        }
+
+        var clampedSlots = targetSlots.Where(s => s <= slots).ToArray();
+        return new(clampedSlots.Length > 0, initial.ActiveSlot, initial.Detail, clampedSlots, Math.Min(partySize, slots), initial.VisibleHalfSteps);
+    }
+
+    private static int? ReadBadgeDigit(byte[] stripBgra, int stripStride, int rx, int ry, int rw, int rh)
+    {
+        if (rw < 6 || rh < 6)
+        {
+            return null;
+        }
+
+        // 裁出小方块并周围加一圈白色留白，便于 PP-OCRv4 稳定读出单个数字 1/2/3/4
+        var pad = 6;
+        var outW = rw + pad * 2;
+        var outH = rh + pad * 2;
+        var outStride = outW * 4;
+        var buf = new byte[outStride * outH];
+        Array.Fill(buf, (byte)255);
+
+        for (var y = 0; y < rh; y++)
+        {
+            var srcOff = (ry + y) * stripStride + rx * 4;
+            var dstOff = (y + pad) * outStride + pad * 4;
+            System.Buffer.BlockCopy(stripBgra, srcOff, buf, dstOff, rw * 4);
+        }
+
+        var text = (PpOcr.Read(buf, outStride, outW, outH) ?? "").Trim();
+        foreach (var ch in text)
+        {
+            if (ch is >= '1' and <= '4')
+            {
+                return ch - '0';
+            }
+        }
+
+        return null;
     }
 
     public static int? DetectActiveSlot(int winX, int winY, int winW, int winH, int slots)

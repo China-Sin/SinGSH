@@ -23,8 +23,8 @@ public static class PartyBarVisibility
         => grey + white >= minBrightPixels;
 
     /// <summary>
-    /// 竖条数字带单格判定：除了灰/白底像素达标外，还必须存在一定比例的暗笔画/边缘像素（luma &lt; 140，真实数字章约 20%~26%），
-    /// 用于滤掉纯白天空/加载白屏（暗像素 0%）与纯灰墙面/菜单底色（暗像素 0%），避免 2 人队被背景误判成 4 人队。
+    /// 竖条数字带单格判定：除了灰/白底像素达标外，还必须存在一定比例的暗笔画/边缘像素（luma &lt; 140），
+    /// 滤掉纯白天空/加载白屏（暗像素 0%）与纯灰墙面/菜单底色（暗像素 0%），同时兼容雪地上的半透明灰底当前号位章。
     /// </summary>
     public static bool IsBadgeVisible(int grey, int white, int totalSamples, int minBrightPixels)
     {
@@ -34,8 +34,77 @@ public static class PartyBarVisibility
         }
 
         var nonBright = totalSamples - grey - white;
-        var minContrast = Math.Max(4, totalSamples / 20); // 至少 5% 暗笔画/边界像素
+        var minContrast = Math.Max(4, totalSamples / 100); // 至少 1%（且 ≥4 像素）暗笔画/边界像素
         return nonBright >= minContrast;
+    }
+
+    /// <summary>
+    /// 根据竖条数字带内各半步长位置（0..6）实际 OCR 读出的数字（1..4）精确判定队伍人数布局：
+    /// 所有 (半步长索引, 数字) 组合在 1/2/3/4 人队间互不重叠：
+    /// - 4人队：(0→1), (2→2), (4→3), (6→4) —— 只要任一格确认属于 4 人队，即按 4 人队精准扫描 [1,2,3,4]；
+    /// - 3人队：(1→1), (3→2), (5→3) —— 必须读到数字 1（「没有 1 就没有 2、3」）；
+    /// - 2人队：(2→1), (4→2) —— 必须读到数字 1；
+    /// - 1人队：(3→1) —— 必须读到数字 1。
+    /// </summary>
+    public static (bool Confirmed, int PartySize, IReadOnlyList<int> TargetSlots) ResolveLayoutFromDigits(
+        IReadOnlyList<(int HalfStepIndex, int? Digit)> reads)
+    {
+        var votes = new int[5]; // 1..4
+        var hasOneFor = new bool[5];
+
+        foreach (var (hs, digit) in reads)
+        {
+            if (digit is null or < 1 or > 4)
+            {
+                continue;
+            }
+
+            var matchedSize = (hs, digit.Value) switch
+            {
+                (0, 1) or (2, 2) or (4, 3) or (6, 4) => 4,
+                (1, 1) or (3, 2) or (5, 3) => 3,
+                (2, 1) or (4, 2) => 2,
+                (3, 1) => 1,
+                _ => 0,
+            };
+
+            if (matchedSize == 0)
+            {
+                continue;
+            }
+
+            votes[matchedSize]++;
+            if (digit.Value == 1)
+            {
+                hasOneFor[matchedSize] = true;
+            }
+        }
+
+        var bestSize = 0;
+        var bestVotes = 0;
+        for (var size = 4; size >= 1; size--)
+        {
+            if (votes[size] > bestVotes)
+            {
+                bestVotes = votes[size];
+                bestSize = size;
+            }
+        }
+
+        if (bestSize == 0 || bestVotes == 0)
+        {
+            return (false, 0, Array.Empty<int>());
+        }
+
+        // 1~3 人队必须识别到 1 号位数字（「没有 1 就没有 2、3」）；
+        // 4 人队只要确认是 4 人布局（例如中间两格读出 2、3 或底格读出 4），直接精准扫描 4 个号位。
+        if (bestSize < 4 && !hasOneFor[bestSize])
+        {
+            return (false, 0, Array.Empty<int>());
+        }
+
+        var slots = Enumerable.Range(1, bestSize).ToArray();
+        return (true, bestSize, slots);
     }
 
     /// <summary>四行都画出来了才算队伍栏这一帧可用。空列表按"不可用"处理。</summary>
