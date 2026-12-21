@@ -162,6 +162,13 @@ internal sealed class QuickConfirm : IDisposable
 
             var clickX = left + ringX;
             var clickY = top + ringY;
+
+            // 若该按钮左下角已自带游戏原生 [F] 快捷键键帽，游戏自己会响应本次 F，跳过代点避免触发两次。
+            if (HasNativeFKeycap(clickX, clickY, Math.Max(gate.BoxW, gate.BoxH), out var keycapDetail))
+            {
+                return (false, $"{anchor.Name} 按钮已自带原生 [F] 键帽（{keycapDetail}），跳过代点避免重复触发");
+            }
+
             var clicked = Win32.ClickLeftAt(clickX, clickY);
 
             return clicked
@@ -170,6 +177,93 @@ internal sealed class QuickConfirm : IDisposable
         }
 
         return (false, string.Join("；", misses));
+    }
+
+    /// <summary>检测金环左下角是否存在游戏原生深蓝底白字 [F] 键帽（像素初筛 + PP-OCRv4 验字）。</summary>
+    private static bool HasNativeFKeycap(int ringCenterX, int ringCenterY, int ringDiameter, out string detail)
+    {
+        detail = "";
+        var (kx, ky, kw, kh) = QuickConfirmGate.ResolveNativeKeycapRect(ringCenterX, ringCenterY, ringDiameter);
+        var stride = kw * 4;
+        var raw = new byte[stride * kh];
+
+        if (!ScreenCapture.TryCopyRegionBgra(kx, ky, kw, kh, raw, stride))
+        {
+            try
+            {
+                using var bmp = new Bitmap(kw, kh, PixelFormat.Format32bppArgb);
+                using (var g = Graphics.FromImage(bmp))
+                {
+                    g.CopyFromScreen(kx, ky, 0, 0, new Size(kw, kh), CopyPixelOperation.SourceCopy);
+                }
+
+                var data = bmp.LockBits(new Rectangle(0, 0, kw, kh), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+                try
+                {
+                    stride = Math.Abs(data.Stride);
+                    raw = new byte[stride * kh];
+                    Marshal.Copy(data.Scan0, raw, 0, raw.Length);
+                }
+                finally
+                {
+                    bmp.UnlockBits(data);
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        if (!QuickConfirmGate.LooksLikeNativeKeycap(raw, stride, kw, kh))
+        {
+            return false;
+        }
+
+        if (!PpOcr.Available)
+        {
+            return false;
+        }
+
+        // 将亮白 F 字形反色为纯白底黑字并加留白，便于 PP-OCRv4 稳定读出单字母 F
+        var pad = 8;
+        var outW = kw + pad * 2;
+        var outH = kh + pad * 2;
+        var outStride = outW * 4;
+        var bin = new byte[outStride * outH];
+        Array.Fill(bin, (byte)255);
+
+        for (var y = 0; y < kh; y++)
+        {
+            var srcRow = y * stride;
+            var dstRow = (y + pad) * outStride;
+            for (var x = 0; x < kw; x++)
+            {
+                var sp = srcRow + x * 4;
+                var b = raw[sp];
+                var g = raw[sp + 1];
+                var r = raw[sp + 2];
+                var luma = (b * 29 + g * 150 + r * 77) >> 8;
+
+                if (luma >= 185 && Math.Abs(r - b) <= 45)
+                {
+                    var dp = dstRow + (x + pad) * 4;
+                    bin[dp] = 0;
+                    bin[dp + 1] = 0;
+                    bin[dp + 2] = 0;
+                    bin[dp + 3] = 255;
+                }
+            }
+        }
+
+        var text = (PpOcr.Read(bin, outStride, outW, outH) ?? "").Trim();
+        if (QuickConfirmGate.IsNativeFKeycapText(text))
+        {
+            detail = $"OCR={text} @({kx},{ky}) {kw}x{kh}";
+            return true;
+        }
+
+        return false;
     }
 
     public void Dispose()

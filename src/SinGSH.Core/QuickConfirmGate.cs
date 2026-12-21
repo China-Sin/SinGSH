@@ -173,4 +173,71 @@ public static class QuickConfirmGate
 
         return n == 0 ? 255 : sum / n;
     }
+
+    /// <summary>
+    /// 按已识别的金环真实中心与直径，定位按钮左下角可能存在的游戏原生 [F] 快捷键键帽区域。
+    /// 相对位置按直径 D 等比缩放，与分辨率及用户预览圈偏移无关。
+    /// </summary>
+    public static (int X, int Y, int W, int H) ResolveNativeKeycapRect(int ringCenterX, int ringCenterY, int ringDiameter)
+    {
+        var d = Math.Max(16, ringDiameter);
+        var size = Math.Max(22, (int)Math.Round(d * 1.45));
+        var cx = ringCenterX - (int)Math.Round(d * 1.05);
+        var cy = ringCenterY + (int)Math.Round(d * 1.05);
+        return (cx - size / 2, cy - size / 2, size, size);
+    }
+
+    /// <summary>
+    /// 初筛金环左下角小块是否像原神原生深蓝灰底白字 [F] 键帽：
+    /// 需同时具备一定比例的深蓝灰键帽底（luma 35~125）与亮白字形笔画（luma ≥ 190，占比 2%~45%）。
+    /// </summary>
+    public static bool LooksLikeNativeKeycap(ReadOnlySpan<byte> bgra, int stride, int width, int height)
+    {
+        if (width < 12 || height < 12 || stride < width * 4 || bgra.Length < stride * height)
+        {
+            return false;
+        }
+
+        var total = width * height;
+        var darkBg = 0;
+        var whiteStroke = 0;
+
+        for (var y = 0; y < height; y++)
+        {
+            var row = y * stride;
+            for (var x = 0; x < width; x++)
+            {
+                var p = row + x * 4;
+                var b = bgra[p];
+                var g = bgra[p + 1];
+                var r = bgra[p + 2];
+                var luma = (b * 29 + g * 150 + r * 77) >> 8;
+
+                if (luma >= 190 && Math.Abs(r - b) <= 45)
+                {
+                    whiteStroke++;
+                }
+                else if (luma is >= 35 and <= 125 && b >= r - 12)
+                {
+                    darkBg++;
+                }
+            }
+        }
+
+        return darkBg * 100 >= total * 18
+            && whiteStroke * 100 >= total * 2
+            && whiteStroke * 100 <= total * 45;
+    }
+
+    /// <summary>判断键帽小块 OCR 文本是否为原生 F 快捷键标识。</summary>
+    public static bool IsNativeFKeycapText(string? ocrText)
+    {
+        var s = (ocrText ?? "").Trim();
+        if (s.Length == 0 || s.Length > 3)
+        {
+            return false;
+        }
+
+        return s.IndexOf('F') >= 0 || s.IndexOf('f') >= 0;
+    }
 }

@@ -1360,6 +1360,36 @@ internal static partial class Program
 
         var (okNo21, _, _) = PartyBarVisibility.ResolveLayoutFromDigits([(4, 2)]);
         True(!okNo21, "2 人队仅读到数字 2、未读到 1 时不得通过");
+
+        // F 键确认防重复触发：金环左下角原生 [F] 键帽区域定位、颜色初筛与文本判定
+        var (kx, ky, kw, kh) = QuickConfirmGate.ResolveNativeKeycapRect(1000, 500, 40);
+        True(kx < 1000 && ky > 500 && kw >= 40 && kh >= 40, "原生 F 键帽区域应位于金环左下方");
+
+        var keycapBuf = new byte[40 * 40 * 4];
+        for (var y = 0; y < 40; y++)
+        {
+            for (var x = 0; x < 40; x++)
+            {
+                var p = (y * 40 + x) * 4;
+                var isLetter = (x is >= 14 and <= 17 && y is >= 10 and <= 30)
+                               || (y is >= 10 and <= 13 && x is >= 14 and <= 26)
+                               || (y is >= 19 and <= 22 && x is >= 14 and <= 24);
+                keycapBuf[p] = (byte)(isLetter ? 245 : 85);     // B
+                keycapBuf[p + 1] = (byte)(isLetter ? 245 : 70); // G
+                keycapBuf[p + 2] = (byte)(isLetter ? 245 : 62); // R
+                keycapBuf[p + 3] = 255;
+            }
+        }
+        True(QuickConfirmGate.LooksLikeNativeKeycap(keycapBuf, 40 * 4, 40, 40), "深蓝灰底 + 亮白 F 字形应通过原生键帽初筛");
+
+        var plainWhite = new byte[40 * 40 * 4];
+        Array.Fill(plainWhite, (byte)255);
+        True(!QuickConfirmGate.LooksLikeNativeKeycap(plainWhite, 40 * 4, 40, 40), "纯白背景不应误判为原生 F 键帽");
+
+        True(QuickConfirmGate.IsNativeFKeycapText("F"), "OCR 读出 F 应判定为原生键帽");
+        True(QuickConfirmGate.IsNativeFKeycapText("[f]"), "OCR 读出 [f] 应判定为原生键帽");
+        True(!QuickConfirmGate.IsNativeFKeycapText("E"), "非 F 字母不应误判");
+        True(!QuickConfirmGate.IsNativeFKeycapText("确认购买"), "长文案不应误判");
     }
 
     private static void PartyColumnLayout_Aligns_With_PartyScanRegion_For_1To4_Party()
