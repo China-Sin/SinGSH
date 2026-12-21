@@ -122,6 +122,9 @@ internal sealed partial class ControlCenterWindow : Window
     private readonly TextBlock _coinSub = new();
     private readonly TextBlock _transValue = new();
     private readonly TextBlock _transSub = new();
+    private Border? _transPill;
+    private ColumnDefinition? _transSpacerCol;
+    private ColumnDefinition? _transCol;
     private readonly TextBlock _dataDesc = new();
     private readonly Button _autoUpdateDataBtn;
     private readonly Button _showToastBtn;
@@ -560,23 +563,30 @@ internal sealed partial class ControlCenterWindow : Window
 
                 if (!note.TransformerObtained)
                 {
-                    _transValue.Text = "未获取";
-                    _transValue.Foreground = Hint;
-                    _transSub.Text = "参量质变仪";
-                }
-                else if (note.TransformerReady)
-                {
-                    _transValue.Text = "已就绪";
-                    _transValue.Foreground = Good;
-                    _transSub.Text = "可使用转换";
+                    if (_transPill is not null) _transPill.Visibility = Visibility.Collapsed;
+                    if (_transSpacerCol is not null) _transSpacerCol.Width = new GridLength(0);
+                    if (_transCol is not null) _transCol.Width = new GridLength(0);
                 }
                 else
                 {
-                    _transValue.Text = note.TransformerDays > 0
-                        ? $"剩 {note.TransformerDays}天{note.TransformerHours}时"
-                        : $"剩 {note.TransformerHours}时{note.TransformerMinutes}分";
-                    _transValue.Foreground = Text;
-                    _transSub.Text = "冷却中";
+                    if (_transPill is not null) _transPill.Visibility = Visibility.Visible;
+                    if (_transSpacerCol is not null) _transSpacerCol.Width = new GridLength(8);
+                    if (_transCol is not null) _transCol.Width = new GridLength(1, GridUnitType.Star);
+
+                    if (note.TransformerReady)
+                    {
+                        _transValue.Text = "已就绪";
+                        _transValue.Foreground = Good;
+                        _transSub.Text = "可使用转换";
+                    }
+                    else
+                    {
+                        _transValue.Text = note.TransformerDays > 0
+                            ? $"剩 {note.TransformerDays}天{note.TransformerHours}时"
+                            : $"剩 {note.TransformerHours}时{note.TransformerMinutes}分";
+                        _transValue.Foreground = Text;
+                        _transSub.Text = "冷却中";
+                    }
                 }
 
                 var autoHint = s.DailyNoteRefreshMinutes > 0

@@ -291,18 +291,21 @@ public sealed partial class MiyousheService
         var taskLine = $"委托 {est.FinishedTasks}/{est.TotalTasks}（{taskSuffix}）";
         var coinLine = $"宝钱 {est.CurrentHomeCoin}/{est.MaxHomeCoin}";
 
-        var transText = !est.TransformerObtained
-            ? "未获取"
-            : est.TransformerReady
-                ? "已就绪"
-                : est.TransformerDays > 0
-                    ? $"剩{est.TransformerDays}天{est.TransformerHours}时"
-                    : est.TransformerHours > 0
-                        ? $"剩{est.TransformerHours}时{est.TransformerMinutes}分"
-                        : $"剩{Math.Max(1, est.TransformerMinutes)}分";
-        var transLine = $"质变仪 {transText}";
+        var baseText = $"SinGSH · 时序原神助手\n{resinLine}\n{taskLine}\n{coinLine}";
+        if (!est.TransformerObtained)
+        {
+            return baseText;
+        }
 
-        return $"SinGSH · 时序原神助手\n{resinLine}\n{taskLine}\n{coinLine}\n{transLine}";
+        var transText = est.TransformerReady
+            ? "已就绪"
+            : est.TransformerDays > 0
+                ? $"剩{est.TransformerDays}天{est.TransformerHours}时"
+                : est.TransformerHours > 0
+                    ? $"剩{est.TransformerHours}时{est.TransformerMinutes}分"
+                    : $"剩{Math.Max(1, est.TransformerMinutes)}分";
+
+        return $"{baseText}\n质变仪 {transText}";
     }
 
     public const int ResinAlertThreshold = 150;

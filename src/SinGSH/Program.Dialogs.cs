@@ -401,10 +401,12 @@ internal sealed partial class Host
                     _dailyNoteStatus = null;
                     _dailyNoteNeedVerify = false;
                     UpdateDailyNoteIndicators(note);
+                    var transLog = note.TransformerObtained
+                        ? $"，质变仪 {(note.TransformerReady ? "已就绪" : $"剩{note.TransformerDays}天{note.TransformerHours}时")}"
+                        : "";
                     Log.Info($"米游社实时便笺（{reason}）：树脂 {note.CurrentResin}/{note.MaxResin}，"
                              + $"委托 {note.FinishedTasks}/{note.TotalTasks}，"
-                             + $"宝钱 {note.CurrentHomeCoin}/{note.MaxHomeCoin}，"
-                             + $"质变仪 {(note.TransformerReady ? "已就绪" : note.TransformerObtained ? $"剩{note.TransformerDays}天{note.TransformerHours}时" : "未获取")}");
+                             + $"宝钱 {note.CurrentHomeCoin}/{note.MaxHomeCoin}{transLog}");
                 }
                 else
                 {

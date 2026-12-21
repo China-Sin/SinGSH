@@ -440,10 +440,14 @@ internal sealed partial class ControlCenterWindow
 
         for (var i = 0; i < 4; i++)
         {
-            _dailyNoteGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var col = new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) };
+            _dailyNoteGrid.ColumnDefinitions.Add(col);
+            if (i == 3) _transCol = col;
             if (i < 3)
             {
-                _dailyNoteGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
+                var spacer = new ColumnDefinition { Width = new GridLength(8) };
+                _dailyNoteGrid.ColumnDefinitions.Add(spacer);
+                if (i == 2) _transSpacerCol = spacer;
             }
         }
 
@@ -482,7 +486,8 @@ internal sealed partial class ControlCenterWindow
         _dailyNoteGrid.Children.Add(NotePill("原粹树脂", _resinValue, _resinSub, 0));
         _dailyNoteGrid.Children.Add(NotePill("每日委托/历练", _taskValue, _taskSub, 1));
         _dailyNoteGrid.Children.Add(NotePill("洞天宝钱", _coinValue, _coinSub, 2));
-        _dailyNoteGrid.Children.Add(NotePill("参量质变仪", _transValue, _transSub, 3));
+        _transPill = NotePill("参量质变仪", _transValue, _transSub, 3);
+        _dailyNoteGrid.Children.Add(_transPill);
         _dailyNotePanel.Children.Add(_dailyNoteGrid);
 
         // 便笺底部栏：左侧「刷新便笺 / 满脂提醒」，右侧「自动刷新」档位（默认 30 分钟）

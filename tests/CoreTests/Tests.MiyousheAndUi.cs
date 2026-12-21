@@ -1065,6 +1065,8 @@ internal static partial class Program
         True(tooltip.Length <= 127, $"托盘悬停便笺长度不应超过 127 字符，实际 {tooltip.Length}");
         var staleTip = MiyousheService.FormatTrayTooltip(note, t0.AddMinutes(16), stale: true);
         True(staleTip.Contains("（待验证）") && staleTip.Length <= 127, "待验证态托盘悬停便笺应带待验证标记且不超限");
+        var noTransTip = MiyousheService.FormatTrayTooltip(note with { TransformerObtained = false }, t0.AddMinutes(16), stale: false);
+        True(!noTransTip.Contains("质变仪"), "质变仪未获取时托盘悬停便笺应自动隐藏该行");
 
         // 新版安卓设备画像（platform=2）与 WebView2 桥接 DS1/DS2 参数排序校验
         var profile = MiyousheDeviceProfile.CreateRandom();
