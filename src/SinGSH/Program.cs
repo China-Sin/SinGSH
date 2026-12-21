@@ -527,6 +527,15 @@ internal sealed partial class Host
     /// <summary>上一次记「队伍栏还没画全」的时刻：同样的提示 30 秒内不重复。</summary>
     private long _lastTeamNotReadyMs = long.MinValue / 2;
 
+    /// <summary>队伍栏上一轮是否处于隐藏态（切屏/加载/深渊换半场/配队/过剧情）；恢复可见时立刻触发一次识别。</summary>
+    private bool _partyBarWasHidden = true;
+
+    /// <summary>稳定可见状态下上一次触发自动队伍 OCR 的时刻（用于大世界跑图 15 秒兜底节流）。</summary>
+    private long _lastSteadyTeamScanMs = long.MinValue / 2;
+
+    /// <summary>上一次记录「前台不是游戏进程」的进程名（同一进程每 5 分钟只记 1 条，避免刷屏）。</summary>
+    private string _lastIgnoreProc = "";
+
     /// <summary>保护窗提示只记一次（每次按键窗口一条，不然 500ms 一帧会刷屏）。</summary>
     private long _lastSlotGuardLogMs;
 

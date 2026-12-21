@@ -1390,6 +1390,12 @@ internal static partial class Program
         True(QuickConfirmGate.IsNativeFKeycapText("[f]"), "OCR 读出 [f] 应判定为原生键帽");
         True(!QuickConfirmGate.IsNativeFKeycapText("E"), "非 F 字母不应误判");
         True(!QuickConfirmGate.IsNativeFKeycapText("确认购买"), "长文案不应误判");
+
+        // ≥2 人队必须至少有 1 个白底非当前方块，过滤菜单/过剧情纯灰误触
+        True(!PartyBarVisibility.HasValidWhiteBadges([0, 0, 0]), "3 个纯灰块（白=0）不得判为有效队伍栏");
+        True(!PartyBarVisibility.HasValidWhiteBadges([0, 4]), "2 个纯灰块不得判为有效队伍栏");
+        True(PartyBarVisibility.HasValidWhiteBadges([0, 522, 525, 535]), "含白底非当前方块应放行");
+        True(PartyBarVisibility.HasValidWhiteBadges([0]), "1 人队单个灰底当前方块应放行");
     }
 
     private static void PartyColumnLayout_Aligns_With_PartyScanRegion_For_1To4_Party()

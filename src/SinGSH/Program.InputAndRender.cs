@@ -611,10 +611,13 @@ internal sealed partial class Host
         if (S.RequireGameForeground && !GameWindow.IsGameForeground(S.GameProcesses))
         {
             // 只在日志里记：按键被忽略不再画左下角黄字（用户 2026-10-20 明确不要）。
-            if (now - _lastIgnoreLogMs > 1000)
+            var fgProc = GameWindow.ForegroundProcessName();
+            if (!string.Equals(fgProc, _lastIgnoreProc, StringComparison.OrdinalIgnoreCase)
+                || now - _lastIgnoreLogMs > 300_000)
             {
+                _lastIgnoreProc = fgProc;
                 _lastIgnoreLogMs = now;
-                Log.Info($"忽略 {skill} 按键：前台不是游戏进程（实际前台：{GameWindow.ForegroundProcessName()}）");
+                Log.Info($"忽略 {skill} 按键：前台不是游戏进程（实际前台：{fgProc}，同进程 5 分钟内不再重复记录）");
             }
 
             return;

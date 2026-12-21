@@ -500,6 +500,7 @@ internal static class PartyScanner
         var bestScore = 0;
         var detail = new List<string>();
         var visibleSlots = new List<int>();
+        var whiteCounts = new List<int>();
 
         foreach (var (slot, hs) in layoutSlots)
         {
@@ -510,6 +511,7 @@ internal static class PartyScanner
 
             var stat = halfStats[hs];
             visibleSlots.Add(slot);
+            whiteCounts.Add(stat.White);
             detail.Add($"{slot}:灰{stat.Grey}/白{stat.White}/均{(int)stat.Avg}");
 
             if (stat.Grey > bestScore)
@@ -517,6 +519,12 @@ internal static class PartyScanner
                 bestScore = stat.Grey;
                 best = slot;
             }
+        }
+
+        // ≥2 人队必然至少有 1 个非当前白底方块（White ≥ 50）；全是纯灰块属于菜单/过剧情界面，直接判不可见
+        if (!PartyBarVisibility.HasValidWhiteBadges(whiteCounts))
+        {
+            return new(false, null, "纯灰底非队伍栏", Array.Empty<int>(), 0, Array.Empty<int>());
         }
 
         var visible = visibleSlots.Count > 0 && partySize > 0;

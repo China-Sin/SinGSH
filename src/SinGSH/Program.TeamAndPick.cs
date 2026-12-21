@@ -158,9 +158,20 @@ internal sealed partial class Host
             // 识别到哪些号位的数字方块，后续就只识别那些号位左侧的文字区域。
             var barState = await _app.Dispatcher.InvokeAsync(() => AdoptDetectedActiveSlot(x, y, w, h));
 
-            var snapPartySize = barState.Visible && barState.VisibleSlots.Count > 0
-                ? Math.Clamp(barState.PartySize, 1, slots.Count)
-                : slots.Count;
+            if (!barState.Visible || barState.VisibleSlots.Count == 0)
+            {
+                // 右侧一个 1/2/3/4 方块都没画出来（加载中/切屏/深渊换半场/配队/过剧情）：标记为曾隐藏，恢复可见时立刻识别。
+                _partyBarWasHidden = true;
+                if (_clock.NowMs - _lastTeamNotReadyMs > 30_000)
+                {
+                    _lastTeamNotReadyMs = _clock.NowMs;
+                    Log.Info("右侧未检测到 1/2/3/4 号位方块（加载中/切屏），这一轮不做识别");
+                }
+
+                return;
+            }
+
+            var snapPartySize = Math.Clamp(barState.PartySize, 1, slots.Count);
             var snap = PartyScanner.Snapshot(x, y, w, h, snapPartySize, snapPartySize);
 
             if (snap is null)
@@ -170,23 +181,22 @@ internal sealed partial class Host
                 return;
             }
 
-            if (PartyScanner.Diff(_teamFingerprint, snap) < 0.08)
-            {
-                _teamFingerprintFailures = 0;
-                return;
-            }
+            var barJustReappeared = _partyBarWasHidden;
+            var diff = PartyScanner.Diff(_teamFingerprint, snap);
 
-            if (!barState.Visible || barState.VisibleSlots.Count == 0)
+            // 刚从无队伍栏（深渊换半场/配队/切屏/过剧情）恢复：不节流，立刻识别；
+            // 平时大世界队伍栏持续可见：要求白字掩码差异 ≥ 0.16 且距上次稳定期扫描 ≥ 15 秒，大幅减少跑图空扫。
+            if (!barJustReappeared)
             {
-                // 右侧一个 1/2/3/4 方块都没画出来（加载中/切屏/菜单），这一轮不做识别，也不提交指纹。
-                if (_clock.NowMs - _lastTeamNotReadyMs > 30_000)
+                if (diff < 0.16 || _clock.NowMs - _lastSteadyTeamScanMs < 15_000)
                 {
-                    _lastTeamNotReadyMs = _clock.NowMs;
-                    Log.Info("右侧未检测到 1/2/3/4 号位方块（加载中/切屏），这一轮不做识别");
+                    _teamFingerprintFailures = 0;
+                    return;
                 }
-
-                return;
             }
+
+            _partyBarWasHidden = false;
+            _lastSteadyTeamScanMs = _clock.NowMs;
 
             if (barState.VisibleSlots.Count < slots.Count)
             {

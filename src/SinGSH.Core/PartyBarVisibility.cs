@@ -39,6 +39,35 @@ public static class PartyBarVisibility
     }
 
     /// <summary>
+    /// 真实队伍栏的白色方块校验：只要队伍人数 ≥ 2，必然只有 1 个当前操控号位是灰底，
+    /// 其余非当前号位都是纯白底（White ≥ 50）；若检出 ≥ 2 个方块却全部是 White &lt; 50 的纯灰块，
+    /// 说明是菜单/对话/过剧情的灰底界面而非队伍栏，直接过滤避免无谓跑数字 OCR。
+    /// 1 人队仅 1 个当前灰底方块，直接放行。
+    /// </summary>
+    public static bool HasValidWhiteBadges(IReadOnlyList<int> whiteCounts)
+    {
+        if (whiteCounts.Count == 0)
+        {
+            return false;
+        }
+
+        if (whiteCounts.Count == 1)
+        {
+            return true;
+        }
+
+        for (var i = 0; i < whiteCounts.Count; i++)
+        {
+            if (whiteCounts[i] >= 50)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// 根据竖条数字带内各半步长位置（0..6）实际 OCR 读出的数字（1..4）精确判定队伍人数布局：
     /// 所有 (半步长索引, 数字) 组合在 1/2/3/4 人队间互不重叠：
     /// - 4人队：(0→1), (2→2), (4→3), (6→4) —— 只要任一格确认属于 4 人队，即按 4 人队精准扫描 [1,2,3,4]；
