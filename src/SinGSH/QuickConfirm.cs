@@ -225,21 +225,25 @@ internal sealed class QuickConfirm : IDisposable
             return false;
         }
 
-        // 将亮白 F 字形反色为纯白底黑字并加留白，便于 PP-OCRv4 稳定读出单字母 F
-        var pad = 8;
-        var outW = kw + pad * 2;
-        var outH = kh + pad * 2;
+        // 将键帽内亮白 F 字形反色为纯白底黑字并加留白（裁掉外缘 2px 防止浅色弹窗圆角贴边干扰），
+        // 再交由 PP-OCRv4 读出单字母 F；若反色读不到则再试一次原图。
+        var margin = Math.Min(3, Math.Max(1, kw / 14));
+        var innerW = Math.Max(8, kw - margin * 2);
+        var innerH = Math.Max(8, kh - margin * 2);
+        var pad = 10;
+        var outW = innerW + pad * 2;
+        var outH = innerH + pad * 2;
         var outStride = outW * 4;
         var bin = new byte[outStride * outH];
         Array.Fill(bin, (byte)255);
 
-        for (var y = 0; y < kh; y++)
+        for (var y = 0; y < innerH; y++)
         {
-            var srcRow = y * stride;
+            var srcRow = (y + margin) * stride;
             var dstRow = (y + pad) * outStride;
-            for (var x = 0; x < kw; x++)
+            for (var x = 0; x < innerW; x++)
             {
-                var sp = srcRow + x * 4;
+                var sp = srcRow + (x + margin) * 4;
                 var b = raw[sp];
                 var g = raw[sp + 1];
                 var r = raw[sp + 2];
@@ -263,6 +267,14 @@ internal sealed class QuickConfirm : IDisposable
             return true;
         }
 
+        var rawText = (PpOcr.Read(raw, stride, kw, kh) ?? "").Trim();
+        if (QuickConfirmGate.IsNativeFKeycapText(rawText))
+        {
+            detail = $"RawOCR={rawText} @({kx},{ky}) {kw}x{kh}";
+            return true;
+        }
+
+        Log.Info($"F 黄圈原生键帽初筛命中但 OCR 未读出 F：bin=[{text}] raw=[{rawText}] @({kx},{ky}) {kw}x{kh}");
         return false;
     }
 

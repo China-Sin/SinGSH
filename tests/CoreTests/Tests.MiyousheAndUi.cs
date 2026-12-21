@@ -1363,7 +1363,7 @@ internal static partial class Program
 
         // F 键确认防重复触发：金环左下角原生 [F] 键帽区域定位、颜色初筛与文本判定
         var (kx, ky, kw, kh) = QuickConfirmGate.ResolveNativeKeycapRect(1000, 500, 40);
-        True(kx < 1000 && ky > 500 && kw >= 40 && kh >= 40, "原生 F 键帽区域应位于金环左下方");
+        True(kx < 1000 && ky > 500 && kw >= 30 && kh >= 30, "原生 F 键帽区域应位于金环左下方");
 
         var keycapBuf = new byte[40 * 40 * 4];
         for (var y = 0; y < 40; y++)

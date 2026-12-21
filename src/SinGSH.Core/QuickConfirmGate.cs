@@ -175,15 +175,15 @@ public static class QuickConfirmGate
     }
 
     /// <summary>
-    /// 按已识别的金环真实中心与直径，定位按钮左下角可能存在的游戏原生 [F] 快捷键键帽区域。
-    /// 相对位置按直径 D 等比缩放，与分辨率及用户预览圈偏移无关。
+    /// 按已识别的金环真实中心与直径，精准定位按钮左下角游戏原生 [F] 键帽内部区域（避开键帽外浅色弹窗背景）。
+    /// 实测 4K 截图（D=42）：F 字中心相对金环中心偏移 (-1.00D, +0.98D)，取 0.90D 正方形刚好落在深蓝灰键帽内部。
     /// </summary>
     public static (int X, int Y, int W, int H) ResolveNativeKeycapRect(int ringCenterX, int ringCenterY, int ringDiameter)
     {
         var d = Math.Max(16, ringDiameter);
-        var size = Math.Max(22, (int)Math.Round(d * 1.45));
-        var cx = ringCenterX - (int)Math.Round(d * 1.05);
-        var cy = ringCenterY + (int)Math.Round(d * 1.05);
+        var size = Math.Max(18, (int)Math.Round(d * 0.90));
+        var cx = ringCenterX - (int)Math.Round(d * 1.00);
+        var cy = ringCenterY + (int)Math.Round(d * 0.98);
         return (cx - size / 2, cy - size / 2, size, size);
     }
 
