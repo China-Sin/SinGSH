@@ -276,6 +276,56 @@ internal sealed partial class Host
                 return;
             }
 
+            // 防单帧误判（如魂附/跑图特效把半透明灰字「琳妮特」瞬时读成「林尼」）：
+            // 若已有角色被替换成另一个名字，等 250ms 对变化号位复核一帧，全部一致才真正换队。
+            var changedSlots = new List<int>();
+            for (var i = 0; i < names.Length && i < current.Length; i++)
+            {
+                if (current[i].Length > 0 && names[i].Length > 0 && !string.Equals(current[i], names[i], StringComparison.Ordinal))
+                {
+                    changedSlots.Add(i + 1);
+                }
+            }
+
+            if (changedSlots.Count > 0)
+            {
+                await Task.Delay(Math.Max(200, S.TeamScanRetryMs));
+                var confirm = await PartyScanner.Scan(_engine.Config, x, y, w, h, targetSlots: changedSlots, partySize: partySize);
+                var confirmMap = new Dictionary<int, string>();
+                foreach (var r in ScanRows(confirm.Rows))
+                {
+                    if (r.Ok && r.Name is { Length: > 0 } cname)
+                    {
+                        confirmMap[r.Slot] = cname;
+                    }
+                }
+
+                // 主角名还原后再比对
+                var confirmArr = new string[names.Length];
+                Array.Fill(confirmArr, "");
+                foreach (var (s, cname) in confirmMap)
+                {
+                    if (s >= 1 && s <= confirmArr.Length)
+                    {
+                        confirmArr[s - 1] = cname;
+                    }
+                }
+
+                await _app.Dispatcher.InvokeAsync(() => ApplyTravelerKey(confirmArr));
+
+                var allConfirmed = changedSlots.All(s =>
+                    s >= 1 && s <= confirmArr.Length
+                    && string.Equals(confirmArr[s - 1], names[s - 1], StringComparison.Ordinal));
+
+                if (!allConfirmed)
+                {
+                    _teamFingerprint = snap;
+                    _teamFingerprintFailures = 0;
+                    Log.Info($"队伍自动检查：变化号位 [{string.Join(",", changedSlots)}] 二次复核未通过（防魂附/特效单帧误判），保留原队伍 {FormatTeamForLog(current)}");
+                    return;
+                }
+            }
+
             var known = await _app.Dispatcher.InvokeAsync(() => _engine.Config.Characters.Keys.ToList());
             var written = ConfigWriter.WriteTeamFile(_configPath, names, known);
 

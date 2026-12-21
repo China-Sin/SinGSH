@@ -371,7 +371,13 @@ internal static class PartyScanner
                         for (var x = 0; x < 40; x++)
                         {
                             var p = row + x * 4;
-                            all.Add((byte)((raw[p + 2] * 299 + raw[p + 1] * 587 + raw[p] * 114) / 1000));
+                            var b = raw[p];
+                            var g = raw[p + 1];
+                            var r = raw[p + 2];
+                            var luma = (r * 299 + g * 587 + b * 114) / 1000;
+                            // 只对亮白文字像素（低饱和高亮度）建指纹，过滤名字背后的 3D 跑图/战斗背景变化，大幅减少无谓重扫
+                            var isBrightText = luma >= 195 && Math.Abs(r - b) <= 45;
+                            all.Add(isBrightText ? (byte)255 : (byte)0);
                         }
                     }
                 }
